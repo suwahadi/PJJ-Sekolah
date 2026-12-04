@@ -70,7 +70,7 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context, expiresAt time.Time
 }
 
 const findUserByLogin = `-- name: FindUserByLogin :one
-SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at FROM users
+SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password FROM users
 WHERE deleted_at IS NULL
   AND (
     (role = 'student' AND nisn = $1::text)
@@ -98,6 +98,7 @@ func (q *Queries) FindUserByLogin(ctx context.Context, identifier string) (User,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.InitialPassword,
 	)
 	return i, err
 }
@@ -149,7 +150,7 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at FROM users WHERE id = $1 AND deleted_at IS NULL
+SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password FROM users WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -170,6 +171,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.InitialPassword,
 	)
 	return i, err
 }
@@ -312,7 +314,7 @@ func (q *Queries) TouchUserLogin(ctx context.Context, arg TouchUserLoginParams) 
 
 const updateUserPassword = `-- name: UpdateUserPassword :exec
 UPDATE users
-SET password_hash = $2, must_change_password = $3, updated_at = $4
+SET password_hash = $2, must_change_password = $3, initial_password = $4, updated_at = $5
 WHERE id = $1
 `
 
@@ -320,6 +322,7 @@ type UpdateUserPasswordParams struct {
 	ID                 uuid.UUID
 	PasswordHash       string
 	MustChangePassword bool
+	InitialPassword    *string
 	UpdatedAt          time.Time
 }
 
@@ -328,6 +331,7 @@ func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPassword
 		arg.ID,
 		arg.PasswordHash,
 		arg.MustChangePassword,
+		arg.InitialPassword,
 		arg.UpdatedAt,
 	)
 	return err

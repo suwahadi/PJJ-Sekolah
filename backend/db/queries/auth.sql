@@ -13,7 +13,7 @@ SELECT * FROM users WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: UpdateUserPassword :exec
 UPDATE users
-SET password_hash = $2, must_change_password = $3, updated_at = $4
+SET password_hash = $2, must_change_password = $3, initial_password = $4, updated_at = $5
 WHERE id = $1;
 
 -- name: RehashUserPassword :exec

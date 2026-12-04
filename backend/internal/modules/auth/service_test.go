@@ -2,63 +2,30 @@ package auth_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 	"time"
 
-	"github.com/riverqueue/river"
-
-	"pjj/internal/modules/audit"
+	"pjj/internal/app/apptest"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/user"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
-	"pjj/internal/platform/crypto"
 	"pjj/internal/platform/fault"
-	"pjj/internal/platform/testkit"
 )
-
-type recordingJobs struct {
-	inserted []river.JobArgs
-}
-
-func (r *recordingJobs) Enqueue(_ context.Context, args river.JobArgs, _ *river.InsertOpts) error {
-	r.inserted = append(r.inserted, args)
-	return nil
-}
 
 type fixture struct {
 	auth     *auth.Service
 	users    *user.Service
 	settings *setting.Service
 	clock    *clock.Manual
-	jobs     *recordingJobs
+	jobs     *apptest.Jobs
 }
 
 func newFixture(t *testing.T) fixture {
 	t.Helper()
-	db := testkit.DB(t)
-	redisCache := testkit.Cache(t)
-	clk := testkit.Clock()
-	auditService := audit.NewService(audit.NewRepository(db), clk)
-	settings := setting.NewService(setting.NewRepository(db), db, redisCache, testkit.Keyring(t), clk, auditService, testkit.Logger())
-	admin := access.Actor{Role: access.RoleAdmin}
-	if err := settings.UpdateGroup(context.Background(), admin, setting.GroupAuth, map[string]json.RawMessage{
-		setting.KeyArgonMemoryKiB:  json.RawMessage(`8192`),
-		setting.KeyArgonIterations: json.RawMessage(`1`),
-	}); err != nil {
-		t.Fatal(err)
-	}
-	jobs := &recordingJobs{}
-	authService := auth.NewService(auth.Deps{
-		Repo: auth.NewRepository(db), DB: db, Cache: redisCache, Settings: settings, Hasher: crypto.NewHasher(4),
-		Clock: clk, Audit: auditService, Jobs: jobs, Logger: testkit.Logger(), PublicOrigin: "https://203.0.113.10",
-	})
-	return fixture{
-		auth: authService, users: user.NewService(user.NewRepository(db), db, authService),
-		settings: settings, clock: clk, jobs: jobs,
-	}
+	env := apptest.New(t)
+	return fixture{auth: env.Auth, users: env.Users, settings: env.Settings, clock: env.Clock, jobs: env.Queue}
 }
 
 func (f fixture) login(t *testing.T, identifier, password, ua string) (auth.Issued, error) {

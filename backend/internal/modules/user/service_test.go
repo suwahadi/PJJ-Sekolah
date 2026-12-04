@@ -1,0 +1,292 @@
+package user_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pjj/internal/app/apptest"
+	"pjj/internal/modules/academic"
+	"pjj/internal/modules/auth"
+	"pjj/internal/modules/user"
+	"pjj/internal/platform/access"
+	"pjj/internal/platform/fault"
+	"pjj/internal/platform/sheet"
+)
+
+type school struct {
+	env    *apptest.Env
+	yearID uuid.UUID
+	classA uuid.UUID
+	classB uuid.UUID
+}
+
+func newSchool(t *testing.T) school {
+	t.Helper()
+	env := apptest.New(t)
+	ctx := context.Background()
+	start, _ := time.Parse(time.DateOnly, "2026-07-13")
+	end, _ := time.Parse(time.DateOnly, "2027-06-30")
+	year, err := env.Academic.CreateYear(ctx, academic.YearInput{Name: "2026/2027", StartsOn: start, EndsOn: end})
+	if err != nil {
+		t.Fatal(err)
+	}
+	semester, err := env.Academic.CreateSemester(ctx, academic.SemesterInput{AcademicYearID: year.ID, Term: 1, StartsOn: start, EndsOn: start.AddDate(0, 5, 0)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.Academic.ActivateSemester(ctx, env.Admin, semester.ID); err != nil {
+		t.Fatal(err)
+	}
+	classA, err := env.Academic.CreateClass(ctx, academic.ClassInput{AcademicYearID: year.ID, GradeLevel: 7, Name: "7A"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	classB, err := env.Academic.CreateClass(ctx, academic.ClassInput{AcademicYearID: year.ID, GradeLevel: 7, Name: "7B"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return school{env: env, yearID: year.ID, classA: classA.ID, classB: classB.ID}
+}
+
+func login(t *testing.T, env *apptest.Env, identifier, password string) (auth.Issued, error) {
+	t.Helper()
+	return env.Auth.Login(context.Background(), auth.LoginInput{Identifier: identifier, Password: password, IP: "10.0.0.9", UserAgent: "test"})
+}
+
+func TestCreateStudentWithInitialPasswordAndClass(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{
+		Identifier: "0091234567", FullName: "Siti Aminah", Email: " Siti@Example.ID ", ClassID: &s.classA,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.User.ClassName == nil || *created.User.ClassName != "7A" || *created.User.Email != "siti@example.id" {
+		t.Fatalf("unexpected student %+v", created.User)
+	}
+	if len(created.InitialPassword) < 8 {
+		t.Fatalf("initial password too short: %q", created.InitialPassword)
+	}
+	var sealed string
+	if err := s.env.DB.Pool().QueryRow(ctx, "SELECT initial_password FROM users WHERE id = $1", created.User.ID).Scan(&sealed); err != nil {
+		t.Fatal(err)
+	}
+	opened, err := s.env.Keyring.OpenCredential(sealed)
+	if err != nil || opened != created.InitialPassword {
+		t.Fatalf("initial password must be stored encrypted and recoverable, got %q %v", opened, err)
+	}
+	issued, err := login(t, s.env, "0091234567", created.InitialPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !issued.User.MustChangePassword {
+		t.Fatal("new accounts must change their password on first login")
+	}
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0091234567", FullName: "Duplikat"}); !fault.HasCode(err, "user.identifier_taken") {
+		t.Fatalf("expected duplicate NISN conflict, got %v", err)
+	}
+	moved, err := s.env.Users.MoveStudent(ctx, s.env.Admin, created.User.ID, s.classB)
+	if err != nil || moved.ClassName == nil || *moved.ClassName != "7B" {
+		t.Fatalf("expected student moved to 7B, got %+v %v", moved, err)
+	}
+	actor, _, err := s.env.Auth.Authenticate(ctx, issued.Token, "10.0.0.9", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.env.Auth.ChangePassword(ctx, actor, created.InitialPassword, "kucing-oranye-77"); err != nil {
+		t.Fatal(err)
+	}
+	var remaining *string
+	if err := s.env.DB.Pool().QueryRow(ctx, "SELECT initial_password FROM users WHERE id = $1", created.User.ID).Scan(&remaining); err != nil {
+		t.Fatal(err)
+	}
+	if remaining != nil {
+		t.Fatal("initial password must be cleared once the user sets their own password")
+	}
+}
+
+func TestDeactivationRevokesSessions(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "T-001", FullName: "Rina Wati"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	issued, err := login(t, s.env, "T-001", created.InitialPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := s.env.Users.SetActive(ctx, s.env.Admin, access.RoleTeacher, created.User.ID, false)
+	if err != nil || updated.IsActive {
+		t.Fatalf("expected inactive teacher, got %+v %v", updated, err)
+	}
+	if _, _, err := s.env.Auth.Authenticate(ctx, issued.Token, "10.0.0.9", "test"); err == nil {
+		t.Fatal("sessions of a deactivated account must be revoked")
+	}
+	if _, err := login(t, s.env, "T-001", created.InitialPassword); !fault.HasCode(err, "auth.account_inactive") {
+		t.Fatalf("inactive account must not log in, got %v", err)
+	}
+	if _, err := s.env.Users.Get(ctx, access.RoleStudent, created.User.ID); !fault.HasCode(err, "common.not_found") {
+		t.Fatalf("teacher must not be visible as student, got %v", err)
+	}
+}
+
+func TestHomeroomTeacherResetsOnlyOwnStudents(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	teacher, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "T-002", FullName: "Wali 7A"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0090000001", FullName: "Andi", ClassID: &s.classA})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0090000002", FullName: "Bayu", ClassID: &s.classB})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor := access.Actor{UserID: teacher.User.ID, Role: access.RoleTeacher}
+	if _, err := s.env.Users.HomeroomResetPassword(ctx, actor, own.User.ID); !fault.HasCode(err, "user.not_homeroom") {
+		t.Fatalf("teacher without homeroom must be refused, got %v", err)
+	}
+	if _, err := s.env.Academic.SetHomeroom(ctx, s.env.Admin, s.classA, &teacher.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	students, err := s.env.Users.HomeroomStudents(ctx, actor, user.Filter{}, pageOf(20))
+	if err != nil || len(students) != 1 || students[0].ID != own.User.ID {
+		t.Fatalf("expected only own student, got %+v %v", students, err)
+	}
+	temporary, err := s.env.Users.HomeroomResetPassword(ctx, actor, own.User.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := login(t, s.env, "0090000001", temporary); err != nil {
+		t.Fatalf("temporary password must work: %v", err)
+	}
+	if _, err := s.env.Users.HomeroomResetPassword(ctx, actor, other.User.ID); !fault.HasCode(err, "common.not_found") {
+		t.Fatalf("other class student must not be resettable, got %v", err)
+	}
+}
+
+func TestStudentImportPreviewAndAtomicCommit(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0099999999", FullName: "Sudah Ada"}); err != nil {
+		t.Fatal(err)
+	}
+	bad := strings.Join([]string{
+		"NISN;Nama Lengkap;Email;Kelas",
+		"0010000001;Ani;ani@example.id;7A",
+		"0010000001;Ani Lagi;;7A",
+		"0010000002;Budi;bukan-email;7A",
+		"0010000003;Cici;;9Z",
+		"0099999999;Dobel;;7B",
+		";Tanpa NISN;;7B",
+	}, "\n")
+	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "siswa.csv", []byte(bad))
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := map[int]string{}
+	for _, problem := range preview.Errors {
+		codes[problem.Line] = problem.Code
+	}
+	expected := map[int]string{3: "user.duplicate_in_file", 4: "user.email_invalid", 5: "user.class_not_found", 6: "user.identifier_taken", 7: "validation.required"}
+	for line, code := range expected {
+		if codes[line] != code {
+			t.Errorf("line %d: expected %s, got %q (all: %+v)", line, code, codes[line], preview.Errors)
+		}
+	}
+	if preview.TotalRows != 6 || len(preview.Rows) != 1 {
+		t.Fatalf("expected 6 rows with 1 valid, got %d/%d", preview.TotalRows, len(preview.Rows))
+	}
+	if _, err := s.env.Users.CommitImport(ctx, preview.ID); !fault.HasCode(err, "import.has_errors") {
+		t.Fatalf("preview with errors must not commit, got %v", err)
+	}
+
+	template, err := s.env.Users.ImportTemplate(user.EntityStudents, user.FormatXLSX)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, err := sheet.Read(template.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	good := strings.Join(header[0], ",") + "\n0010000011,Eka,,7A\n0010000012,Fajar,fajar@example.id,7b\n"
+	preview, err = s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "siswa.csv", []byte(good))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(preview.Errors) != 0 || len(preview.Rows) != 2 {
+		t.Fatalf("expected clean preview, got %+v", preview.Errors)
+	}
+	s.env.Queue.Take()
+	committing, err := s.env.Users.CommitImport(ctx, preview.ID)
+	if err != nil || committing.Status != "committing" {
+		t.Fatalf("expected committing status, got %v %v", committing.Status, err)
+	}
+	if queued := s.env.Queue.Take(); len(queued) != 1 {
+		t.Fatalf("expected one queued import job, got %d", len(queued))
+	}
+	if _, err := s.env.Users.CommitImport(ctx, preview.ID); !fault.HasCode(err, "import.already_processed") {
+		t.Fatalf("second commit must be refused, got %v", err)
+	}
+	if err := s.env.Users.RunImport(ctx, preview.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.env.Users.RunImport(ctx, preview.ID); err != nil {
+		t.Fatal(err)
+	}
+	done, err := s.env.Users.Import(ctx, preview.ID)
+	if err != nil || done.Status != user.StatusCommitted {
+		t.Fatalf("expected committed import, got %v %v", done.Status, err)
+	}
+	students, err := s.env.Users.List(ctx, access.RoleStudent, user.Filter{ClassID: &s.classB}, pageOf(20))
+	if err != nil || len(students) != 1 || students[0].FullName != "Fajar" {
+		t.Fatalf("expected Fajar enrolled in 7B, got %+v %v", students, err)
+	}
+
+	conflicting := strings.Join(header[0], ",") + "\n0010000021,Gita,,7A\n0010000022,Hadi,,7A\n"
+	preview, err = s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "siswa.csv", []byte(conflicting))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.env.Users.CommitImport(ctx, preview.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0010000022", FullName: "Penyusup"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.env.Users.RunImport(ctx, preview.ID); err != nil {
+		t.Fatal(err)
+	}
+	failed, err := s.env.Users.Import(ctx, preview.ID)
+	if err != nil || failed.Status != user.StatusFailed || failed.FailureCode == nil || *failed.FailureCode != "user.identifier_taken" {
+		t.Fatalf("expected failed import, got %+v %v", failed, err)
+	}
+	found, err := s.env.Users.List(ctx, access.RoleStudent, user.Filter{Search: ptr("0010000021")}, pageOf(20))
+	if err != nil || len(found) != 0 {
+		t.Fatalf("failed import must not leave partial accounts, got %+v %v", found, err)
+	}
+}
+
+func TestImportRejectsMissingColumnsAndUnknownEntity(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	if _, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityTeachers, "guru.csv", []byte("Nama Lengkap\nBudi\n")); !fault.HasCode(err, "import.column_missing") {
+		t.Fatalf("expected missing column error, got %v", err)
+	}
+	if _, err := s.env.Users.PreviewImport(ctx, s.env.Admin, "parents", "x.csv", []byte("a\nb\n")); !fault.HasCode(err, "common.not_found") {
+		t.Fatalf("expected unknown entity error, got %v", err)
+	}
+	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityTeachers, "guru.csv", []byte("nip,full_name\n1980.01,Budi\n"))
+	if err != nil || len(preview.Rows) != 1 {
+		t.Fatalf("english header keys must be accepted, got %+v %v", preview, err)
+	}
+}

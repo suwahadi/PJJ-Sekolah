@@ -3,7 +3,10 @@ package app
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/user"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/fault"
 	"pjj/internal/platform/mailer"
@@ -86,4 +89,12 @@ func checkStorage(ctx context.Context, proposed setting.Reader) error {
 		return fault.Wrap(fault.Invalid, errStorageProbe.Code, err)
 	}
 	return nil
+}
+
+type teacherDirectory struct {
+	users *user.Service
+}
+
+func (t *teacherDirectory) IsActiveTeacher(ctx context.Context, id uuid.UUID) (bool, error) {
+	return t.users.IsActiveTeacher(ctx, id)
 }

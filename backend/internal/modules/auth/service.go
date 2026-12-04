@@ -37,6 +37,10 @@ type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
+type Sealer interface {
+	SealCredential(plaintext string) (string, error)
+}
+
 type Enqueuer interface {
 	Enqueue(ctx context.Context, args river.JobArgs, opts *river.InsertOpts) error
 }
@@ -50,6 +54,7 @@ type Service struct {
 	clock        clock.Clock
 	audit        Auditor
 	jobs         Enqueuer
+	sealer       Sealer
 	logger       *slog.Logger
 	publicOrigin string
 
@@ -66,6 +71,7 @@ type Deps struct {
 	Clock        clock.Clock
 	Audit        Auditor
 	Jobs         Enqueuer
+	Sealer       Sealer
 	Logger       *slog.Logger
 	PublicOrigin string
 }
@@ -73,7 +79,7 @@ type Deps struct {
 func NewService(d Deps) *Service {
 	return &Service{
 		repo: d.Repo, db: d.DB, cache: d.Cache, settings: d.Settings, hasher: d.Hasher, clock: d.Clock,
-		audit: d.Audit, jobs: d.Jobs, logger: d.Logger, publicOrigin: d.PublicOrigin,
+		audit: d.Audit, jobs: d.Jobs, sealer: d.Sealer, logger: d.Logger, publicOrigin: d.PublicOrigin,
 	}
 }
 
@@ -398,7 +404,7 @@ func (s *Service) ChangePassword(ctx context.Context, actor access.Actor, curren
 	var issued Issued
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
 		now := s.clock.Now()
-		if err := s.repo.UpdatePassword(ctx, user.ID, hash, false, now); err != nil {
+		if err := s.repo.UpdatePassword(ctx, user.ID, hash, false, nil, now); err != nil {
 			return err
 		}
 		if err := s.RevokeAllForUser(ctx, user.ID, nil); err != nil {
@@ -457,6 +463,9 @@ func (s *Service) ForceLogout(ctx context.Context, actor access.Actor, userID uu
 }
 
 func (s *Service) ResetToTemporary(ctx context.Context, actor access.Actor, userID uuid.UUID) (string, error) {
+	if _, err := s.repo.UserByID(ctx, userID); err != nil {
+		return "", err
+	}
 	password, err := crypto.ReadablePassword(max(config.TemporaryPasswordLen, s.settings.Int(ctx, setting.KeyPasswordMinLength)))
 	if err != nil {
 		return "", err
@@ -465,8 +474,12 @@ func (s *Service) ResetToTemporary(ctx context.Context, actor access.Actor, user
 	if err != nil {
 		return "", err
 	}
+	sealed, err := s.sealer.SealCredential(password)
+	if err != nil {
+		return "", err
+	}
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
-		if err := s.repo.UpdatePassword(ctx, userID, hash, true, s.clock.Now()); err != nil {
+		if err := s.repo.UpdatePassword(ctx, userID, hash, true, &sealed, s.clock.Now()); err != nil {
 			return err
 		}
 		if err := s.RevokeAllForUser(ctx, userID, nil); err != nil {
@@ -550,7 +563,7 @@ func (s *Service) ConfirmReset(ctx context.Context, token, password, ip, userAge
 		return err
 	}
 	return s.db.InTx(ctx, func(ctx context.Context) error {
-		if err := s.repo.UpdatePassword(ctx, user.ID, hash, false, s.clock.Now()); err != nil {
+		if err := s.repo.UpdatePassword(ctx, user.ID, hash, false, nil, s.clock.Now()); err != nil {
 			return err
 		}
 		if err := s.RevokeAllForUser(ctx, user.ID, nil); err != nil {

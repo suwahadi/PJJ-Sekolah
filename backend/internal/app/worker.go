@@ -9,6 +9,7 @@ import (
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/user"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/jobs"
 	"pjj/internal/platform/mailer"
@@ -21,12 +22,15 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 		RetentionDays: func(ctx context.Context) int { return c.Settings.Int(ctx, setting.KeyRetentionAuditDays) },
 	})
 	river.AddWorker(workers, &auth.PurgeSessionsWorker{Service: c.Auth})
+	river.AddWorker(workers, &user.ImportCommitWorker{Service: c.Users})
+	river.AddWorker(workers, &user.PurgeImportsWorker{Service: c.Users})
 }
 
 func (c *Container) periodicJobs() []jobs.Periodic {
 	return []jobs.Periodic{
 		{Every: 6 * time.Hour, Args: audit.MaintenanceArgs{}, RunOnStart: true},
 		{Every: time.Hour, Args: auth.PurgeSessionsArgs{}},
+		{Every: 24 * time.Hour, Args: user.PurgeImportsArgs{}},
 	}
 }
 

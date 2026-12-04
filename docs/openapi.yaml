@@ -12,6 +12,10 @@ tags:
   - name: auth
   - name: settings
   - name: audit
+  - name: academic
+  - name: users
+  - name: imports
+  - name: classrooms
 
 paths:
   /healthz:
@@ -339,6 +343,961 @@ paths:
                   meta:
                     $ref: "#/components/schemas/PageMeta"
 
+  /admin/academic-years:
+    get:
+      tags: [academic]
+      operationId: listAcademicYears
+      responses:
+        "200":
+          description: Academic years, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AcademicYear"
+    post:
+      tags: [academic]
+      operationId: createAcademicYear
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcademicYearRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/AcademicYear"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/academic-years/{id}:
+    put:
+      tags: [academic]
+      operationId: updateAcademicYear
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcademicYearRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/AcademicYear"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [academic]
+      operationId: deleteAcademicYear
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Soft-deleted
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /admin/semesters:
+    get:
+      tags: [academic]
+      operationId: listSemesters
+      parameters:
+        - name: academic_year_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Semesters, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Semester"
+    post:
+      tags: [academic]
+      operationId: createSemester
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SemesterRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/Semester"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/semesters/{id}:
+    put:
+      tags: [academic]
+      operationId: updateSemester
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [starts_on, ends_on]
+              additionalProperties: false
+              properties:
+                starts_on:
+                  type: string
+                  format: date
+                ends_on:
+                  type: string
+                  format: date
+      responses:
+        "200":
+          $ref: "#/components/responses/Semester"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [academic]
+      operationId: deleteSemester
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Deleted. Only an inactive semester without teaching assignments can be deleted.
+        "409":
+          $ref: "#/components/responses/Error"
+  /admin/semesters/{id}/activate:
+    post:
+      tags: [academic]
+      operationId: activateSemester
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "200":
+          $ref: "#/components/responses/Semester"
+        "404":
+          $ref: "#/components/responses/Error"
+  /admin/semesters/{id}/copy-assignments:
+    post:
+      tags: [classrooms]
+      operationId: copyTeachingAssignments
+      description: Copies teaching assignments from the source semester into this semester in one transaction. Existing assignments are skipped. class_map is required when the academic year differs; promote_students enrolls students of each source class into the mapped class.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_semester_id]
+              additionalProperties: false
+              properties:
+                source_semester_id:
+                  type: string
+                  format: uuid
+                class_map:
+                  type: array
+                  items:
+                    type: object
+                    required: [from_class_id, to_class_id]
+                    additionalProperties: false
+                    properties:
+                      from_class_id:
+                        type: string
+                        format: uuid
+                      to_class_id:
+                        type: string
+                        format: uuid
+                promote_students:
+                  type: boolean
+      responses:
+        "200":
+          description: Copy summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [created, skipped, promoted]
+                    properties:
+                      created:
+                        type: integer
+                      skipped:
+                        type: integer
+                      promoted:
+                        type: integer
+        "422":
+          $ref: "#/components/responses/Error"
+  /semesters/active:
+    get:
+      tags: [academic]
+      operationId: getActiveSemester
+      responses:
+        "200":
+          $ref: "#/components/responses/Semester"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /admin/majors:
+    get:
+      tags: [academic]
+      operationId: listMajors
+      responses:
+        "200":
+          description: Majors (SMA/SMK)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Catalog"
+    post:
+      tags: [academic]
+      operationId: createMajor
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/Catalog"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/majors/{id}:
+    put:
+      tags: [academic]
+      operationId: updateMajor
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Catalog"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [academic]
+      operationId: deleteMajor
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Soft-deleted
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /subjects:
+    get:
+      tags: [academic]
+      operationId: listSubjects
+      description: Available to admins and teachers.
+      responses:
+        "200":
+          description: Subjects ordered by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Catalog"
+
+  /admin/subjects:
+    post:
+      tags: [academic]
+      operationId: createSubject
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/Catalog"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/subjects/{id}:
+    put:
+      tags: [academic]
+      operationId: updateSubject
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Catalog"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [academic]
+      operationId: deleteSubject
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Soft-deleted
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /admin/classes:
+    get:
+      tags: [academic]
+      operationId: listClasses
+      parameters:
+        - name: academic_year_id
+          in: query
+          description: Defaults to the academic year of the active semester
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Classes ordered by grade level and name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Class"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags: [academic]
+      operationId: createClass
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassRequest"
+      responses:
+        "201":
+          $ref: "#/components/responses/Class"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/classes/{id}:
+    get:
+      tags: [academic]
+      operationId: getClass
+      parameters:
+        - $ref: "#/components/parameters/ID"
+      responses:
+        "200":
+          $ref: "#/components/responses/Class"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [academic]
+      operationId: updateClass
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Class"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [academic]
+      operationId: deleteClass
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Soft-deleted. Rejected while students or teaching assignments reference the class.
+        "409":
+          $ref: "#/components/responses/Error"
+  /admin/classes/{id}/homeroom:
+    put:
+      tags: [academic]
+      operationId: setHomeroomTeacher
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teacher_id]
+              additionalProperties: false
+              properties:
+                teacher_id:
+                  type: [string, "null"]
+                  format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/Class"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+
+  /admin/teachers:
+    get:
+      tags: [users]
+      operationId: listTeachers
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: q
+          in: query
+          description: Name substring or exact identifier
+          schema:
+            type: string
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+        - name: class_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/AccountPage"
+    post:
+      tags: [users]
+      operationId: createTeacher
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherRequest"
+      responses:
+        "201":
+          description: Account created with must_change_password. initial_password is shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user, initial_password]
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/Account"
+                      initial_password:
+                        type: string
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/teachers/{id}:
+    get:
+      tags: [users]
+      operationId: getTeacher
+      parameters:
+        - $ref: "#/components/parameters/ID"
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [users]
+      operationId: updateTeacher
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeacherRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/teachers/{id}/status:
+    put:
+      tags: [users]
+      operationId: setTeacherStatus
+      description: Deactivating revokes every session of the account. Audited.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /admin/students:
+    get:
+      tags: [users]
+      operationId: listStudents
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: q
+          in: query
+          description: Name substring or exact identifier
+          schema:
+            type: string
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+        - name: class_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/AccountPage"
+    post:
+      tags: [users]
+      operationId: createStudent
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentRequest"
+      responses:
+        "201":
+          description: Account created with must_change_password. initial_password is shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user, initial_password]
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/Account"
+                      initial_password:
+                        type: string
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/students/{id}:
+    get:
+      tags: [users]
+      operationId: getStudent
+      parameters:
+        - $ref: "#/components/parameters/ID"
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [users]
+      operationId: updateStudent
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/students/{id}/status:
+    put:
+      tags: [users]
+      operationId: setStudentStatus
+      description: Deactivating revokes every session of the account. Audited.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /admin/students/{id}/class:
+    put:
+      tags: [users]
+      operationId: moveStudent
+      description: Enrolls the student into the class for that class's academic year, replacing any previous class of the same year. Audited.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class_id]
+              additionalProperties: false
+              properties:
+                class_id:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/Account"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/users/{id}/reset-password:
+    post:
+      tags: [users]
+      operationId: resetUserPassword
+      description: Sets a temporary password for a teacher or student, revokes their sessions, and forces a password change. Audited.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "200":
+          $ref: "#/components/responses/TemporaryPassword"
+        "404":
+          $ref: "#/components/responses/Error"
+  /homeroom/students:
+    get:
+      tags: [users]
+      operationId: listHomeroomStudents
+      description: Students of the homeroom class of the signed-in teacher in the active academic year.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          $ref: "#/components/responses/AccountPage"
+        "403":
+          $ref: "#/components/responses/Error"
+  /homeroom/students/{id}/reset-password:
+    post:
+      tags: [users]
+      operationId: resetHomeroomStudentPassword
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "200":
+          $ref: "#/components/responses/TemporaryPassword"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /admin/imports/{entity}:
+    post:
+      tags: [imports]
+      operationId: previewImport
+      description: Parses an .xlsx or .csv file, validates every row, and stores a preview. Nothing is written to accounts until commit.
+      parameters:
+        - $ref: "#/components/parameters/ImportEntity"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          $ref: "#/components/responses/Import"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/imports/{id}:
+    get:
+      tags: [imports]
+      operationId: getImport
+      parameters:
+        - $ref: "#/components/parameters/ID"
+      responses:
+        "200":
+          $ref: "#/components/responses/Import"
+        "404":
+          $ref: "#/components/responses/Error"
+  /admin/imports/{id}/commit:
+    post:
+      tags: [imports]
+      operationId: commitImport
+      description: Queues the import. The worker creates every account in a single transaction; any failure leaves no account behind and marks the import failed. Rejected while the preview has row errors.
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "202":
+          $ref: "#/components/responses/Import"
+        "409":
+          $ref: "#/components/responses/Error"
+  /admin/import-templates/{entity}:
+    get:
+      tags: [imports]
+      operationId: downloadImportTemplate
+      parameters:
+        - $ref: "#/components/parameters/ImportEntity"
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [xlsx, csv]
+            default: xlsx
+      responses:
+        "200":
+          description: Template file with localized column headers
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+
+  /admin/teaching-assignments:
+    get:
+      tags: [classrooms]
+      operationId: listTeachingAssignments
+      parameters:
+        - name: semester_id
+          in: query
+          description: Defaults to the active semester
+          schema:
+            type: string
+            format: uuid
+        - name: class_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: teacher_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Teaching assignments (one classroom each)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TeachingAssignment"
+    post:
+      tags: [classrooms]
+      operationId: createTeachingAssignment
+      description: Creates a classroom for subject x class x teacher with the default grade weights from settings.
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [semester_id, class_id, subject_id, teacher_id]
+              additionalProperties: false
+              properties:
+                semester_id:
+                  type: string
+                  format: uuid
+                class_id:
+                  type: string
+                  format: uuid
+                subject_id:
+                  type: string
+                  format: uuid
+                teacher_id:
+                  type: string
+                  format: uuid
+      responses:
+        "201":
+          $ref: "#/components/responses/TeachingAssignment"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+  /admin/teaching-assignments/{id}:
+    put:
+      tags: [classrooms]
+      operationId: changeAssignmentTeacher
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teacher_id]
+              additionalProperties: false
+              properties:
+                teacher_id:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/TeachingAssignment"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [classrooms]
+      operationId: deleteTeachingAssignment
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Deleted. Rejected once the classroom has content.
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
 components:
   securitySchemes:
     session:
@@ -373,6 +1332,13 @@ components:
       in: query
       schema:
         type: string
+    ImportEntity:
+      name: entity
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [teachers, students]
     Limit:
       name: limit
       in: query
@@ -399,6 +1365,105 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+
+    AcademicYear:
+      description: AcademicYear
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/AcademicYear"
+    Semester:
+      description: Semester
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/Semester"
+    Catalog:
+      description: Catalog
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/Catalog"
+    Class:
+      description: Class
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/Class"
+    Account:
+      description: Account
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/Account"
+    TeachingAssignment:
+      description: TeachingAssignment
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/TeachingAssignment"
+    Import:
+      description: Import
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                $ref: "#/components/schemas/Import"
+    AccountPage:
+      description: Accounts, newest first
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data, meta]
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+              meta:
+                $ref: "#/components/schemas/PageMeta"
+    TemporaryPassword:
+      description: Temporary password, shown once
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [temporary_password]
+                properties:
+                  temporary_password:
+                    type: string
 
   schemas:
     ErrorEnvelope:
@@ -619,3 +1684,317 @@ components:
           type: string
         user_agent:
           type: string
+    AcademicYearRequest:
+      type: object
+      required: [name, starts_on, ends_on]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 16
+          examples: ["2026/2027"]
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+    AcademicYear:
+      type: object
+      required: [id, name, starts_on, ends_on]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+    SemesterRequest:
+      type: object
+      required: [academic_year_id, term, starts_on, ends_on]
+      additionalProperties: false
+      properties:
+        academic_year_id:
+          type: string
+          format: uuid
+        term:
+          type: integer
+          enum: [1, 2]
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+    Semester:
+      type: object
+      required: [id, academic_year_id, academic_year_name, term, starts_on, ends_on, is_active, grades_locked_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        academic_year_id:
+          type: string
+          format: uuid
+        academic_year_name:
+          type: string
+        term:
+          type: integer
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        is_active:
+          type: boolean
+        grades_locked_at:
+          type: [string, "null"]
+          format: date-time
+    CatalogRequest:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          maxLength: 16
+        name:
+          type: string
+          maxLength: 120
+    Catalog:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+    ClassRequest:
+      type: object
+      required: [academic_year_id, grade_level, name]
+      additionalProperties: false
+      properties:
+        academic_year_id:
+          type: string
+          format: uuid
+          description: Ignored on update
+        grade_level:
+          type: integer
+          description: SD 1-6, SMP 7-9, SMA/SMK 10-12 according to academic.level
+        major_id:
+          type: [string, "null"]
+          format: uuid
+          description: Only allowed for SMA/SMK
+        name:
+          type: string
+          maxLength: 32
+    Class:
+      type: object
+      required: [id, academic_year_id, grade_level, major_id, major_code, name, homeroom_teacher_id, homeroom_teacher_name, student_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        academic_year_id:
+          type: string
+          format: uuid
+        grade_level:
+          type: integer
+        major_id:
+          type: [string, "null"]
+          format: uuid
+        major_code:
+          type: [string, "null"]
+        name:
+          type: string
+        homeroom_teacher_id:
+          type: [string, "null"]
+          format: uuid
+        homeroom_teacher_name:
+          type: [string, "null"]
+        student_count:
+          type: integer
+    TeacherRequest:
+      type: object
+      required: [nip, full_name]
+      additionalProperties: false
+      properties:
+        nip:
+          type: string
+          maxLength: 32
+          description: NIP, NUPTK, or school teacher code
+        full_name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+    StudentRequest:
+      type: object
+      required: [nisn, full_name]
+      additionalProperties: false
+      properties:
+        nisn:
+          type: string
+          maxLength: 32
+        full_name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+        class_id:
+          type: [string, "null"]
+          format: uuid
+          description: Used on create only; use PUT /admin/students/{id}/class to move
+    StatusRequest:
+      type: object
+      required: [is_active]
+      additionalProperties: false
+      properties:
+        is_active:
+          type: boolean
+    Account:
+      type: object
+      required: [id, role, full_name, nisn, nip, email, is_active, must_change_password, last_login_at, created_at, class_id, class_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/Role"
+        full_name:
+          type: string
+        nisn:
+          type: [string, "null"]
+        nip:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+        is_active:
+          type: boolean
+        must_change_password:
+          type: boolean
+        last_login_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        class_id:
+          type: [string, "null"]
+          format: uuid
+          description: Class in the active academic year (students only)
+        class_name:
+          type: [string, "null"]
+    Import:
+      type: object
+      required: [id, entity, status, file_name, total_rows, valid_count, error_count, errors, sample, failure_code, failure_message, created_at, committed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        entity:
+          type: string
+          enum: [teachers, students]
+        status:
+          type: string
+          enum: [previewed, committing, committed, failed]
+        file_name:
+          type: string
+        total_rows:
+          type: integer
+        valid_count:
+          type: integer
+        error_count:
+          type: integer
+        errors:
+          type: array
+          description: First 200 row errors
+          items:
+            type: object
+            required: [line, field, code, message]
+            properties:
+              line:
+                type: integer
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+        sample:
+          type: array
+          description: First 20 valid rows
+          items:
+            type: object
+            required: [line, identifier, full_name, email, class_name]
+            properties:
+              line:
+                type: integer
+              identifier:
+                type: string
+              full_name:
+                type: string
+              email:
+                type: [string, "null"]
+              class_name:
+                type: [string, "null"]
+        failure_code:
+          type: [string, "null"]
+        failure_message:
+          type: [string, "null"]
+        created_at:
+          type: string
+          format: date-time
+        committed_at:
+          type: [string, "null"]
+          format: date-time
+    Weights:
+      type: object
+      required: [assignment, quiz, attendance]
+      properties:
+        assignment:
+          type: integer
+        quiz:
+          type: integer
+        attendance:
+          type: integer
+    TeachingAssignment:
+      type: object
+      required: [id, semester_id, class_id, class_name, grade_level, subject_id, subject_code, subject_name, teacher_id, teacher_name, grade_weights]
+      properties:
+        id:
+          type: string
+          format: uuid
+        semester_id:
+          type: string
+          format: uuid
+        class_id:
+          type: string
+          format: uuid
+        class_name:
+          type: string
+        grade_level:
+          type: integer
+        subject_id:
+          type: string
+          format: uuid
+        subject_code:
+          type: string
+        subject_name:
+          type: string
+        teacher_id:
+          type: string
+          format: uuid
+        teacher_name:
+          type: string
+        grade_weights:
+          $ref: "#/components/schemas/Weights"

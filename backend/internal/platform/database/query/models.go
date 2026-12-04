@@ -74,6 +74,16 @@ func AllUserRoleValues() []UserRole {
 	}
 }
 
+type AcademicYear struct {
+	ID        uuid.UUID
+	Name      string
+	StartsOn  time.Time
+	EndsOn    time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt *time.Time
+}
+
 type AuditLog struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
@@ -87,6 +97,73 @@ type AuditLog struct {
 	Reason    *string
 	Ip        string
 	UserAgent string
+}
+
+type Class struct {
+	ID                uuid.UUID
+	AcademicYearID    uuid.UUID
+	GradeLevel        int16
+	MajorID           *uuid.UUID
+	Name              string
+	HomeroomTeacherID *uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	DeletedAt         *time.Time
+}
+
+type ClassEnrollment struct {
+	ID             uuid.UUID
+	ClassID        uuid.UUID
+	StudentID      uuid.UUID
+	AcademicYearID uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type Classroom struct {
+	ID           uuid.UUID
+	SemesterID   uuid.UUID
+	ClassID      uuid.UUID
+	SubjectID    uuid.UUID
+	TeacherID    uuid.UUID
+	GradeWeights json.RawMessage
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type ImportJob struct {
+	ID          uuid.UUID
+	Entity      string
+	Status      string
+	FileName    string
+	TotalRows   int32
+	ValidRows   json.RawMessage
+	RowErrors   json.RawMessage
+	FailureCode *string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	CommittedAt *time.Time
+}
+
+type Major struct {
+	ID        uuid.UUID
+	Code      string
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt *time.Time
+}
+
+type Semester struct {
+	ID             uuid.UUID
+	AcademicYearID uuid.UUID
+	Term           int16
+	StartsOn       time.Time
+	EndsOn         time.Time
+	IsActive       bool
+	GradesLockedAt *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type Session struct {
@@ -111,6 +188,15 @@ type Setting struct {
 	UpdatedAt time.Time
 }
 
+type Subject struct {
+	ID        uuid.UUID
+	Code      string
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt *time.Time
+}
+
 type User struct {
 	ID                 uuid.UUID
 	Role               UserRole
@@ -126,4 +212,5 @@ type User struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	DeletedAt          *time.Time
+	InitialPassword    *string
 }

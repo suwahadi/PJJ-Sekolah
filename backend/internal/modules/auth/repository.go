@@ -34,9 +34,9 @@ func (r *Repository) UserByID(ctx context.Context, id uuid.UUID) (User, error) {
 	return userFromRow(row), nil
 }
 
-func (r *Repository) UpdatePassword(ctx context.Context, userID uuid.UUID, hash string, mustChange bool, at time.Time) error {
+func (r *Repository) UpdatePassword(ctx context.Context, userID uuid.UUID, hash string, mustChange bool, sealedInitial *string, at time.Time) error {
 	return r.db.Q(ctx).UpdateUserPassword(ctx, query.UpdateUserPasswordParams{
-		ID: userID, PasswordHash: hash, MustChangePassword: mustChange, UpdatedAt: at,
+		ID: userID, PasswordHash: hash, MustChangePassword: mustChange, InitialPassword: sealedInitial, UpdatedAt: at,
 	})
 }
 

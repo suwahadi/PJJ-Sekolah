@@ -7,6 +7,10 @@ package query
 
 import (
 	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 const countAdmins = `-- name: CountAdmins :one
@@ -20,10 +24,51 @@ func (q *Queries) CountAdmins(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const createImportJob = `-- name: CreateImportJob :one
+INSERT INTO import_jobs (entity, status, file_name, total_rows, valid_rows, row_errors, created_by)
+VALUES ($1, 'previewed', $2, $3, $4, $5, $6)
+RETURNING id, entity, status, file_name, total_rows, valid_rows, row_errors, failure_code, created_by, created_at, committed_at
+`
+
+type CreateImportJobParams struct {
+	Entity    string
+	FileName  string
+	TotalRows int32
+	ValidRows json.RawMessage
+	RowErrors json.RawMessage
+	CreatedBy uuid.UUID
+}
+
+func (q *Queries) CreateImportJob(ctx context.Context, arg CreateImportJobParams) (ImportJob, error) {
+	row := q.db.QueryRow(ctx, createImportJob,
+		arg.Entity,
+		arg.FileName,
+		arg.TotalRows,
+		arg.ValidRows,
+		arg.RowErrors,
+		arg.CreatedBy,
+	)
+	var i ImportJob
+	err := row.Scan(
+		&i.ID,
+		&i.Entity,
+		&i.Status,
+		&i.FileName,
+		&i.TotalRows,
+		&i.ValidRows,
+		&i.RowErrors,
+		&i.FailureCode,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.CommittedAt,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (role, username, nisn, nip, full_name, email, password_hash, must_change_password)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at
+INSERT INTO users (role, username, nisn, nip, full_name, email, password_hash, must_change_password, initial_password)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password
 `
 
 type CreateUserParams struct {
@@ -35,6 +80,7 @@ type CreateUserParams struct {
 	Email              *string
 	PasswordHash       string
 	MustChangePassword bool
+	InitialPassword    *string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -47,6 +93,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Email,
 		arg.PasswordHash,
 		arg.MustChangePassword,
+		arg.InitialPassword,
 	)
 	var i User
 	err := row.Scan(
@@ -64,6 +111,324 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.InitialPassword,
+	)
+	return i, err
+}
+
+const deleteImportJobsBefore = `-- name: DeleteImportJobsBefore :execrows
+DELETE FROM import_jobs WHERE created_at < $1
+`
+
+func (q *Queries) DeleteImportJobsBefore(ctx context.Context, createdAt time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteImportJobsBefore, createdAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getImportJob = `-- name: GetImportJob :one
+SELECT id, entity, status, file_name, total_rows, valid_rows, row_errors, failure_code, created_by, created_at, committed_at FROM import_jobs WHERE id = $1
+`
+
+func (q *Queries) GetImportJob(ctx context.Context, id uuid.UUID) (ImportJob, error) {
+	row := q.db.QueryRow(ctx, getImportJob, id)
+	var i ImportJob
+	err := row.Scan(
+		&i.ID,
+		&i.Entity,
+		&i.Status,
+		&i.FileName,
+		&i.TotalRows,
+		&i.ValidRows,
+		&i.RowErrors,
+		&i.FailureCode,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.CommittedAt,
+	)
+	return i, err
+}
+
+const getUserWithClass = `-- name: GetUserWithClass :one
+SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.email, u.must_change_password, u.is_active,
+    u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name
+FROM users u
+LEFT JOIN class_enrollments e ON e.student_id = u.id AND e.academic_year_id = $1
+LEFT JOIN classes c ON c.id = e.class_id
+WHERE u.id = $2 AND u.deleted_at IS NULL
+`
+
+type GetUserWithClassParams struct {
+	AcademicYearID *uuid.UUID
+	ID             uuid.UUID
+}
+
+type GetUserWithClassRow struct {
+	ID                 uuid.UUID
+	Role               UserRole
+	Username           *string
+	Nisn               *string
+	Nip                *string
+	FullName           string
+	Email              *string
+	MustChangePassword bool
+	IsActive           bool
+	LastLoginAt        *time.Time
+	CreatedAt          time.Time
+	ClassID            *uuid.UUID
+	ClassName          *string
+}
+
+func (q *Queries) GetUserWithClass(ctx context.Context, arg GetUserWithClassParams) (GetUserWithClassRow, error) {
+	row := q.db.QueryRow(ctx, getUserWithClass, arg.AcademicYearID, arg.ID)
+	var i GetUserWithClassRow
+	err := row.Scan(
+		&i.ID,
+		&i.Role,
+		&i.Username,
+		&i.Nisn,
+		&i.Nip,
+		&i.FullName,
+		&i.Email,
+		&i.MustChangePassword,
+		&i.IsActive,
+		&i.LastLoginAt,
+		&i.CreatedAt,
+		&i.ClassID,
+		&i.ClassName,
+	)
+	return i, err
+}
+
+const isActiveUserWithRole = `-- name: IsActiveUserWithRole :one
+SELECT EXISTS (
+    SELECT 1 FROM users WHERE id = $1 AND role = $2 AND is_active AND deleted_at IS NULL
+)
+`
+
+type IsActiveUserWithRoleParams struct {
+	ID   uuid.UUID
+	Role UserRole
+}
+
+func (q *Queries) IsActiveUserWithRole(ctx context.Context, arg IsActiveUserWithRoleParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isActiveUserWithRole, arg.ID, arg.Role)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listUsers = `-- name: ListUsers :many
+SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.email, u.must_change_password, u.is_active,
+    u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name
+FROM users u
+LEFT JOIN class_enrollments e ON e.student_id = u.id AND e.academic_year_id = $1
+LEFT JOIN classes c ON c.id = e.class_id
+WHERE u.role = $2 AND u.deleted_at IS NULL
+  AND ($3::text IS NULL
+       OR strpos(lower(u.full_name), lower($3)) > 0
+       OR u.nisn = $3 OR u.nip = $3)
+  AND ($4::boolean IS NULL OR u.is_active = $4)
+  AND ($5::uuid IS NULL OR e.class_id = $5)
+  AND ($6::uuid IS NULL OR u.id < $6)
+ORDER BY u.id DESC
+LIMIT $7
+`
+
+type ListUsersParams struct {
+	AcademicYearID *uuid.UUID
+	Role           UserRole
+	Search         *string
+	IsActive       *bool
+	ClassID        *uuid.UUID
+	After          *uuid.UUID
+	RowLimit       int32
+}
+
+type ListUsersRow struct {
+	ID                 uuid.UUID
+	Role               UserRole
+	Username           *string
+	Nisn               *string
+	Nip                *string
+	FullName           string
+	Email              *string
+	MustChangePassword bool
+	IsActive           bool
+	LastLoginAt        *time.Time
+	CreatedAt          time.Time
+	ClassID            *uuid.UUID
+	ClassName          *string
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
+	rows, err := q.db.Query(ctx, listUsers,
+		arg.AcademicYearID,
+		arg.Role,
+		arg.Search,
+		arg.IsActive,
+		arg.ClassID,
+		arg.After,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsersRow{}
+	for rows.Next() {
+		var i ListUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Role,
+			&i.Username,
+			&i.Nisn,
+			&i.Nip,
+			&i.FullName,
+			&i.Email,
+			&i.MustChangePassword,
+			&i.IsActive,
+			&i.LastLoginAt,
+			&i.CreatedAt,
+			&i.ClassID,
+			&i.ClassName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markImportCommitted = `-- name: MarkImportCommitted :exec
+UPDATE import_jobs SET status = 'committed', committed_at = $2, failure_code = NULL WHERE id = $1
+`
+
+type MarkImportCommittedParams struct {
+	ID          uuid.UUID
+	CommittedAt *time.Time
+}
+
+func (q *Queries) MarkImportCommitted(ctx context.Context, arg MarkImportCommittedParams) error {
+	_, err := q.db.Exec(ctx, markImportCommitted, arg.ID, arg.CommittedAt)
+	return err
+}
+
+const markImportCommitting = `-- name: MarkImportCommitting :execrows
+UPDATE import_jobs SET status = 'committing' WHERE id = $1 AND status = 'previewed'
+`
+
+func (q *Queries) MarkImportCommitting(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, markImportCommitting, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const markImportFailed = `-- name: MarkImportFailed :exec
+UPDATE import_jobs SET status = 'failed', failure_code = $2 WHERE id = $1
+`
+
+type MarkImportFailedParams struct {
+	ID          uuid.UUID
+	FailureCode *string
+}
+
+func (q *Queries) MarkImportFailed(ctx context.Context, arg MarkImportFailedParams) error {
+	_, err := q.db.Exec(ctx, markImportFailed, arg.ID, arg.FailureCode)
+	return err
+}
+
+const setUserActive = `-- name: SetUserActive :execrows
+UPDATE users SET is_active = $2, updated_at = $3 WHERE id = $1 AND deleted_at IS NULL AND role <> 'admin'
+`
+
+type SetUserActiveParams struct {
+	ID        uuid.UUID
+	IsActive  bool
+	UpdatedAt time.Time
+}
+
+func (q *Queries) SetUserActive(ctx context.Context, arg SetUserActiveParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserActive, arg.ID, arg.IsActive, arg.UpdatedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const takenIdentifiers = `-- name: TakenIdentifiers :many
+SELECT coalesce(nisn, nip)::text AS identifier FROM users
+WHERE deleted_at IS NULL AND (nisn = ANY($1::text[]) OR nip = ANY($1::text[]))
+`
+
+func (q *Queries) TakenIdentifiers(ctx context.Context, identifiers []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, takenIdentifiers, identifiers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var identifier string
+		if err := rows.Scan(&identifier); err != nil {
+			return nil, err
+		}
+		items = append(items, identifier)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateUserProfile = `-- name: UpdateUserProfile :one
+UPDATE users SET full_name = $2, nisn = $3, nip = $4, email = $5, updated_at = $6
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password
+`
+
+type UpdateUserProfileParams struct {
+	ID        uuid.UUID
+	FullName  string
+	Nisn      *string
+	Nip       *string
+	Email     *string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUserProfile,
+		arg.ID,
+		arg.FullName,
+		arg.Nisn,
+		arg.Nip,
+		arg.Email,
+		arg.UpdatedAt,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Role,
+		&i.Username,
+		&i.Nisn,
+		&i.Nip,
+		&i.FullName,
+		&i.Email,
+		&i.PasswordHash,
+		&i.MustChangePassword,
+		&i.IsActive,
+		&i.LastLoginAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.InitialPassword,
 	)
 	return i, err
 }

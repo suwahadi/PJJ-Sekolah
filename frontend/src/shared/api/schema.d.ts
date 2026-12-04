@@ -244,6 +244,512 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/academic-years": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listAcademicYears"];
+    put?: never;
+    post: operations["createAcademicYear"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/academic-years/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["updateAcademicYear"];
+    post?: never;
+    delete: operations["deleteAcademicYear"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/semesters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listSemesters"];
+    put?: never;
+    post: operations["createSemester"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/semesters/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["updateSemester"];
+    post?: never;
+    delete: operations["deleteSemester"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/semesters/{id}/activate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["activateSemester"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/semesters/{id}/copy-assignments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Copies teaching assignments from the source semester into this semester in one transaction. Existing assignments are skipped. class_map is required when the academic year differs; promote_students enrolls students of each source class into the mapped class. */
+    post: operations["copyTeachingAssignments"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/semesters/active": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getActiveSemester"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/majors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listMajors"];
+    put?: never;
+    post: operations["createMajor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/majors/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["updateMajor"];
+    post?: never;
+    delete: operations["deleteMajor"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/subjects": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Available to admins and teachers. */
+    get: operations["listSubjects"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/subjects": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["createSubject"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/subjects/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["updateSubject"];
+    post?: never;
+    delete: operations["deleteSubject"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/classes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listClasses"];
+    put?: never;
+    post: operations["createClass"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/classes/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getClass"];
+    put: operations["updateClass"];
+    post?: never;
+    delete: operations["deleteClass"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/classes/{id}/homeroom": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["setHomeroomTeacher"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/teachers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listTeachers"];
+    put?: never;
+    post: operations["createTeacher"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/teachers/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getTeacher"];
+    put: operations["updateTeacher"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/teachers/{id}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Deactivating revokes every session of the account. Audited. */
+    put: operations["setTeacherStatus"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/students": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listStudents"];
+    put?: never;
+    post: operations["createStudent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/students/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getStudent"];
+    put: operations["updateStudent"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/students/{id}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Deactivating revokes every session of the account. Audited. */
+    put: operations["setStudentStatus"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/students/{id}/class": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Enrolls the student into the class for that class's academic year, replacing any previous class of the same year. Audited. */
+    put: operations["moveStudent"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{id}/reset-password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Sets a temporary password for a teacher or student, revokes their sessions, and forces a password change. Audited. */
+    post: operations["resetUserPassword"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/homeroom/students": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Students of the homeroom class of the signed-in teacher in the active academic year. */
+    get: operations["listHomeroomStudents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/homeroom/students/{id}/reset-password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["resetHomeroomStudentPassword"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/imports/{entity}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Parses an .xlsx or .csv file, validates every row, and stores a preview. Nothing is written to accounts until commit. */
+    post: operations["previewImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/imports/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getImport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/imports/{id}/commit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Queues the import. The worker creates every account in a single transaction; any failure leaves no account behind and marks the import failed. Rejected while the preview has row errors. */
+    post: operations["commitImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/import-templates/{entity}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["downloadImportTemplate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/teaching-assignments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listTeachingAssignments"];
+    put?: never;
+    /** @description Creates a classroom for subject x class x teacher with the default grade weights from settings. */
+    post: operations["createTeachingAssignment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/teaching-assignments/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["changeAssignmentTeacher"];
+    post?: never;
+    delete: operations["deleteTeachingAssignment"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -368,6 +874,184 @@ export interface components {
       ip: string;
       user_agent: string;
     };
+    AcademicYearRequest: {
+      /** @example 2026/2027 */
+      name: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+    };
+    AcademicYear: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+    };
+    SemesterRequest: {
+      /** Format: uuid */
+      academic_year_id: string;
+      /** @enum {integer} */
+      term: 1 | 2;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+    };
+    Semester: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      academic_year_id: string;
+      academic_year_name: string;
+      term: number;
+      /** Format: date */
+      starts_on: string;
+      /** Format: date */
+      ends_on: string;
+      is_active: boolean;
+      /** Format: date-time */
+      grades_locked_at: string | null;
+    };
+    CatalogRequest: {
+      code: string;
+      name: string;
+    };
+    Catalog: {
+      /** Format: uuid */
+      id: string;
+      code: string;
+      name: string;
+    };
+    ClassRequest: {
+      /**
+       * Format: uuid
+       * @description Ignored on update
+       */
+      academic_year_id: string;
+      /** @description SD 1-6, SMP 7-9, SMA/SMK 10-12 according to academic.level */
+      grade_level: number;
+      /**
+       * Format: uuid
+       * @description Only allowed for SMA/SMK
+       */
+      major_id?: string | null;
+      name: string;
+    };
+    Class: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      academic_year_id: string;
+      grade_level: number;
+      /** Format: uuid */
+      major_id: string | null;
+      major_code: string | null;
+      name: string;
+      /** Format: uuid */
+      homeroom_teacher_id: string | null;
+      homeroom_teacher_name: string | null;
+      student_count: number;
+    };
+    TeacherRequest: {
+      /** @description NIP, NUPTK, or school teacher code */
+      nip: string;
+      full_name: string;
+      email?: string;
+    };
+    StudentRequest: {
+      nisn: string;
+      full_name: string;
+      email?: string;
+      /**
+       * Format: uuid
+       * @description Used on create only; use PUT /admin/students/{id}/class to move
+       */
+      class_id?: string | null;
+    };
+    StatusRequest: {
+      is_active: boolean;
+    };
+    Account: {
+      /** Format: uuid */
+      id: string;
+      role: components["schemas"]["Role"];
+      full_name: string;
+      nisn: string | null;
+      nip: string | null;
+      email: string | null;
+      is_active: boolean;
+      must_change_password: boolean;
+      /** Format: date-time */
+      last_login_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: uuid
+       * @description Class in the active academic year (students only)
+       */
+      class_id: string | null;
+      class_name: string | null;
+    };
+    Import: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      entity: "teachers" | "students";
+      /** @enum {string} */
+      status: "previewed" | "committing" | "committed" | "failed";
+      file_name: string;
+      total_rows: number;
+      valid_count: number;
+      error_count: number;
+      /** @description First 200 row errors */
+      errors: {
+        line: number;
+        field: string;
+        code: string;
+        message: string;
+      }[];
+      /** @description First 20 valid rows */
+      sample: {
+        line: number;
+        identifier: string;
+        full_name: string;
+        email: string | null;
+        class_name: string | null;
+      }[];
+      failure_code: string | null;
+      failure_message: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      committed_at: string | null;
+    };
+    Weights: {
+      assignment: number;
+      quiz: number;
+      attendance: number;
+    };
+    TeachingAssignment: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      semester_id: string;
+      /** Format: uuid */
+      class_id: string;
+      class_name: string;
+      grade_level: number;
+      /** Format: uuid */
+      subject_id: string;
+      subject_code: string;
+      subject_name: string;
+      /** Format: uuid */
+      teacher_id: string;
+      teacher_name: string;
+      grade_weights: components["schemas"]["Weights"];
+    };
   };
   responses: {
     /** @description Error with a stable English code and an Indonesian message */
@@ -380,6 +1064,108 @@ export interface components {
         "application/json": components["schemas"]["ErrorEnvelope"];
       };
     };
+    /** @description AcademicYear */
+    AcademicYear: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["AcademicYear"];
+        };
+      };
+    };
+    /** @description Semester */
+    Semester: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["Semester"];
+        };
+      };
+    };
+    /** @description Catalog */
+    Catalog: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["Catalog"];
+        };
+      };
+    };
+    /** @description Class */
+    Class: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["Class"];
+        };
+      };
+    };
+    /** @description Account */
+    Account: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["Account"];
+        };
+      };
+    };
+    /** @description TeachingAssignment */
+    TeachingAssignment: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["TeachingAssignment"];
+        };
+      };
+    };
+    /** @description Import */
+    Import: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["Import"];
+        };
+      };
+    };
+    /** @description Accounts, newest first */
+    AccountPage: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["Account"][];
+          meta: components["schemas"]["PageMeta"];
+        };
+      };
+    };
+    /** @description Temporary password, shown once */
+    TemporaryPassword: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: {
+            temporary_password: string;
+          };
+        };
+      };
+    };
   };
   parameters: {
     ID: string;
@@ -387,6 +1173,7 @@ export interface components {
     CSRF: string;
     IdempotencyKey: string;
     Cursor: string;
+    ImportEntity: "teachers" | "students";
     Limit: number;
   };
   requestBodies: never;
@@ -796,6 +1583,1090 @@ export interface operations {
           };
         };
       };
+    };
+  };
+  listAcademicYears: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Academic years, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AcademicYear"][];
+          };
+        };
+      };
+    };
+  };
+  createAcademicYear: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcademicYearRequest"];
+      };
+    };
+    responses: {
+      201: components["responses"]["AcademicYear"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateAcademicYear: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcademicYearRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["AcademicYear"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteAcademicYear: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Soft-deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  listSemesters: {
+    parameters: {
+      query?: {
+        academic_year_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Semesters, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Semester"][];
+          };
+        };
+      };
+    };
+  };
+  createSemester: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SemesterRequest"];
+      };
+    };
+    responses: {
+      201: components["responses"]["Semester"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateSemester: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: date */
+          starts_on: string;
+          /** Format: date */
+          ends_on: string;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["Semester"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteSemester: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. Only an inactive semester without teaching assignments can be deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      409: components["responses"]["Error"];
+    };
+  };
+  activateSemester: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["Semester"];
+      404: components["responses"]["Error"];
+    };
+  };
+  copyTeachingAssignments: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          source_semester_id: string;
+          class_map?: {
+            /** Format: uuid */
+            from_class_id: string;
+            /** Format: uuid */
+            to_class_id: string;
+          }[];
+          promote_students?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Copy summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              created: number;
+              skipped: number;
+              promoted: number;
+            };
+          };
+        };
+      };
+      422: components["responses"]["Error"];
+    };
+  };
+  getActiveSemester: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["Semester"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listMajors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Majors (SMA/SMK) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Catalog"][];
+          };
+        };
+      };
+    };
+  };
+  createMajor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogRequest"];
+      };
+    };
+    responses: {
+      201: components["responses"]["Catalog"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateMajor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Catalog"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteMajor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Soft-deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  listSubjects: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Subjects ordered by name */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Catalog"][];
+          };
+        };
+      };
+    };
+  };
+  createSubject: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogRequest"];
+      };
+    };
+    responses: {
+      201: components["responses"]["Catalog"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateSubject: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CatalogRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Catalog"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteSubject: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Soft-deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  listClasses: {
+    parameters: {
+      query?: {
+        /** @description Defaults to the academic year of the active semester */
+        academic_year_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Classes ordered by grade level and name */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Class"][];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createClass: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClassRequest"];
+      };
+    };
+    responses: {
+      201: components["responses"]["Class"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getClass: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["Class"];
+      404: components["responses"]["Error"];
+    };
+  };
+  updateClass: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClassRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Class"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteClass: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Soft-deleted. Rejected while students or teaching assignments reference the class. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      409: components["responses"]["Error"];
+    };
+  };
+  setHomeroomTeacher: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          teacher_id: string | null;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["Class"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  listTeachers: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Name substring or exact identifier */
+        q?: string;
+        is_active?: boolean;
+        class_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["AccountPage"];
+    };
+  };
+  createTeacher: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TeacherRequest"];
+      };
+    };
+    responses: {
+      /** @description Account created with must_change_password. initial_password is shown once. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              user: components["schemas"]["Account"];
+              initial_password: string;
+            };
+          };
+        };
+      };
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getTeacher: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["Account"];
+      404: components["responses"]["Error"];
+    };
+  };
+  updateTeacher: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TeacherRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Account"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  setTeacherStatus: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StatusRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Account"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listStudents: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Name substring or exact identifier */
+        q?: string;
+        is_active?: boolean;
+        class_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["AccountPage"];
+    };
+  };
+  createStudent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StudentRequest"];
+      };
+    };
+    responses: {
+      /** @description Account created with must_change_password. initial_password is shown once. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              user: components["schemas"]["Account"];
+              initial_password: string;
+            };
+          };
+        };
+      };
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["Account"];
+      404: components["responses"]["Error"];
+    };
+  };
+  updateStudent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StudentRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Account"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  setStudentStatus: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StatusRequest"];
+      };
+    };
+    responses: {
+      200: components["responses"]["Account"];
+      404: components["responses"]["Error"];
+    };
+  };
+  moveStudent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          class_id: string;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["Account"];
+      422: components["responses"]["Error"];
+    };
+  };
+  resetUserPassword: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["TemporaryPassword"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listHomeroomStudents: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["AccountPage"];
+      403: components["responses"]["Error"];
+    };
+  };
+  resetHomeroomStudentPassword: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["TemporaryPassword"];
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  previewImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        entity: components["parameters"]["ImportEntity"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      201: components["responses"]["Import"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["Import"];
+      404: components["responses"]["Error"];
+    };
+  };
+  commitImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      202: components["responses"]["Import"];
+      409: components["responses"]["Error"];
+    };
+  };
+  downloadImportTemplate: {
+    parameters: {
+      query?: {
+        format?: "xlsx" | "csv";
+      };
+      header?: never;
+      path: {
+        entity: components["parameters"]["ImportEntity"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Template file with localized column headers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+          "text/csv": string;
+        };
+      };
+    };
+  };
+  listTeachingAssignments: {
+    parameters: {
+      query?: {
+        /** @description Defaults to the active semester */
+        semester_id?: string;
+        class_id?: string;
+        teacher_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Teaching assignments (one classroom each) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TeachingAssignment"][];
+          };
+        };
+      };
+    };
+  };
+  createTeachingAssignment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          semester_id: string;
+          /** Format: uuid */
+          class_id: string;
+          /** Format: uuid */
+          subject_id: string;
+          /** Format: uuid */
+          teacher_id: string;
+        };
+      };
+    };
+    responses: {
+      201: components["responses"]["TeachingAssignment"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  changeAssignmentTeacher: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          teacher_id: string;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["TeachingAssignment"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteTeachingAssignment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted. Rejected once the classroom has content. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
     };
   };
 }

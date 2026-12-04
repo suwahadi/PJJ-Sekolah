@@ -8,9 +8,12 @@ import (
 	"strings"
 	"time"
 
+	"pjj/internal/modules/academic"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/classroom"
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/user"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/fault"
@@ -50,7 +53,10 @@ func (c *Container) routables() []routable {
 	return []routable{
 		setting.NewHandler(c.Settings),
 		audit.NewHandler(c.Audit),
-		auth.NewHandler(c.Auth, nil),
+		auth.NewHandler(c.Auth, c.Academic),
+		academic.NewHandler(c.Academic),
+		user.NewHandler(c.Users),
+		classroom.NewHandler(c.Classrooms),
 	}
 }
 

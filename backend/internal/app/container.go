@@ -4,8 +4,10 @@ import (
 	"context"
 	"log/slog"
 
+	"pjj/internal/modules/academic"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/classroom"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/user"
 	"pjj/internal/platform/cache"
@@ -19,19 +21,21 @@ import (
 )
 
 type Container struct {
-	Config   config.Config
-	Logger   *slog.Logger
-	Clock    clock.Clock
-	DB       *database.DB
-	Cache    *cache.Cache
-	Keyring  *crypto.Keyring
-	Jobs     *jobs.Client
-	Storage  *storage.Manager
-	Mailer   *mailer.Mailer
-	Audit    *audit.Service
-	Settings *setting.Service
-	Auth     *auth.Service
-	Users    *user.Service
+	Config     config.Config
+	Logger     *slog.Logger
+	Clock      clock.Clock
+	DB         *database.DB
+	Cache      *cache.Cache
+	Keyring    *crypto.Keyring
+	Jobs       jobs.Enqueuer
+	Storage    *storage.Manager
+	Mailer     *mailer.Mailer
+	Audit      *audit.Service
+	Settings   *setting.Service
+	Auth       *auth.Service
+	Users      *user.Service
+	Academic   *academic.Service
+	Classrooms *classroom.Service
 }
 
 func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
@@ -56,11 +60,27 @@ func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 		_ = redisCache.Close()
 		return nil, err
 	}
-	c := &Container{
+	return Assemble(Parts{
 		Config: cfg, Logger: logger, Clock: clock.System{}, DB: db, Cache: redisCache, Keyring: keyring, Jobs: inserter,
+	}), nil
+}
+
+type Parts struct {
+	Config  config.Config
+	Logger  *slog.Logger
+	Clock   clock.Clock
+	DB      *database.DB
+	Cache   *cache.Cache
+	Keyring *crypto.Keyring
+	Jobs    jobs.Enqueuer
+}
+
+func Assemble(p Parts) *Container {
+	c := &Container{
+		Config: p.Config, Logger: p.Logger, Clock: p.Clock, DB: p.DB, Cache: p.Cache, Keyring: p.Keyring, Jobs: p.Jobs,
 	}
 	c.build()
-	return c, nil
+	return c
 }
 
 func (c *Container) build() {
@@ -72,9 +92,22 @@ func (c *Container) build() {
 	c.Auth = auth.NewService(auth.Deps{
 		Repo: auth.NewRepository(c.DB), DB: c.DB, Cache: c.Cache, Settings: c.Settings,
 		Hasher: crypto.NewHasher(config.HashConcurrency()), Clock: c.Clock, Audit: c.Audit, Jobs: c.Jobs,
-		Logger: c.Logger, PublicOrigin: c.Config.PublicOrigin(),
+		Sealer: c.Keyring, Logger: c.Logger, PublicOrigin: c.Config.PublicOrigin(),
 	})
-	c.Users = user.NewService(user.NewRepository(c.DB), c.DB, c.Auth)
+	teachers := &teacherDirectory{}
+	c.Academic = academic.NewService(academic.Deps{
+		Repo: academic.NewRepository(c.DB), DB: c.DB, Settings: c.Settings, Clock: c.Clock, Audit: c.Audit,
+		Teachers: teachers,
+	})
+	c.Users = user.NewService(user.Deps{
+		Repo: user.NewRepository(c.DB), DB: c.DB, Credentials: c.Auth, Academic: c.Academic, Settings: c.Settings,
+		Sealer: c.Keyring, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock,
+	})
+	teachers.users = c.Users
+	c.Classrooms = classroom.NewService(classroom.Deps{
+		Repo: classroom.NewRepository(c.DB), DB: c.DB, Academic: c.Academic, Teachers: c.Users,
+		Settings: c.Settings, Clock: c.Clock,
+	})
 }
 
 func (c *Container) Close() {
