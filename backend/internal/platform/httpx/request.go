@@ -124,6 +124,18 @@ func QueryBool(r *http.Request, name string) bool {
 	return value
 }
 
+func QueryOptionalBool(r *http.Request, name string) (*bool, error) {
+	raw := strings.TrimSpace(r.URL.Query().Get(name))
+	if raw == "" {
+		return nil, nil
+	}
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
+		return nil, errInvalidQuery
+	}
+	return &value, nil
+}
+
 func PageParams(r *http.Request) (database.Page, error) {
 	page := database.Page{Limit: config.DefaultPageLimit}
 	if raw := r.URL.Query().Get("limit"); raw != "" {

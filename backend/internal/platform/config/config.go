@@ -83,6 +83,8 @@ const (
 	MaxQuizAttempts         = 20
 	MaxQuizQuestions        = 200
 	MaxPackageRules         = 10
+	MaxMessageLen           = 10_000
+	MaxAnnouncementTargets  = 100
 	MaxExtendMinutes        = 240
 	MaxEventMetaBytes       = 2048
 	ViolationDebounce       = 3 * time.Second

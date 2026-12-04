@@ -181,5 +181,11 @@
   "grading.export.principal": "Kepala Sekolah",
   "grading.export.nip": "NIP {nip}",
   "grading.export.printed": "Dicetak {date}",
-  "report.npsn": "NPSN {npsn}"
+  "report.npsn": "NPSN {npsn}",
+  "announcement.audience_invalid": "Pilih sasaran pengumuman: semua, guru, siswa, kelas, atau ruang belajar.",
+  "announcement.targets_invalid": "Pilih minimal satu kelas atau ruang belajar yang masih ada.",
+  "announcement.window_invalid": "Batas akhir tayang harus setelah waktu mulai tayang.",
+  "announcement.scope_invalid": "Jenis daftar pengumuman tidak dikenal. Muat ulang halaman lalu coba lagi.",
+  "announcement.audience_forbidden": "Anda hanya bisa mengirim pengumuman ke ruang belajar yang Anda ajar atau kelas perwalian Anda.",
+  "announcement.not_author": "Pengumuman ini dibuat orang lain, jadi hanya pembuatnya atau admin yang bisa mengubahnya."
 }

@@ -1597,6 +1597,146 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/announcements": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Newest first. Pinned items are fetched separately with pinned=true. */
+    get: operations["listAnnouncements"];
+    put?: never;
+    /** @description Admins may use any audience. Teachers may target classrooms they teach (audience classrooms) and homeroom teachers their own homeroom class (audience classes). target_ids is required for classes and classrooms and ignored otherwise. visible_from defaults to now on create and to the stored value on update. */
+    post: operations["createAnnouncement"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/announcements/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Readers only see announcements addressed to them that are currently on display. */
+    get: operations["getAnnouncement"];
+    /** @description Author or admin. Admins may use any audience. Teachers may target classrooms they teach (audience classrooms) and homeroom teachers their own homeroom class (audience classes). target_ids is required for classes and classrooms and ignored otherwise. visible_from defaults to now on create and to the stored value on update. */
+    put: operations["updateAnnouncement"];
+    post?: never;
+    /** @description Author or admin. */
+    delete: operations["deleteAnnouncement"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/threads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Newest first. Deleted threads are hidden. */
+    get: operations["listThreads"];
+    put?: never;
+    post: operations["createThread"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/threads/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getThread"];
+    put?: never;
+    post?: never;
+    /** @description Author, the classroom teacher or an admin. The thread and its replies are hidden. */
+    delete: operations["deleteThread"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/threads/{id}/pin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Classroom teacher or admin. */
+    put: operations["pinThread"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/threads/{id}/posts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Oldest first. */
+    get: operations["listPosts"];
+    put?: never;
+    /** @description Replies are one level deep. */
+    post: operations["createPost"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/posts/{id}/pin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Classroom teacher or admin. */
+    put: operations["pinPost"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/posts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Author, the classroom teacher or an admin. */
+    delete: operations["deletePost"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2494,6 +2634,93 @@ export interface components {
         scores: (number | null)[];
         average: number | null;
       }[];
+    };
+    AnnouncementInput: {
+      title: string;
+      body: string;
+      /** @enum {string} */
+      audience: "all" | "teachers" | "students" | "classes" | "classrooms";
+      target_ids?: string[];
+      pinned?: boolean;
+      /** Format: date-time */
+      visible_from?: string | null;
+      /** Format: date-time */
+      visible_until?: string | null;
+    };
+    Announcement: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      body: string;
+      /** @enum {string} */
+      audience: "all" | "teachers" | "students" | "classes" | "classrooms";
+      targets: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        kind: "classes" | "classrooms";
+        class_name: string;
+        subject_name: string | null;
+      }[];
+      pinned: boolean;
+      /** Format: date-time */
+      visible_from: string;
+      /** Format: date-time */
+      visible_until: string | null;
+      /** @enum {string} */
+      state: "scheduled" | "active" | "expired";
+      author: {
+        /** Format: uuid */
+        id: string;
+        full_name: string;
+      };
+      can_manage: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    Thread: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      classroom_id: string;
+      title: string;
+      body: string;
+      pinned: boolean;
+      author: {
+        /** Format: uuid */
+        id: string;
+        full_name: string;
+        /** @enum {string} */
+        role: "admin" | "teacher" | "student";
+      };
+      post_count: number;
+      /** Format: date-time */
+      last_activity_at: string;
+      /** Format: date-time */
+      created_at: string;
+      can_pin: boolean;
+      can_delete: boolean;
+    };
+    Post: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      thread_id: string;
+      body: string;
+      pinned: boolean;
+      author: {
+        /** Format: uuid */
+        id: string;
+        full_name: string;
+        /** @enum {string} */
+        role: "admin" | "teacher" | "student";
+      };
+      /** Format: date-time */
+      created_at: string;
+      can_pin: boolean;
+      can_delete: boolean;
     };
   };
   responses: {
@@ -6118,6 +6345,431 @@ export interface operations {
       403: components["responses"]["Error"];
       404: components["responses"]["Error"];
       422: components["responses"]["Error"];
+    };
+  };
+  listAnnouncements: {
+    parameters: {
+      query?: {
+        /** @description feed: announcements visible to the caller now. managed: every announcement the caller may edit (all for admins, own for teachers), in any state. */
+        scope?: "feed" | "managed";
+        /** @description Only pinned (true) or only unpinned (false) items */
+        pinned?: boolean;
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Announcement"][];
+            meta: components["schemas"]["PageMeta"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  createAnnouncement: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnnouncementInput"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Announcement"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Announcement"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  updateAnnouncement: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnnouncementInput"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Announcement"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteAnnouncement: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listThreads: {
+    parameters: {
+      query?: {
+        /** @description Only pinned (true) or only unpinned (false) items */
+        pinned?: boolean;
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Thread"][];
+            meta: components["schemas"]["PageMeta"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createThread: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          title: string;
+          body: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Thread"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getThread: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Thread"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  deleteThread: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  pinThread: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          pinned: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Thread"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listPosts: {
+    parameters: {
+      query?: {
+        /** @description Only pinned (true) or only unpinned (false) items */
+        pinned?: boolean;
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Post"][];
+            meta: components["schemas"]["PageMeta"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createPost: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          body: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Post"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  pinPost: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          pinned: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Post"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  deletePost: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
     };
   };
 }

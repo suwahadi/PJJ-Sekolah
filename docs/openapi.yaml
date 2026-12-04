@@ -26,6 +26,8 @@ tags:
   - name: attempts
   - name: proctoring
   - name: grading
+  - name: announcements
+  - name: discussions
 
 paths:
   /healthz:
@@ -3302,6 +3304,425 @@ paths:
         '422':
           $ref: '#/components/responses/Error'
 
+  /announcements:
+    get:
+      tags:
+      - announcements
+      operationId: listAnnouncements
+      description: Newest first. Pinned items are fetched separately with pinned=true.
+      parameters:
+      - name: scope
+        in: query
+        schema:
+          type: string
+          enum:
+          - feed
+          - managed
+          default: feed
+        description: 'feed: announcements visible to the caller now. managed: every announcement the caller may edit (all for
+          admins, own for teachers), in any state.'
+      - name: pinned
+        in: query
+        schema:
+          type: boolean
+        description: Only pinned (true) or only unpinned (false) items
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - announcements
+      operationId: createAnnouncement
+      description: Admins may use any audience. Teachers may target classrooms they teach (audience classrooms) and homeroom
+        teachers their own homeroom class (audience classes). target_ids is required for classes and classrooms and ignored
+        otherwise. visible_from defaults to now on create and to the stored value on update.
+      parameters:
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /announcements/{id}:
+    get:
+      tags:
+      - announcements
+      operationId: getAnnouncement
+      description: Readers only see announcements addressed to them that are currently on display.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - announcements
+      operationId: updateAnnouncement
+      description: Author or admin. Admins may use any audience. Teachers may target classrooms they teach (audience classrooms)
+        and homeroom teachers their own homeroom class (audience classes). target_ids is required for classes and classrooms
+        and ignored otherwise. visible_from defaults to now on create and to the stored value on update.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Announcement'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - announcements
+      operationId: deleteAnnouncement
+      description: Author or admin.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/threads:
+    get:
+      tags:
+      - discussions
+      operationId: listThreads
+      description: Newest first. Deleted threads are hidden.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: pinned
+        in: query
+        schema:
+          type: boolean
+        description: Only pinned (true) or only unpinned (false) items
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Thread'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - discussions
+      operationId: createThread
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - title
+              - body
+              properties:
+                title:
+                  type: string
+                  maxLength: 120
+                body:
+                  type: string
+                  maxLength: 10000
+              additionalProperties: false
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Thread'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /threads/{id}:
+    get:
+      tags:
+      - discussions
+      operationId: getThread
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Thread'
+        '404':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - discussions
+      operationId: deleteThread
+      description: Author, the classroom teacher or an admin. The thread and its replies are hidden.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /threads/{id}/pin:
+    put:
+      tags:
+      - discussions
+      operationId: pinThread
+      description: Classroom teacher or admin.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - pinned
+              properties:
+                pinned:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Thread'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /threads/{id}/posts:
+    get:
+      tags:
+      - discussions
+      operationId: listPosts
+      description: Oldest first.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: pinned
+        in: query
+        schema:
+          type: boolean
+        description: Only pinned (true) or only unpinned (false) items
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Post'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - discussions
+      operationId: createPost
+      description: Replies are one level deep.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - body
+              properties:
+                body:
+                  type: string
+                  maxLength: 10000
+              additionalProperties: false
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Post'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /posts/{id}/pin:
+    put:
+      tags:
+      - discussions
+      operationId: pinPost
+      description: Classroom teacher or admin.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - pinned
+              properties:
+                pinned:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Post'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /posts/{id}:
+    delete:
+      tags:
+      - discussions
+      operationId: deletePost
+      description: Author, the classroom teacher or an admin.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
 components:
   securitySchemes:
     session:
@@ -5536,3 +5957,238 @@ components:
                 type:
                 - number
                 - 'null'
+    AnnouncementInput:
+      type: object
+      required:
+      - title
+      - body
+      - audience
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 10000
+        audience:
+          type: string
+          enum:
+          - all
+          - teachers
+          - students
+          - classes
+          - classrooms
+        target_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        pinned:
+          type: boolean
+        visible_from:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        visible_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      additionalProperties: false
+    Announcement:
+      type: object
+      required:
+      - id
+      - title
+      - body
+      - audience
+      - targets
+      - pinned
+      - visible_from
+      - visible_until
+      - state
+      - author
+      - can_manage
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        audience:
+          type: string
+          enum:
+          - all
+          - teachers
+          - students
+          - classes
+          - classrooms
+        targets:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - kind
+            - class_name
+            - subject_name
+            properties:
+              id:
+                type: string
+                format: uuid
+              kind:
+                type: string
+                enum:
+                - classes
+                - classrooms
+              class_name:
+                type: string
+              subject_name:
+                type:
+                - string
+                - 'null'
+        pinned:
+          type: boolean
+        visible_from:
+          type: string
+          format: date-time
+        visible_until:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        state:
+          type: string
+          enum:
+          - scheduled
+          - active
+          - expired
+        author:
+          type: object
+          required:
+          - id
+          - full_name
+          properties:
+            id:
+              type: string
+              format: uuid
+            full_name:
+              type: string
+        can_manage:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Thread:
+      type: object
+      required:
+      - id
+      - classroom_id
+      - title
+      - body
+      - pinned
+      - author
+      - post_count
+      - last_activity_at
+      - created_at
+      - can_pin
+      - can_delete
+      properties:
+        id:
+          type: string
+          format: uuid
+        classroom_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        pinned:
+          type: boolean
+        author:
+          type: object
+          required:
+          - id
+          - full_name
+          - role
+          properties:
+            id:
+              type: string
+              format: uuid
+            full_name:
+              type: string
+            role:
+              type: string
+              enum:
+              - admin
+              - teacher
+              - student
+        post_count:
+          type: integer
+        last_activity_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        can_pin:
+          type: boolean
+        can_delete:
+          type: boolean
+    Post:
+      type: object
+      required:
+      - id
+      - thread_id
+      - body
+      - pinned
+      - author
+      - created_at
+      - can_pin
+      - can_delete
+      properties:
+        id:
+          type: string
+          format: uuid
+        thread_id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        pinned:
+          type: boolean
+        author:
+          type: object
+          required:
+          - id
+          - full_name
+          - role
+          properties:
+            id:
+              type: string
+              format: uuid
+            full_name:
+              type: string
+            role:
+              type: string
+              enum:
+              - admin
+              - teacher
+              - student
+        created_at:
+          type: string
+          format: date-time
+        can_pin:
+          type: boolean
+        can_delete:
+          type: boolean

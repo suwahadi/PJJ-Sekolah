@@ -5,11 +5,13 @@ import (
 	"log/slog"
 
 	"pjj/internal/modules/academic"
+	"pjj/internal/modules/announcement"
 	"pjj/internal/modules/assignment"
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/discussion"
 	"pjj/internal/modules/grading"
 	"pjj/internal/modules/material"
 	"pjj/internal/modules/questionbank"
@@ -29,30 +31,32 @@ import (
 )
 
 type Container struct {
-	Config      config.Config
-	Logger      *slog.Logger
-	Clock       clock.Clock
-	DB          *database.DB
-	Cache       *cache.Cache
-	Keyring     *crypto.Keyring
-	Jobs        jobs.Enqueuer
-	Storage     *storage.Manager
-	Mailer      *mailer.Mailer
-	Audit       *audit.Service
-	Settings    *setting.Service
-	Auth        *auth.Service
-	Users       *user.Service
-	Academic    *academic.Service
-	Classrooms  *classroom.Service
-	Uploads     *upload.Service
-	Materials   *material.Service
-	Schedules   *schedule.Service
-	Attendance  *attendance.Service
-	Assignments *assignment.Service
-	Grading     *grading.Service
-	Questions   *questionbank.Service
-	Quizzes     *quiz.Service
-	fileStore   upload.Store
+	Config        config.Config
+	Logger        *slog.Logger
+	Clock         clock.Clock
+	DB            *database.DB
+	Cache         *cache.Cache
+	Keyring       *crypto.Keyring
+	Jobs          jobs.Enqueuer
+	Storage       *storage.Manager
+	Mailer        *mailer.Mailer
+	Audit         *audit.Service
+	Settings      *setting.Service
+	Auth          *auth.Service
+	Users         *user.Service
+	Academic      *academic.Service
+	Classrooms    *classroom.Service
+	Uploads       *upload.Service
+	Materials     *material.Service
+	Schedules     *schedule.Service
+	Attendance    *attendance.Service
+	Assignments   *assignment.Service
+	Grading       *grading.Service
+	Questions     *questionbank.Service
+	Quizzes       *quiz.Service
+	Announcements *announcement.Service
+	Discussions   *discussion.Service
+	fileStore     upload.Store
 }
 
 func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
@@ -161,6 +165,7 @@ func (c *Container) buildLearning() {
 	c.Uploads.RegisterAccess(upload.PurposeAssignment, c.Assignments.AttachmentAccess)
 	c.Uploads.RegisterAccess(upload.PurposeSubmission, c.Assignments.SubmissionAccess)
 	c.buildAssessment()
+	c.buildCommunication()
 }
 
 func (c *Container) buildAssessment() {
@@ -172,6 +177,15 @@ func (c *Container) buildAssessment() {
 		Settings: c.Settings, Limiter: c.Cache, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock, Locks: c.Grading,
 	})
 	c.Uploads.RegisterAccess(upload.PurposeQuestion, anyAccess(c.Questions.StaffFileAccess, c.Quizzes.AttemptFileAccess))
+}
+
+func (c *Container) buildCommunication() {
+	c.Announcements = announcement.NewService(announcement.Deps{
+		Repo: announcement.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic, Clock: c.Clock,
+	})
+	c.Discussions = discussion.NewService(discussion.Deps{
+		Repo: discussion.NewRepository(c.DB), Classrooms: c.Classrooms, Clock: c.Clock,
+	})
 }
 
 func (c *Container) Close() {
