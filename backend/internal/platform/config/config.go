@@ -1,0 +1,131 @@
+package config
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+	"time"
+)
+
+var Version = "dev"
+
+const (
+	HTTPAddr                = ":8080"
+	APIPrefix               = "/api/v1"
+	ReadHeaderTimeout       = 10 * time.Second
+	ReadTimeout             = 60 * time.Second
+	IdleTimeout             = 120 * time.Second
+	ShutdownTimeout         = 30 * time.Second
+	MaxJSONBodyBytes        = 1 << 20
+	MaxImportBodyBytes      = 10 << 20
+	DefaultPageLimit        = 20
+	MaxPageLimit            = 100
+	SessionCookieName       = "pjj_session"
+	CSRFCookieName          = "pjj_csrf"
+	CSRFHeaderName          = "X-CSRF-Token"
+	IdempotencyHeaderName   = "Idempotency-Key"
+	ServerTimeHeaderName    = "X-Server-Time"
+	RequestIDHeaderName     = "X-Request-ID"
+	SessionTokenBytes       = 32
+	CSRFTokenBytes          = 32
+	SessionTouchInterval    = time.Minute
+	SettingsChannel         = "settings:changed"
+	SettingsSnapshotKey     = "settings:snapshot"
+	SettingsLocalTTL        = 30 * time.Second
+	S3DefaultRegion         = "garage"
+	S3ExternalDefaultRegion = "us-east-1"
+	PresignTTL              = 5 * time.Minute
+	DatabaseMaxConns        = 40
+	DatabaseMinConns        = 4
+	SSEHeartbeat            = 25 * time.Second
+	ServerTimeSyncPeriod    = 30 * time.Second
+	MaxIdempotencyKeyLen    = 128
+	TemporaryPasswordLen    = 8
+	ResetTokenBytes         = 32
+	MasterKeyBytes          = 32
+	JobMaxAttempts          = 10
+	WorkerConcurrency       = 20
+	ExportTTL               = 24 * time.Hour
+)
+
+func HashConcurrency() int {
+	return max(2, runtime.NumCPU())
+}
+
+type S3 struct {
+	Endpoint  string
+	AccessKey string
+	SecretKey string
+	Bucket    string
+}
+
+type Config struct {
+	PublicHost  string
+	DatabaseURL string
+	RedisURL    string
+	S3          S3
+	MasterKey   []byte
+	BackupDir   string
+}
+
+func (c Config) PublicOrigin() string {
+	if strings.HasPrefix(c.PublicHost, "http://") || strings.HasPrefix(c.PublicHost, "https://") {
+		return strings.TrimRight(c.PublicHost, "/")
+	}
+	return "https://" + c.PublicHost
+}
+
+func Load() (Config, error) {
+	var missing []string
+	read := func(name string) string {
+		value := strings.TrimSpace(os.Getenv(name))
+		if value == "" {
+			missing = append(missing, name)
+		}
+		return value
+	}
+	cfg := Config{
+		PublicHost:  read("APP_PUBLIC_HOST"),
+		DatabaseURL: read("DATABASE_URL"),
+		RedisURL:    read("REDIS_URL"),
+		S3: S3{
+			Endpoint:  read("S3_ENDPOINT"),
+			AccessKey: read("S3_ACCESS_KEY"),
+			SecretKey: read("S3_SECRET_KEY"),
+			Bucket:    read("S3_BUCKET"),
+		},
+		BackupDir: read("BACKUP_DIR"),
+	}
+	rawKey := read("APP_MASTER_KEY")
+	if len(missing) > 0 {
+		return Config{}, fmt.Errorf("missing environment variables: %s", strings.Join(missing, ", "))
+	}
+	key, err := DecodeMasterKey(rawKey)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.MasterKey = key
+	return cfg, nil
+}
+
+func LoadDatabaseOnly() (Config, error) {
+	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if url == "" {
+		return Config{}, errors.New("missing environment variable: DATABASE_URL")
+	}
+	return Config{DatabaseURL: url}, nil
+}
+
+func DecodeMasterKey(raw string) ([]byte, error) {
+	key, err := base64.StdEncoding.DecodeString(raw)
+	if err != nil {
+		return nil, fmt.Errorf("APP_MASTER_KEY must be base64: %w", err)
+	}
+	if len(key) != MasterKeyBytes {
+		return nil, fmt.Errorf("APP_MASTER_KEY must decode to %d bytes", MasterKeyBytes)
+	}
+	return key, nil
+}

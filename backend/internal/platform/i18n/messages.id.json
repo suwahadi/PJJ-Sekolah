@@ -1,0 +1,51 @@
+{
+  "common.not_found": "Data tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+  "common.forbidden": "Anda tidak punya akses ke halaman ini.",
+  "common.conflict": "Data ini sudah ada atau baru saja diubah orang lain. Muat ulang lalu coba lagi.",
+  "common.in_use": "Data ini masih dipakai di tempat lain sehingga tidak bisa dihapus.",
+  "common.too_many_requests": "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.",
+  "common.internal": "Terjadi kesalahan di server. Coba lagi beberapa saat lagi.",
+  "common.invalid_cursor": "Halaman daftar tidak valid. Muat ulang daftar dari awal.",
+
+  "request.invalid_json": "Data yang dikirim tidak bisa dibaca. Muat ulang halaman lalu coba lagi.",
+  "request.body_too_large": "Data yang dikirim terlalu besar.",
+  "request.idempotency_key_required": "Permintaan tidak lengkap. Muat ulang halaman lalu coba lagi.",
+  "request.invalid_query": "Filter yang dipilih tidak valid.",
+  "request.unsupported_content_type": "Format data tidak didukung. Muat ulang halaman lalu coba lagi.",
+
+  "validation.failed": "Ada isian yang perlu diperbaiki.",
+  "validation.required": "Wajib diisi.",
+  "validation.too_long": "Terlalu panjang. Maksimal {max} karakter.",
+  "validation.too_short": "Terlalu pendek. Minimal {min} karakter.",
+  "validation.out_of_range": "Nilai harus antara {min} dan {max}.",
+  "validation.invalid_value": "Isian tidak valid.",
+  "validation.invalid_time": "Waktu tidak valid.",
+  "validation.duplicate": "Isian ini sudah dipakai.",
+
+  "auth.unauthenticated": "Silakan masuk terlebih dahulu.",
+  "auth.invalid_credentials": "Nomor induk/username atau password salah. Sisa percobaan: {remaining}.",
+  "auth.account_locked": "Akun dikunci sementara karena terlalu banyak percobaan. Coba lagi dalam {minutes} menit.",
+  "auth.account_inactive": "Akun Anda sedang dinonaktifkan. Hubungi admin sekolah.",
+  "auth.session_expired": "Sesi Anda sudah berakhir. Silakan masuk lagi.",
+  "auth.current_password_wrong": "Password lama salah.",
+  "auth.reset_token_invalid": "Tautan atur ulang password sudah kedaluwarsa atau tidak valid. Minta tautan baru.",
+  "auth.too_many_attempts": "Terlalu banyak percobaan dari jaringan ini. Tunggu sebentar lalu coba lagi.",
+  "auth.csrf_invalid": "Sesi halaman sudah usang. Muat ulang halaman lalu coba lagi.",
+  "auth.password_change_required": "Anda wajib mengganti password terlebih dahulu.",
+  "auth.password_equals_identifier": "Password tidak boleh sama dengan nomor induk atau username.",
+  "auth.password_reused": "Password baru harus berbeda dari password lama.",
+
+  "setting.unknown_group": "Kelompok pengaturan tidak ditemukan.",
+  "setting.unknown_key": "Pengaturan {key} tidak dikenal.",
+  "setting.read_only": "Pengaturan {key} diatur otomatis dan tidak bisa diubah.",
+  "setting.weights_sum": "Jumlah bobot harus 100.",
+  "setting.storage_unreachable": "Storage eksternal tidak bisa dihubungi. Periksa alamat, bucket, dan kunci akses.",
+
+  "system.maintenance": "Aplikasi sedang dalam pemeliharaan. {message}",
+  "system.not_ready": "Server belum siap. Coba lagi sebentar lagi.",
+
+  "user.identifier_taken": "Nomor induk atau username ini sudah dipakai akun lain.",
+
+  "mail.reset_subject": "Atur ulang password {app_name}",
+  "mail.reset_body": "Halo {name},\n\nKami menerima permintaan untuk mengatur ulang password akun {app_name} Anda.\nBuka tautan berikut dalam {minutes} menit:\n\n{link}\n\nJika Anda tidak meminta ini, abaikan email ini. Password Anda tidak berubah."
+}
