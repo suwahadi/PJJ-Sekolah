@@ -21,6 +21,10 @@ tags:
   - name: schedules
   - name: attendance
   - name: assignments
+  - name: questionbank
+  - name: quizzes
+  - name: attempts
+  - name: proctoring
 
 paths:
   /healthz:
@@ -2235,6 +2239,835 @@ paths:
         '422':
           $ref: '#/components/responses/Error'
 
+  /subjects/{id}/questions:
+    get:
+      tags:
+      - questionbank
+      operationId: listQuestions
+      description: Questions of a subject, newest first. Available to admins and teachers who teach the subject.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum:
+          - mcq
+          - essay
+      - name: difficulty
+        in: query
+        schema:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+      - name: tag
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Matches the question body
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Question'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - questionbank
+      operationId: createQuestion
+      description: Multiple choice questions need 2 to 6 options with exactly one correct option. Essay questions have no options.
+        Media files must be uploaded with purpose=question.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Question'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /subjects/{id}/questions/import:
+    post:
+      tags:
+      - questionbank
+      operationId: importQuestions
+      description: 'Plain-text import. Each question starts with a number followed by "." or ")". Option lines start with a
+        letter A-F followed by "." or ")"; prefix the letter with "*" to mark the correct option. Keyword lines take the form
+        `Keyword: value`. Keywords and values are read from the Indonesian vocabulary in the message catalog (for example Tipe,
+        Kesulitan, Tag, Bobot, Kunci, Pembahasan; values pg, esai, mudah, sedang, sulit), and the English keywords type, difficulty,
+        tags, weight, key, explanation are also accepted. A question with options is multiple choice, a question without options
+        is an essay. Difficulty defaults to medium and weight to 1.
+
+
+        With commit=false the text is only parsed and validated. With commit=true every question is saved in one transaction,
+        and nothing is saved when any issue is found.'
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - text
+              properties:
+                text:
+                  type: string
+                commit:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/QuestionImport'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /subjects/{id}/question-tags:
+    get:
+      tags:
+      - questionbank
+      operationId: listQuestionTags
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: string
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /questions/{id}:
+    get:
+      tags:
+      - questionbank
+      operationId: getQuestion
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Question'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - questionbank
+      operationId: updateQuestion
+      description: Only the owner or an admin can edit. Running attempts keep the snapshot taken when they started.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Question'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - questionbank
+      operationId: deleteQuestion
+      description: Soft delete. Existing quizzes and attempts are not affected.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/quizzes:
+    get:
+      tags:
+      - quizzes
+      operationId: listQuizzes
+      description: Students only see published quizzes and receive their own attempt count and best score.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Quiz'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - quizzes
+      operationId: createQuiz
+      description: Anti-cheat fields left out take their defaults from settings.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Quiz'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /quizzes/{id}:
+    get:
+      tags:
+      - quizzes
+      operationId: getQuiz
+      description: Question selection is only returned to the teacher and admins.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Quiz'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - quizzes
+      operationId: updateQuiz
+      description: The question selection cannot change once a student has started an attempt.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Quiz'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - quizzes
+      operationId: deleteQuiz
+      description: Only quizzes without attempts can be deleted.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /quizzes/{id}/attempts:
+    post:
+      tags:
+      - attempts
+      operationId: startAttempt
+      description: Starts a new attempt, or resumes the open one, and binds it to the current session. The deadline is the earlier
+        of the duration and the quiz close time. Attempt view. For students, option IDs are opaque values unique to this attempt,
+        correct options are never included, and review (correct option and explanation) is only present when the quiz allows
+        review and has closed. Scores are only present when the quiz shows scores. server_now lets the client display the remaining
+        time without trusting the device clock. watermark is present when the quiz enables it.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttemptView'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    get:
+      tags:
+      - proctoring
+      operationId: listAttempts
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Attempt'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /quizzes/{id}/monitor:
+    get:
+      tags:
+      - proctoring
+      operationId: monitorQuiz
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: Server-sent events. A `time` event carries server_now on connect; an `attempts` event carries the Attempt
+            array and repeats every few seconds.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /quizzes/{id}/analysis:
+    get:
+      tags:
+      - proctoring
+      operationId: analyzeQuiz
+      description: 'Item analysis over submitted attempts: percent correct, average points, option counts, and the discrimination
+        index from the top and bottom 27% of scores.'
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/QuestionStat'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /quizzes/{id}/essays:
+    get:
+      tags:
+      - proctoring
+      operationId: listUngradedEssays
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EssayAnswer'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /attempt-answers/{id}/score:
+    put:
+      tags:
+      - proctoring
+      operationId: gradeEssay
+      description: Audited. Recomputes the attempt score.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - score
+              properties:
+                score:
+                  type: number
+                  minimum: 0
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Attempt'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}:
+    get:
+      tags:
+      - attempts
+      operationId: getAttempt
+      description: Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never
+        included, and review (correct option and explanation) is only present when the quiz allows review and has closed. Scores
+        are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting
+        the device clock. watermark is present when the quiz enables it. Staff receive the review for every item.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttemptView'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}/answers/{item_id}:
+    put:
+      tags:
+      - attempts
+      operationId: saveAnswer
+      description: Saves the answer for one item. revision increases with every change on the device; the server keeps the answer
+        with the highest revision, so queued offline answers can be replayed in any order. Answers are accepted until the deadline
+        plus the grace period from settings.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - revision
+              properties:
+                option_id:
+                  type:
+                  - string
+                  - 'null'
+                essay_text:
+                  type:
+                  - string
+                  - 'null'
+                revision:
+                  type: integer
+                  minimum: 1
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttemptAnswer'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '423':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}/events:
+    post:
+      tags:
+      - attempts
+      operationId: reportExamEvent
+      description: Reports an exam guard event. Counted events within a few seconds of the previous one are recorded but not
+        counted. Copy, paste and context menu are recorded only. The attempt locks when the strikes reach the violation limit.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - type
+              properties:
+                type:
+                  $ref: '#/components/schemas/ExamEventType'
+                meta:
+                  type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExamEventResult'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+    get:
+      tags:
+      - proctoring
+      operationId: listExamEvents
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExamEvent'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}/submit:
+    post:
+      tags:
+      - attempts
+      operationId: submitAttempt
+      description: Submits the attempt and scores multiple choice items. Repeating the call returns the submitted attempt.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttemptView'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '423':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}/unlock:
+    post:
+      tags:
+      - proctoring
+      operationId: unlockAttempt
+      description: Audited. Unlocks a locked attempt, resets strikes, releases the device binding, and adds `minutes` extra
+        minutes. When the timer does not run while locked, the locked time is added back.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProctorRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Attempt'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}/extend:
+    post:
+      tags:
+      - proctoring
+      operationId: extendAttempt
+      description: Audited. Adds `minutes` to the deadline of an open attempt.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProctorRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Attempt'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /attempts/{id}/reset:
+    post:
+      tags:
+      - proctoring
+      operationId: resetAttempt
+      description: Audited. Voids the attempt so the student can start again. Void attempts do not count toward max_attempts.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProctorRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Attempt'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+
 components:
   securitySchemes:
     session:
@@ -3600,3 +4433,718 @@ components:
                 format: uuid
               file_name:
                 type: string
+    QuestionType:
+      type: string
+      enum:
+      - mcq
+      - essay
+    Difficulty:
+      type: string
+      enum:
+      - easy
+      - medium
+      - hard
+    QuestionRequest:
+      type: object
+      required:
+      - type
+      - body
+      - weight
+      properties:
+        type:
+          $ref: '#/components/schemas/QuestionType'
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        body:
+          type: string
+        media_file_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        explanation:
+          type: string
+        weight:
+          type: integer
+          minimum: 1
+          maximum: 100
+        tags:
+          type: array
+          items:
+            type: string
+        options:
+          type: array
+          items:
+            type: object
+            required:
+            - body
+            - is_correct
+            properties:
+              body:
+                type: string
+              media_file_id:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              is_correct:
+                type: boolean
+      additionalProperties: false
+    QuestionOption:
+      type: object
+      required:
+      - body
+      - media_file_id
+      - is_correct
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        media_file_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        is_correct:
+          type: boolean
+    Question:
+      type: object
+      required:
+      - type
+      - difficulty
+      - body
+      - media_file_id
+      - explanation
+      - weight
+      - tags
+      - options
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject_id:
+          type: string
+          format: uuid
+        owner_id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/QuestionType'
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        body:
+          type: string
+        media_file_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        explanation:
+          type: string
+        weight:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      description: id, subject_id, owner_id and timestamps are absent for questions parsed by an import preview.
+    ImportIssue:
+      type: object
+      required:
+      - number
+      - line
+      - field
+      - code
+      - message
+      properties:
+        number:
+          type: integer
+          description: Question number, 0 when the issue is not tied to a question
+        line:
+          type: integer
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    QuestionImport:
+      type: object
+      required:
+      - questions
+      - issues
+      - saved
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportIssue'
+        saved:
+          type: integer
+    AntiCheat:
+      type: object
+      required:
+      - violation_limit
+      - require_fullscreen
+      - watermark
+      - block_copy
+      - count_devtools
+      properties:
+        violation_limit:
+          type: integer
+        require_fullscreen:
+          type: boolean
+        watermark:
+          type: boolean
+        block_copy:
+          type: boolean
+        count_devtools:
+          type: boolean
+    PackageRule:
+      type: object
+      required:
+      - difficulty
+      - count
+      properties:
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        tags:
+          type: array
+          items:
+            type: string
+        count:
+          type: integer
+          minimum: 1
+    QuizRequest:
+      type: object
+      required:
+      - title
+      - opens_at
+      - closes_at
+      - duration_minutes
+      - max_attempts
+      - selection_mode
+      - status
+      properties:
+        title:
+          type: string
+        instructions:
+          type: string
+        opens_at:
+          type: string
+          format: date-time
+        closes_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+          minimum: 1
+        max_attempts:
+          type: integer
+          minimum: 1
+        shuffle_questions:
+          type: boolean
+        shuffle_options:
+          type: boolean
+        show_score:
+          type: boolean
+        show_review:
+          type: boolean
+        selection_mode:
+          type: string
+          enum:
+          - manual
+          - package
+        question_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        package_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageRule'
+        anti_cheat:
+          type: object
+          required: []
+          properties:
+            violation_limit:
+              type: integer
+              minimum: 1
+            require_fullscreen:
+              type: boolean
+            watermark:
+              type: boolean
+            block_copy:
+              type: boolean
+            count_devtools:
+              type: boolean
+        status:
+          $ref: '#/components/schemas/PublishStatus'
+      additionalProperties: false
+    Quiz:
+      type: object
+      required:
+      - id
+      - classroom_id
+      - title
+      - instructions
+      - opens_at
+      - closes_at
+      - duration_minutes
+      - max_attempts
+      - shuffle_questions
+      - shuffle_options
+      - show_score
+      - show_review
+      - anti_cheat
+      - status
+      - is_open
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        classroom_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        instructions:
+          type: string
+        opens_at:
+          type: string
+          format: date-time
+        closes_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+        max_attempts:
+          type: integer
+        shuffle_questions:
+          type: boolean
+        shuffle_options:
+          type: boolean
+        show_score:
+          type: boolean
+        show_review:
+          type: boolean
+        anti_cheat:
+          $ref: '#/components/schemas/AntiCheat'
+        status:
+          $ref: '#/components/schemas/PublishStatus'
+        is_open:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        selection_mode:
+          type: string
+          enum:
+          - manual
+          - package
+          description: Staff only
+        question_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Staff only
+        package_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageRule'
+          description: Staff only
+        attempt_count:
+          type: integer
+          description: Staff only
+        my_attempt_count:
+          type: integer
+          description: Students only
+        my_best_score:
+          type:
+          - number
+          - 'null'
+          description: Students only
+    AttemptStatus:
+      type: string
+      enum:
+      - in_progress
+      - locked
+      - submitted
+      - void
+    Attempt:
+      type: object
+      required:
+      - id
+      - quiz_id
+      - student_id
+      - attempt_no
+      - status
+      - started_at
+      - deadline_at
+      - locked_at
+      - submitted_at
+      - submit_reason
+      - violation_count
+      - strikes
+      - score
+      - needs_review
+      properties:
+        id:
+          type: string
+          format: uuid
+        quiz_id:
+          type: string
+          format: uuid
+        student_id:
+          type: string
+          format: uuid
+        student_name:
+          type: string
+        attempt_no:
+          type: integer
+        status:
+          $ref: '#/components/schemas/AttemptStatus'
+        started_at:
+          type: string
+          format: date-time
+        deadline_at:
+          type: string
+          format: date-time
+        locked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        submitted_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        submit_reason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - student
+          - timeout
+          - null
+        violation_count:
+          type: integer
+        strikes:
+          type: integer
+        score:
+          type:
+          - number
+          - 'null'
+        needs_review:
+          type: boolean
+        item_count:
+          type: integer
+        answered_count:
+          type: integer
+      description: student_name, item_count and answered_count are present in staff listings.
+    AttemptOption:
+      type: object
+      required:
+      - id
+      - body
+      - media_file_id
+      properties:
+        id:
+          type: string
+          description: Opaque, unique to the attempt
+        body:
+          type: string
+        media_file_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    AttemptAnswer:
+      type: object
+      required:
+      - id
+      - option_id
+      - essay_text
+      - revision
+      - answered_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        option_id:
+          type:
+          - string
+          - 'null'
+        essay_text:
+          type:
+          - string
+          - 'null'
+        revision:
+          type: integer
+        answered_at:
+          type: string
+          format: date-time
+        score:
+          type:
+          - number
+          - 'null'
+    AttemptItem:
+      type: object
+      required:
+      - id
+      - position
+      - type
+      - body
+      - media_file_id
+      - max_points
+      - options
+      - answer
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        type:
+          $ref: '#/components/schemas/QuestionType'
+        body:
+          type: string
+        media_file_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        max_points:
+          type: integer
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttemptOption'
+        answer:
+          oneOf:
+          - $ref: '#/components/schemas/AttemptAnswer'
+          - type: 'null'
+        review:
+          type: object
+          required:
+          - correct_option_id
+          - explanation
+          properties:
+            correct_option_id:
+              type:
+              - string
+              - 'null'
+            explanation:
+              type: string
+    AttemptView:
+      type: object
+      required:
+      - attempt
+      - quiz_title
+      - anti_cheat
+      - server_now
+      - watermark
+      - items
+      properties:
+        attempt:
+          $ref: '#/components/schemas/Attempt'
+        quiz_title:
+          type: string
+        anti_cheat:
+          $ref: '#/components/schemas/AntiCheat'
+        server_now:
+          type: string
+          format: date-time
+        watermark:
+          oneOf:
+          - type: object
+            required:
+            - name
+            - identifier
+            properties:
+              name:
+                type: string
+              identifier:
+                type: string
+          - type: 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttemptItem'
+    ExamEventType:
+      type: string
+      enum:
+      - visibility_hidden
+      - blur
+      - pagehide
+      - fullscreen_exit
+      - copy
+      - paste
+      - context_menu
+      - devtools
+      - multiple_tabs
+    ExamEventResult:
+      type: object
+      required:
+      - counted
+      - status
+      - strikes
+      - violation_limit
+      - violation_count
+      properties:
+        counted:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/AttemptStatus'
+        strikes:
+          type: integer
+        violation_limit:
+          type: integer
+        violation_count:
+          type: integer
+    ExamEvent:
+      type: object
+      required:
+      - id
+      - type
+      - counted
+      - server_time
+      - meta
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: 'A reported ExamEventType or a server event: session_conflict, unlocked, extended, reset'
+        counted:
+          type: boolean
+        server_time:
+          type: string
+          format: date-time
+        meta:
+          type:
+          - object
+          - 'null'
+    EssayAnswer:
+      type: object
+      required:
+      - answer_id
+      - attempt_id
+      - student_id
+      - student_name
+      - question
+      - essay_text
+      - max_points
+      - answered_at
+      properties:
+        answer_id:
+          type: string
+          format: uuid
+        attempt_id:
+          type: string
+          format: uuid
+        student_id:
+          type: string
+          format: uuid
+        student_name:
+          type: string
+        question:
+          type: string
+        essay_text:
+          type: string
+        max_points:
+          type: integer
+        answered_at:
+          type: string
+          format: date-time
+    ProctorRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        minutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+      additionalProperties: false
+    QuestionStat:
+      type: object
+      required:
+      - question_id
+      - type
+      - body
+      - responses
+      - correct_percent
+      - average_points
+      - max_points
+      - discrimination
+      - options
+      properties:
+        question_id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/QuestionType'
+        body:
+          type: string
+        responses:
+          type: integer
+        correct_percent:
+          type:
+          - number
+          - 'null'
+        average_points:
+          type: number
+        max_points:
+          type: integer
+        discrimination:
+          type:
+          - number
+          - 'null'
+        options:
+          type: array
+          items:
+            type: object
+            required:
+            - option_id
+            - body
+            - correct
+            - count
+            properties:
+              option_id:
+                type: string
+                format: uuid
+              body:
+                type: string
+              correct:
+                type: boolean
+              count:
+                type: integer

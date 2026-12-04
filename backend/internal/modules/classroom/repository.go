@@ -143,3 +143,7 @@ func (r *Repository) Students(ctx context.Context, classroomID uuid.UUID) ([]Mem
 	}
 	return out, nil
 }
+
+func (r *Repository) TeachesSubject(ctx context.Context, teacherID, subjectID uuid.UUID) (bool, error) {
+	return r.db.Q(ctx).TeacherTeachesSubject(ctx, query.TeacherTeachesSubjectParams{TeacherID: teacherID, SubjectID: subjectID})
+}

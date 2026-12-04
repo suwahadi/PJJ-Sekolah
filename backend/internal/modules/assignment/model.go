@@ -1,14 +1,12 @@
 package assignment
 
 import (
-	"math"
-	"math/big"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"pjj/internal/modules/upload"
+	"pjj/internal/platform/database"
 	"pjj/internal/platform/database/query"
 	"pjj/internal/platform/fault"
 )
@@ -29,7 +27,6 @@ const (
 	codeFileSize       = "assignment.file_too_large"
 	auditEntity        = "submission"
 	auditGrade         = "submission.graded"
-	scoreScale         = 100
 )
 
 var (
@@ -159,21 +156,6 @@ func submissionFromRow(row query.Submission) Submission {
 	return Submission{
 		ID: row.ID, AssignmentID: row.AssignmentID, StudentID: row.StudentID, Version: int(row.Version),
 		TextBody: row.TextBody, IsCurrent: row.IsCurrent, IsLate: row.IsLate, SubmittedAt: row.SubmittedAt,
-		Score: fromNumeric(row.Score), Feedback: row.Feedback, GradedAt: row.GradedAt,
+		Score: database.FloatFromNumeric(row.Score), Feedback: row.Feedback, GradedAt: row.GradedAt,
 	}
-}
-
-func fromNumeric(n pgtype.Numeric) *float64 {
-	if !n.Valid {
-		return nil
-	}
-	value, err := n.Float64Value()
-	if err != nil || !value.Valid {
-		return nil
-	}
-	return &value.Float64
-}
-
-func toNumeric(value float64) pgtype.Numeric {
-	return pgtype.Numeric{Int: big.NewInt(int64(math.Round(value * scoreScale))), Exp: -2, Valid: true}
 }

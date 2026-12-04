@@ -104,6 +104,32 @@ type Assignment struct {
 	UpdatedAt      time.Time
 }
 
+type AttemptAnswer struct {
+	ID             uuid.UUID
+	AttemptID      uuid.UUID
+	ItemID         uuid.UUID
+	QuestionID     uuid.UUID
+	OptionID       *uuid.UUID
+	EssayText      *string
+	Revision       int32
+	IdempotencyKey string
+	AnsweredAt     time.Time
+	Score          pgtype.Numeric
+	GradedBy       *uuid.UUID
+	GradedAt       *time.Time
+}
+
+type AttemptItem struct {
+	ID         uuid.UUID
+	AttemptID  uuid.UUID
+	Position   int32
+	QuestionID uuid.UUID
+	Snapshot   json.RawMessage
+	OptionMap  json.RawMessage
+	MaxPoints  int32
+	FileIds    []uuid.UUID
+}
+
 type AttendanceRecord struct {
 	ID         uuid.UUID
 	SessionID  uuid.UUID
@@ -174,6 +200,15 @@ type Classroom struct {
 	UpdatedAt    time.Time
 }
 
+type ExamEvent struct {
+	ID         uuid.UUID
+	AttemptID  uuid.UUID
+	Type       string
+	Counted    bool
+	ServerTime time.Time
+	ClientMeta json.RawMessage
+}
+
 type File struct {
 	ID           uuid.UUID
 	ObjectKey    string
@@ -231,6 +266,73 @@ type Meeting struct {
 	CreatedBy   uuid.UUID
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type Question struct {
+	ID          uuid.UUID
+	SubjectID   uuid.UUID
+	OwnerID     uuid.UUID
+	Type        string
+	Difficulty  string
+	Body        string
+	MediaFileID *uuid.UUID
+	Explanation string
+	Weight      int32
+	Tags        []string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   *time.Time
+}
+
+type QuestionOption struct {
+	ID          uuid.UUID
+	QuestionID  uuid.UUID
+	Position    int32
+	Body        string
+	MediaFileID *uuid.UUID
+	IsCorrect   bool
+}
+
+type Quiz struct {
+	ID               uuid.UUID
+	ClassroomID      uuid.UUID
+	Title            string
+	Instructions     string
+	OpensAt          time.Time
+	ClosesAt         time.Time
+	DurationMinutes  int32
+	MaxAttempts      int32
+	ShuffleQuestions bool
+	ShuffleOptions   bool
+	ShowScore        bool
+	ShowReview       bool
+	SelectionMode    string
+	PackageRules     json.RawMessage
+	AntiCheat        json.RawMessage
+	Status           string
+	CreatedBy        uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type QuizAttempt struct {
+	ID              uuid.UUID
+	QuizID          uuid.UUID
+	StudentID       uuid.UUID
+	AttemptNo       int32
+	Seed            int64
+	SessionID       uuid.UUID
+	Status          string
+	StartedAt       time.Time
+	DeadlineAt      time.Time
+	LockedAt        *time.Time
+	SubmittedAt     *time.Time
+	SubmitReason    *string
+	ViolationCount  int32
+	Strikes         int32
+	LastViolationAt *time.Time
+	Score           pgtype.Numeric
+	NeedsReview     bool
 }
 
 type Schedule struct {

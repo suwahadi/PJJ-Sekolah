@@ -84,3 +84,6 @@ JOIN class_enrollments e ON e.class_id = r.class_id AND e.academic_year_id = sem
 JOIN users u ON u.id = e.student_id
 WHERE r.id = $1 AND u.is_active AND u.deleted_at IS NULL
 ORDER BY u.full_name;
+
+-- name: TeacherTeachesSubject :one
+SELECT EXISTS (SELECT 1 FROM classrooms WHERE teacher_id = $1 AND subject_id = $2);

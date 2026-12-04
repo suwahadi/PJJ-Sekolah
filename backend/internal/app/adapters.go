@@ -6,7 +6,9 @@ import (
 	"github.com/google/uuid"
 
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/upload"
 	"pjj/internal/modules/user"
+	"pjj/internal/platform/access"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/fault"
 	"pjj/internal/platform/mailer"
@@ -97,4 +99,16 @@ type teacherDirectory struct {
 
 func (t *teacherDirectory) IsActiveTeacher(ctx context.Context, id uuid.UUID) (bool, error) {
 	return t.users.IsActiveTeacher(ctx, id)
+}
+
+func anyAccess(checks ...upload.AccessCheck) upload.AccessCheck {
+	return func(ctx context.Context, actor access.Actor, file upload.File) (bool, error) {
+		for _, check := range checks {
+			allowed, err := check(ctx, actor, file)
+			if err != nil || allowed {
+				return allowed, err
+			}
+		}
+		return false, nil
+	}
 }

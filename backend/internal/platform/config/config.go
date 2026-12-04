@@ -69,6 +69,25 @@ const (
 	MaxNoteLen              = 500
 	MaxFeedbackLen          = 5000
 	MaxAssignmentScore      = 1000
+	MaxQuestionWeight       = 100
+	MinQuestionOptions      = 2
+	MaxQuestionOptions      = 6
+	MaxQuestionTags         = 10
+	MaxTagLen               = 40
+	MaxImportQuestions      = 200
+	MaxImportTextBytes      = 512 << 10
+	MaxQuizMinutes          = 600
+	MaxQuizAttempts         = 20
+	MaxQuizQuestions        = 200
+	MaxPackageRules         = 10
+	MaxExtendMinutes        = 240
+	MaxEventMetaBytes       = 2048
+	ViolationDebounce       = 3 * time.Second
+	MonitorInterval         = 3 * time.Second
+	AttemptSweepBatch       = 200
+	OpaqueOptionBytes       = 9
+	MaxViolationLimit       = 50
+	DiscriminationGroupPct  = 27
 )
 
 func HashConcurrency() int {

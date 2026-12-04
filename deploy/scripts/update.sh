@@ -20,7 +20,7 @@ set_image_tag() {
 
 active_attempts() {
   compose exec -T postgres psql -U pjj -d pjj -tA -c \
-    "SELECT CASE WHEN to_regclass('quiz_attempts') IS NULL THEN 0 ELSE (SELECT count(*) FROM quiz_attempts WHERE status = 'in_progress') END"
+    "SELECT CASE WHEN to_regclass('quiz_attempts') IS NULL THEN 0 ELSE (SELECT count(*) FROM quiz_attempts WHERE status IN ('in_progress', 'locked')) END"
 }
 
 wait_ready() {

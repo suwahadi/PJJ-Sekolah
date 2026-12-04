@@ -9,6 +9,7 @@ import (
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/quiz"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
 	"pjj/internal/modules/user"
@@ -28,6 +29,9 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &user.PurgeImportsWorker{Service: c.Users})
 	river.AddWorker(workers, &upload.PurgeOrphansWorker{Service: c.Uploads})
 	river.AddWorker(workers, &attendance.FinalizeWorker{Service: c.Attendance})
+	river.AddWorker(workers, &quiz.AutoSubmitWorker{Service: c.Quizzes})
+	river.AddWorker(workers, &quiz.SweepWorker{Service: c.Quizzes})
+	river.AddWorker(workers, &quiz.PurgeEventsWorker{Service: c.Quizzes})
 }
 
 func (c *Container) periodicJobs() []jobs.Periodic {
@@ -37,6 +41,8 @@ func (c *Container) periodicJobs() []jobs.Periodic {
 		{Every: 24 * time.Hour, Args: user.PurgeImportsArgs{}},
 		{Every: time.Hour, Args: upload.PurgeOrphansArgs{}},
 		{Every: time.Minute, Args: attendance.FinalizeArgs{}, RunOnStart: true},
+		{Every: time.Minute, Args: quiz.SweepArgs{}, RunOnStart: true},
+		{Every: 24 * time.Hour, Args: quiz.PurgeEventsArgs{}},
 	}
 }
 

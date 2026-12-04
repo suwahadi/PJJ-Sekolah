@@ -479,6 +479,22 @@ func (q *Queries) ListTeachingAssignments(ctx context.Context, arg ListTeachingA
 	return items, nil
 }
 
+const teacherTeachesSubject = `-- name: TeacherTeachesSubject :one
+SELECT EXISTS (SELECT 1 FROM classrooms WHERE teacher_id = $1 AND subject_id = $2)
+`
+
+type TeacherTeachesSubjectParams struct {
+	TeacherID uuid.UUID
+	SubjectID uuid.UUID
+}
+
+func (q *Queries) TeacherTeachesSubject(ctx context.Context, arg TeacherTeachesSubjectParams) (bool, error) {
+	row := q.db.QueryRow(ctx, teacherTeachesSubject, arg.TeacherID, arg.SubjectID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const updateTeachingAssignmentTeacher = `-- name: UpdateTeachingAssignmentTeacher :one
 UPDATE classrooms SET teacher_id = $2, updated_at = $3 WHERE id = $1 RETURNING id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at
 `

@@ -37,7 +37,7 @@ func (r *Repository) List(ctx context.Context, classroomID uuid.UUID, viewer *uu
 		item.SubmissionCount = int(row.SubmissionCount)
 		item.MySubmissionID = row.MySubmissionID
 		item.MySubmissionLate = row.MySubmissionLate
-		item.MyScore = fromNumeric(row.MyScore)
+		item.MyScore = database.FloatFromNumeric(row.MyScore)
 		out[i] = item
 	}
 	return out, nil
@@ -200,7 +200,7 @@ func (r *Repository) Grade(ctx context.Context, id uuid.UUID, in GradeInput, at 
 		feedback = &in.Feedback
 	}
 	row, err := r.db.Q(ctx).GradeSubmission(ctx, query.GradeSubmissionParams{
-		ID: id, Score: toNumeric(in.Score), Feedback: feedback, GradedAt: &at, GradedBy: &by,
+		ID: id, Score: database.NumericFromFloat(in.Score), Feedback: feedback, GradedAt: &at, GradedBy: &by,
 	})
 	if database.IsNotFound(err) {
 		return Submission{}, errNotCurrent

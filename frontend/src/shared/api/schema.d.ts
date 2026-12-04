@@ -1167,6 +1167,318 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/subjects/{id}/questions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Questions of a subject, newest first. Available to admins and teachers who teach the subject. */
+    get: operations["listQuestions"];
+    put?: never;
+    /** @description Multiple choice questions need 2 to 6 options with exactly one correct option. Essay questions have no options. Media files must be uploaded with purpose=question. */
+    post: operations["createQuestion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/subjects/{id}/questions/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * @description Plain-text import. Each question starts with a number followed by "." or ")". Option lines start with a letter A-F followed by "." or ")"; prefix the letter with "*" to mark the correct option. Keyword lines take the form `Keyword: value`. Keywords and values are read from the Indonesian vocabulary in the message catalog (for example Tipe, Kesulitan, Tag, Bobot, Kunci, Pembahasan; values pg, esai, mudah, sedang, sulit), and the English keywords type, difficulty, tags, weight, key, explanation are also accepted. A question with options is multiple choice, a question without options is an essay. Difficulty defaults to medium and weight to 1.
+     *
+     *     With commit=false the text is only parsed and validated. With commit=true every question is saved in one transaction, and nothing is saved when any issue is found.
+     */
+    post: operations["importQuestions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/subjects/{id}/question-tags": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listQuestionTags"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/questions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getQuestion"];
+    /** @description Only the owner or an admin can edit. Running attempts keep the snapshot taken when they started. */
+    put: operations["updateQuestion"];
+    post?: never;
+    /** @description Soft delete. Existing quizzes and attempts are not affected. */
+    delete: operations["deleteQuestion"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/quizzes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Students only see published quizzes and receive their own attempt count and best score. */
+    get: operations["listQuizzes"];
+    put?: never;
+    /** @description Anti-cheat fields left out take their defaults from settings. */
+    post: operations["createQuiz"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quizzes/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Question selection is only returned to the teacher and admins. */
+    get: operations["getQuiz"];
+    /** @description The question selection cannot change once a student has started an attempt. */
+    put: operations["updateQuiz"];
+    post?: never;
+    /** @description Only quizzes without attempts can be deleted. */
+    delete: operations["deleteQuiz"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quizzes/{id}/attempts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listAttempts"];
+    put?: never;
+    /** @description Starts a new attempt, or resumes the open one, and binds it to the current session. The deadline is the earlier of the duration and the quiz close time. Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never included, and review (correct option and explanation) is only present when the quiz allows review and has closed. Scores are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting the device clock. watermark is present when the quiz enables it. */
+    post: operations["startAttempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quizzes/{id}/monitor": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["monitorQuiz"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quizzes/{id}/analysis": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Item analysis over submitted attempts: percent correct, average points, option counts, and the discrimination index from the top and bottom 27% of scores. */
+    get: operations["analyzeQuiz"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/quizzes/{id}/essays": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listUngradedEssays"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempt-answers/{id}/score": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Audited. Recomputes the attempt score. */
+    put: operations["gradeEssay"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never included, and review (correct option and explanation) is only present when the quiz allows review and has closed. Scores are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting the device clock. watermark is present when the quiz enables it. Staff receive the review for every item. */
+    get: operations["getAttempt"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/answers/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Saves the answer for one item. revision increases with every change on the device; the server keeps the answer with the highest revision, so queued offline answers can be replayed in any order. Answers are accepted until the deadline plus the grace period from settings. */
+    put: operations["saveAnswer"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listExamEvents"];
+    put?: never;
+    /** @description Reports an exam guard event. Counted events within a few seconds of the previous one are recorded but not counted. Copy, paste and context menu are recorded only. The attempt locks when the strikes reach the violation limit. */
+    post: operations["reportExamEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Submits the attempt and scores multiple choice items. Repeating the call returns the submitted attempt. */
+    post: operations["submitAttempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/unlock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Audited. Unlocks a locked attempt, resets strikes, releases the device binding, and adds `minutes` extra minutes. When the timer does not run while locked, the locked time is added back. */
+    post: operations["unlockAttempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/extend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Audited. Adds `minutes` to the deadline of an open attempt. */
+    post: operations["extendAttempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Audited. Voids the attempt so the student can start again. Void attempts do not count toward max_attempts. */
+    post: operations["resetAttempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1731,6 +2043,286 @@ export interface components {
         /** Format: uuid */
         file_id: string;
         file_name: string;
+      }[];
+    };
+    /** @enum {string} */
+    QuestionType: "mcq" | "essay";
+    /** @enum {string} */
+    Difficulty: "easy" | "medium" | "hard";
+    QuestionRequest: {
+      type: components["schemas"]["QuestionType"];
+      difficulty?: components["schemas"]["Difficulty"];
+      body: string;
+      /** Format: uuid */
+      media_file_id?: string | null;
+      explanation?: string;
+      weight: number;
+      tags?: string[];
+      options?: {
+        body: string;
+        /** Format: uuid */
+        media_file_id?: string | null;
+        is_correct: boolean;
+      }[];
+    };
+    QuestionOption: {
+      /** Format: uuid */
+      id?: string;
+      body: string;
+      /** Format: uuid */
+      media_file_id: string | null;
+      is_correct: boolean;
+    };
+    /** @description id, subject_id, owner_id and timestamps are absent for questions parsed by an import preview. */
+    Question: {
+      /** Format: uuid */
+      id?: string;
+      /** Format: uuid */
+      subject_id?: string;
+      /** Format: uuid */
+      owner_id?: string;
+      type: components["schemas"]["QuestionType"];
+      difficulty: components["schemas"]["Difficulty"];
+      body: string;
+      /** Format: uuid */
+      media_file_id: string | null;
+      explanation: string;
+      weight: number;
+      tags: string[];
+      options: components["schemas"]["QuestionOption"][];
+      /** Format: date-time */
+      created_at?: string;
+      /** Format: date-time */
+      updated_at?: string;
+    };
+    ImportIssue: {
+      /** @description Question number, 0 when the issue is not tied to a question */
+      number: number;
+      line: number;
+      field: string;
+      code: string;
+      message: string;
+    };
+    QuestionImport: {
+      questions: components["schemas"]["Question"][];
+      issues: components["schemas"]["ImportIssue"][];
+      saved: number;
+    };
+    AntiCheat: {
+      violation_limit: number;
+      require_fullscreen: boolean;
+      watermark: boolean;
+      block_copy: boolean;
+      count_devtools: boolean;
+    };
+    PackageRule: {
+      difficulty?: string | null;
+      tags?: string[];
+      count: number;
+    };
+    QuizRequest: {
+      title: string;
+      instructions?: string;
+      /** Format: date-time */
+      opens_at: string;
+      /** Format: date-time */
+      closes_at: string;
+      duration_minutes: number;
+      max_attempts: number;
+      shuffle_questions?: boolean;
+      shuffle_options?: boolean;
+      show_score?: boolean;
+      show_review?: boolean;
+      /** @enum {string} */
+      selection_mode: "manual" | "package";
+      question_ids?: string[];
+      package_rules?: components["schemas"]["PackageRule"][];
+      anti_cheat?: {
+        violation_limit?: number;
+        require_fullscreen?: boolean;
+        watermark?: boolean;
+        block_copy?: boolean;
+        count_devtools?: boolean;
+      };
+      status: components["schemas"]["PublishStatus"];
+    };
+    Quiz: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      classroom_id: string;
+      title: string;
+      instructions: string;
+      /** Format: date-time */
+      opens_at: string;
+      /** Format: date-time */
+      closes_at: string;
+      duration_minutes: number;
+      max_attempts: number;
+      shuffle_questions: boolean;
+      shuffle_options: boolean;
+      show_score: boolean;
+      show_review: boolean;
+      anti_cheat: components["schemas"]["AntiCheat"];
+      status: components["schemas"]["PublishStatus"];
+      is_open: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /**
+       * @description Staff only
+       * @enum {string}
+       */
+      selection_mode?: "manual" | "package";
+      /** @description Staff only */
+      question_ids?: string[];
+      /** @description Staff only */
+      package_rules?: components["schemas"]["PackageRule"][];
+      /** @description Staff only */
+      attempt_count?: number;
+      /** @description Students only */
+      my_attempt_count?: number;
+      /** @description Students only */
+      my_best_score?: number | null;
+    };
+    /** @enum {string} */
+    AttemptStatus: "in_progress" | "locked" | "submitted" | "void";
+    /** @description student_name, item_count and answered_count are present in staff listings. */
+    Attempt: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      quiz_id: string;
+      /** Format: uuid */
+      student_id: string;
+      student_name?: string;
+      attempt_no: number;
+      status: components["schemas"]["AttemptStatus"];
+      /** Format: date-time */
+      started_at: string;
+      /** Format: date-time */
+      deadline_at: string;
+      /** Format: date-time */
+      locked_at: string | null;
+      /** Format: date-time */
+      submitted_at: string | null;
+      /** @enum {string|null} */
+      submit_reason: "student" | "timeout" | null;
+      violation_count: number;
+      strikes: number;
+      score: number | null;
+      needs_review: boolean;
+      item_count?: number;
+      answered_count?: number;
+    };
+    AttemptOption: {
+      /** @description Opaque, unique to the attempt */
+      id: string;
+      body: string;
+      /** Format: uuid */
+      media_file_id: string | null;
+    };
+    AttemptAnswer: {
+      /** Format: uuid */
+      id: string;
+      option_id: string | null;
+      essay_text: string | null;
+      revision: number;
+      /** Format: date-time */
+      answered_at: string;
+      score?: number | null;
+    };
+    AttemptItem: {
+      /** Format: uuid */
+      id: string;
+      position: number;
+      type: components["schemas"]["QuestionType"];
+      body: string;
+      /** Format: uuid */
+      media_file_id: string | null;
+      max_points: number;
+      options: components["schemas"]["AttemptOption"][];
+      answer: components["schemas"]["AttemptAnswer"] | null;
+      review?: {
+        correct_option_id: string | null;
+        explanation: string;
+      };
+    };
+    AttemptView: {
+      attempt: components["schemas"]["Attempt"];
+      quiz_title: string;
+      anti_cheat: components["schemas"]["AntiCheat"];
+      /** Format: date-time */
+      server_now: string;
+      watermark: {
+        name: string;
+        identifier: string;
+      } | null;
+      items: components["schemas"]["AttemptItem"][];
+    };
+    /** @enum {string} */
+    ExamEventType:
+      | "visibility_hidden"
+      | "blur"
+      | "pagehide"
+      | "fullscreen_exit"
+      | "copy"
+      | "paste"
+      | "context_menu"
+      | "devtools"
+      | "multiple_tabs";
+    ExamEventResult: {
+      counted: boolean;
+      status: components["schemas"]["AttemptStatus"];
+      strikes: number;
+      violation_limit: number;
+      violation_count: number;
+    };
+    ExamEvent: {
+      /** Format: uuid */
+      id: string;
+      /** @description A reported ExamEventType or a server event: session_conflict, unlocked, extended, reset */
+      type: string;
+      counted: boolean;
+      /** Format: date-time */
+      server_time: string;
+      meta: Record<string, never> | null;
+    };
+    EssayAnswer: {
+      /** Format: uuid */
+      answer_id: string;
+      /** Format: uuid */
+      attempt_id: string;
+      /** Format: uuid */
+      student_id: string;
+      student_name: string;
+      question: string;
+      essay_text: string;
+      max_points: number;
+      /** Format: date-time */
+      answered_at: string;
+    };
+    ProctorRequest: {
+      reason: string;
+      minutes?: number;
+    };
+    QuestionStat: {
+      /** Format: uuid */
+      question_id: string;
+      type: components["schemas"]["QuestionType"];
+      body: string;
+      responses: number;
+      correct_percent: number | null;
+      average_points: number;
+      max_points: number;
+      discrimination: number | null;
+      options: {
+        /** Format: uuid */
+        option_id: string;
+        body: string;
+        correct: boolean;
+        count: number;
       }[];
     };
   };
@@ -4334,6 +4926,809 @@ export interface operations {
         content: {
           "application/json": {
             data: components["schemas"]["GradeResult"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  listQuestions: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        type?: "mcq" | "essay";
+        difficulty?: "easy" | "medium" | "hard";
+        tag?: string;
+        /** @description Matches the question body */
+        search?: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Question"][];
+            meta: components["schemas"]["PageMeta"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  createQuestion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuestionRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Question"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  importQuestions: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          text: string;
+          commit?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["QuestionImport"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      413: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  listQuestionTags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: string[];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  getQuestion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Question"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  updateQuestion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuestionRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Question"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteQuestion: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listQuizzes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Quiz"][];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createQuiz: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuizRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Quiz"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getQuiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Quiz"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  updateQuiz: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuizRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Quiz"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteQuiz: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  listAttempts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Attempt"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  startAttempt: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttemptView"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  monitorQuiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-sent events. A `time` event carries server_now on connect; an `attempts` event carries the Attempt array and repeats every few seconds. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  analyzeQuiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["QuestionStat"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listUngradedEssays: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["EssayAnswer"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  gradeEssay: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          score: number;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Attempt"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getAttempt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttemptView"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  saveAnswer: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          option_id?: string | null;
+          essay_text?: string | null;
+          revision: number;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttemptAnswer"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+      423: components["responses"]["Error"];
+      429: components["responses"]["Error"];
+    };
+  };
+  listExamEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ExamEvent"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  reportExamEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          type: components["schemas"]["ExamEventType"];
+          meta?: Record<string, never>;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ExamEventResult"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+      429: components["responses"]["Error"];
+    };
+  };
+  submitAttempt: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttemptView"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      423: components["responses"]["Error"];
+    };
+  };
+  unlockAttempt: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProctorRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Attempt"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  extendAttempt: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProctorRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Attempt"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  resetAttempt: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProctorRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Attempt"];
           };
         };
       };

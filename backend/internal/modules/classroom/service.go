@@ -262,3 +262,7 @@ func (s *Service) StudentIDs(ctx context.Context, classroomID uuid.UUID) ([]uuid
 	}
 	return ids, nil
 }
+
+func (s *Service) TeachesSubject(ctx context.Context, teacherID, subjectID uuid.UUID) (bool, error) {
+	return s.repo.TeachesSubject(ctx, teacherID, subjectID)
+}

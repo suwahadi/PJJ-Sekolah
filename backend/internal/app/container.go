@@ -11,6 +11,8 @@ import (
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/classroom"
 	"pjj/internal/modules/material"
+	"pjj/internal/modules/questionbank"
+	"pjj/internal/modules/quiz"
 	"pjj/internal/modules/schedule"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
@@ -46,6 +48,8 @@ type Container struct {
 	Schedules   *schedule.Service
 	Attendance  *attendance.Service
 	Assignments *assignment.Service
+	Questions   *questionbank.Service
+	Quizzes     *quiz.Service
 	fileStore   upload.Store
 }
 
@@ -149,6 +153,18 @@ func (c *Container) buildLearning() {
 	c.Uploads.RegisterAccess(upload.PurposeMaterial, c.Materials.FileAccess)
 	c.Uploads.RegisterAccess(upload.PurposeAssignment, c.Assignments.AttachmentAccess)
 	c.Uploads.RegisterAccess(upload.PurposeSubmission, c.Assignments.SubmissionAccess)
+	c.buildAssessment()
+}
+
+func (c *Container) buildAssessment() {
+	c.Questions = questionbank.NewService(questionbank.Deps{
+		Repo: questionbank.NewRepository(c.DB), DB: c.DB, Teachers: c.Classrooms, Uploads: c.Uploads, Clock: c.Clock,
+	})
+	c.Quizzes = quiz.NewService(quiz.Deps{
+		Repo: quiz.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Questions: c.Questions,
+		Settings: c.Settings, Limiter: c.Cache, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock,
+	})
+	c.Uploads.RegisterAccess(upload.PurposeQuestion, anyAccess(c.Questions.StaffFileAccess, c.Quizzes.AttemptFileAccess))
 }
 
 func (c *Container) Close() {

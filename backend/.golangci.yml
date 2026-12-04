@@ -35,6 +35,8 @@ linters:
         text: G710
       - path: internal/modules/upload/pipeline\.go
         text: G703
+      - path: internal/modules/quiz/attempt\.go
+        text: G404
 formatters:
   enable:
     - gofmt
