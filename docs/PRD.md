@@ -299,6 +299,14 @@ Semua aturan sekolah disimpan di tabel `settings` dengan key bertipe. Pengaturan
 | Retensi | `retention.audit_days`, `retention.exam_log_days`, `retention.notification_days` | 730, 365, 90 |  |
 | Sistem | `system.maintenance_mode`, `system.maintenance_message` | false | Admin tetap bisa masuk |
 | Sistem | `system.canonical_origin` | Kosong | Diisi saat pindah ke domain; IP lama dialihkan |
+| Akun | `auth.argon2_memory_kib`, `auth.argon2_iterations`, `auth.argon2_parallelism` | 19456, 2, 1 | Parameter hash Argon2id (bagian 5.4) |
+| Akun | `auth.reset_token_minutes` | 30 | Masa berlaku tautan reset password lewat email |
+| Upload | `upload.max_files_per_submission` | 10 | Batas atas jumlah file per pengumpulan tugas |
+| Notifikasi | `notify.weekly_digest` | false | Ringkasan mingguan lewat email (FR-COM-05) |
+| Notifikasi | `notify.vapid.public_key`, `notify.vapid.private_key` | Dibuat otomatis | Hanya baca; kunci privat terenkripsi |
+| Backup | `backup.download_reminder_days` | 7 | Notifikasi admin bila backup belum diunduh |
+| Storage | `storage.driver`, `storage.external.*` | `garage` | Lihat paragraf Storage di atas |
+| Batas laju | `ratelimit.login_per_ip_per_minute`, `ratelimit.answers_per_minute`, `ratelimit.uploads_per_minute`, `ratelimit.exam_events_per_minute` | 120, 120, 20, 60 | Rate limit Redis (bagian 5.1); 0 = tanpa batas |
 
 ## 7. Arsitektur dan tech stack
 

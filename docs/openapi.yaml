@@ -1,0 +1,621 @@
+openapi: 3.1.0
+info:
+  title: PJJ Sekolah API
+  version: 1.0.0
+  description: REST JSON API for the PJJ Sekolah distance-learning LMS. Every response carries X-Server-Time.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: system
+  - name: auth
+  - name: settings
+  - name: audit
+
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      operationId: healthz
+      security: []
+      responses:
+        "200":
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthEnvelope"
+  /readyz:
+    get:
+      tags: [system]
+      operationId: readyz
+      security: []
+      responses:
+        "200":
+          description: Database and Redis are reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthEnvelope"
+        "503":
+          $ref: "#/components/responses/Error"
+
+  /settings/public:
+    get:
+      tags: [settings]
+      operationId: getPublicSettings
+      security: []
+      responses:
+        "200":
+          description: Branding and public configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PublicSettings"
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in. Sets the pjj_session (HttpOnly) and pjj_csrf cookies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeEnvelope"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "423":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Session revoked and cookies cleared
+        "401":
+          $ref: "#/components/responses/Error"
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeEnvelope"
+        "401":
+          $ref: "#/components/responses/Error"
+  /auth/password:
+    put:
+      tags: [auth]
+      operationId: changePassword
+      parameters:
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          description: Password changed. All other sessions are revoked and the session token is rotated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeEnvelope"
+        "422":
+          $ref: "#/components/responses/Error"
+  /auth/password-reset:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier]
+              additionalProperties: false
+              properties:
+                identifier:
+                  type: string
+      responses:
+        "202":
+          description: Always accepted. An email is sent only when the account has an email address.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [accepted]
+                    properties:
+                      accepted:
+                        type: boolean
+        "429":
+          $ref: "#/components/responses/Error"
+  /auth/password-reset/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmPasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "204":
+          description: Password updated and every session revoked
+        "422":
+          $ref: "#/components/responses/Error"
+  /auth/sessions:
+    get:
+      tags: [auth]
+      operationId: listSessions
+      responses:
+        "200":
+          description: Active sessions of the current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+  /auth/sessions/{id}:
+    delete:
+      tags: [auth]
+      operationId: endSession
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Session revoked
+        "404":
+          $ref: "#/components/responses/Error"
+  /admin/users/{id}/logout:
+    post:
+      tags: [auth]
+      operationId: forceLogout
+      parameters:
+        - $ref: "#/components/parameters/ID"
+        - $ref: "#/components/parameters/CSRF"
+      responses:
+        "204":
+          description: Every session of the user is revoked. Audited.
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /admin/settings:
+    get:
+      tags: [settings]
+      operationId: listSettings
+      responses:
+        "200":
+          description: All settings grouped. Secret values are never returned; only is_set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SettingGroup"
+  /admin/settings/{group}:
+    patch:
+      tags: [settings]
+      operationId: updateSettingGroup
+      parameters:
+        - name: group
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [branding, school, academic, grading, auth, schedule, attendance, exam, upload, mail, notify, risk, backup, retention, system, storage, ratelimit]
+        - $ref: "#/components/parameters/CSRF"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              additionalProperties: false
+              properties:
+                values:
+                  type: object
+                  description: Map of setting key to new value. Applied immediately without restart and audited.
+                  additionalProperties: true
+      responses:
+        "200":
+          description: Updated group
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SettingGroup"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+
+  /admin/audit-logs:
+    get:
+      tags: [audit]
+      operationId: listAuditLogs
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+        - name: actor_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: entity
+          in: query
+          schema:
+            type: string
+        - name: entity_id
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Audit entries, newest first. Read-only.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditLog"
+                  meta:
+                    $ref: "#/components/schemas/PageMeta"
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: pjj_session
+
+  parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CSRF:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Value of the pjj_csrf cookie. Required on every mutating request.
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        maxLength: 128
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  headers:
+    ServerTime:
+      description: Server clock in RFC 3339 UTC, used by clients to compute clock offset.
+      schema:
+        type: string
+        format: date-time
+
+  responses:
+    Error:
+      description: Error with a stable English code and an Indonesian message
+      headers:
+        X-Server-Time:
+          $ref: "#/components/headers/ServerTime"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              examples: [quiz.attempt_locked]
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+    PageMeta:
+      type: object
+      required: [next_cursor, limit]
+      properties:
+        next_cursor:
+          type: [string, "null"]
+        limit:
+          type: integer
+    HealthEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [status, version]
+          properties:
+            status:
+              type: string
+            version:
+              type: string
+    Role:
+      type: string
+      enum: [admin, teacher, student]
+    PublicSettings:
+      type: object
+      description: Public subset of the settings catalog keyed by setting key.
+      additionalProperties: true
+      properties:
+        branding.app_name:
+          type: string
+        branding.logo:
+          type: string
+        branding.pwa_icon:
+          type: string
+        branding.primary_color:
+          type: string
+        school.name:
+          type: string
+        academic.level:
+          type: string
+          enum: [sd, smp, sma, smk]
+        academic.timezone:
+          type: string
+        notify.push.enabled:
+          type: boolean
+        notify.vapid.public_key:
+          type: string
+        system.maintenance_mode:
+          type: boolean
+        system.maintenance_message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [identifier, password]
+      additionalProperties: false
+      properties:
+        identifier:
+          type: string
+          description: NISN for students, NIP/NUPTK/teacher code for teachers, username for admins
+        password:
+          type: string
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      additionalProperties: false
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+    User:
+      type: object
+      required: [id, role, full_name, username, nisn, nip, email, must_change_password, homeroom_class_id, last_login_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/Role"
+        full_name:
+          type: string
+        username:
+          type: [string, "null"]
+        nisn:
+          type: [string, "null"]
+        nip:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+        must_change_password:
+          type: boolean
+        homeroom_class_id:
+          type: [string, "null"]
+          format: uuid
+        last_login_at:
+          type: [string, "null"]
+          format: date-time
+    MeEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [user, csrf_token]
+          properties:
+            user:
+              $ref: "#/components/schemas/User"
+            csrf_token:
+              type: string
+            expires_at:
+              type: string
+              format: date-time
+    Session:
+      type: object
+      required: [id, device_label, ip, created_at, last_seen_at, expires_at, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_label:
+          type: string
+        ip:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+    SettingItem:
+      type: object
+      required: [key, kind, value, default, read_only, public]
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum: [int, bool, string, enum, list, weights, secret, file]
+        value: {}
+        is_set:
+          type: boolean
+          description: Present only for secrets
+        default: {}
+        min:
+          type: integer
+        max:
+          type: integer
+        max_length:
+          type: integer
+        options:
+          type: array
+          items:
+            type: string
+        read_only:
+          type: boolean
+        public:
+          type: boolean
+    SettingGroup:
+      type: object
+      required: [group, items]
+      properties:
+        group:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SettingItem"
+    AuditLog:
+      type: object
+      required: [id, created_at, actor_id, actor_role, action, entity, entity_id, before, after, reason, ip, user_agent]
+      properties:
+        id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        actor_id:
+          type: [string, "null"]
+          format: uuid
+        actor_role:
+          type: string
+        action:
+          type: string
+        entity:
+          type: string
+        entity_id:
+          type: string
+        before: {}
+        after: {}
+        reason:
+          type: [string, "null"]
+        ip:
+          type: string
+        user_agent:
+          type: string
