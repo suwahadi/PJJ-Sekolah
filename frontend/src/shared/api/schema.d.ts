@@ -1737,6 +1737,123 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Newest first. Title and body are rendered on the server in Indonesian. Notifications older than retention.notification_days are removed. */
+    get: operations["listNotifications"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/unread-count": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["countUnreadNotifications"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Marks the given notifications, or all of them when all is true, as read. Returns the remaining unread count. */
+    post: operations["markNotificationsRead"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/notification-preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description available lists the event types the admin has enabled. muted only silences web push for those types; the in-app list keeps every notification. */
+    get: operations["getNotificationPreferences"];
+    /** @description available lists the event types the admin has enabled. muted only silences web push for those types; the in-app list keeps every notification. */
+    put: operations["updateNotificationPreferences"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/push-subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Registers the PushSubscription of this browser (the JSON from PushSubscription.toJSON()). Only the push services of Chrome, Firefox, Safari and Edge are accepted. Re-registering the same endpoint moves it to the caller. 409 when web push is disabled. */
+    post: operations["createPushSubscription"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/push-subscriptions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations["deletePushSubscription"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["openStream"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2721,6 +2838,56 @@ export interface components {
       created_at: string;
       can_pin: boolean;
       can_delete: boolean;
+    };
+    Notification: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      type:
+        | "material_published"
+        | "assignment_published"
+        | "assignment_due"
+        | "grade_released"
+        | "announcement"
+        | "attendance_opened";
+      title: string;
+      body: string;
+      /** Format: uuid */
+      entity_id: string;
+      /** Format: uuid */
+      classroom_id: string | null;
+      /** Format: date-time */
+      read_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    NotificationPreferences: {
+      available: (
+        | "material_published"
+        | "assignment_published"
+        | "assignment_due"
+        | "grade_released"
+        | "announcement"
+        | "attendance_opened"
+      )[];
+      muted: (
+        | "material_published"
+        | "assignment_published"
+        | "assignment_due"
+        | "grade_released"
+        | "announcement"
+        | "attendance_opened"
+      )[];
+      push_enabled: boolean;
+      /** @description Base64url application server key for PushManager.subscribe; empty until the worker has generated it */
+      vapid_public_key: string;
+    };
+    PushSubscription: {
+      /** Format: uuid */
+      id: string;
+      user_agent: string;
+      /** Format: date-time */
+      created_at: string;
     };
   };
   responses: {
@@ -6770,6 +6937,236 @@ export interface operations {
       };
       403: components["responses"]["Error"];
       404: components["responses"]["Error"];
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        /** @description Only unread notifications */
+        unread?: boolean;
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Notification"][];
+            meta: components["schemas"]["PageMeta"];
+          };
+        };
+      };
+    };
+  };
+  countUnreadNotifications: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              unread_count: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  markNotificationsRead: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          ids?: string[];
+          all?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              unread_count: number;
+            };
+          };
+        };
+      };
+      422: components["responses"]["Error"];
+    };
+  };
+  getNotificationPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NotificationPreferences"];
+          };
+        };
+      };
+    };
+  };
+  updateNotificationPreferences: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          muted: (
+            | "material_published"
+            | "assignment_published"
+            | "assignment_due"
+            | "grade_released"
+            | "announcement"
+            | "attendance_opened"
+          )[];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NotificationPreferences"];
+          };
+        };
+      };
+      422: components["responses"]["Error"];
+    };
+  };
+  createPushSubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uri */
+          endpoint: string;
+          keys: {
+            p256dh: string;
+            auth: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PushSubscription"];
+          };
+        };
+      };
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deletePushSubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  openStream: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-sent events. A `time` event carries server_now on connect and on every heartbeat; a `notification` event carries {"id": uuid, "type": event} whenever a notification is created for the caller. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
     };
   };
 }

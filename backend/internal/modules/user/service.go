@@ -117,6 +117,10 @@ func (s *Service) newPassword(ctx context.Context) (string, string, *string, err
 	return password, hash, &sealed, nil
 }
 
+func (s *Service) ActiveIDs(ctx context.Context, roles ...access.Role) ([]uuid.UUID, error) {
+	return s.repo.ActiveIDs(ctx, roles)
+}
+
 func (s *Service) IsActiveTeacher(ctx context.Context, id uuid.UUID) (bool, error) {
 	return s.repo.IsActiveWithRole(ctx, id, access.RoleTeacher)
 }

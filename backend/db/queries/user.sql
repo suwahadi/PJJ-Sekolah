@@ -66,3 +66,8 @@ UPDATE import_jobs SET status = 'failed', failure_code = $2 WHERE id = $1;
 
 -- name: DeleteImportJobsBefore :execrows
 DELETE FROM import_jobs WHERE created_at < $1;
+
+-- name: ListActiveUserIDs :many
+SELECT id FROM users
+WHERE is_active AND deleted_at IS NULL AND role::text = ANY (sqlc.arg(roles)::text[])
+ORDER BY id;

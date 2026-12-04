@@ -10,6 +10,7 @@ import (
 
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/setting"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
@@ -40,7 +41,12 @@ type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
+type Notifier interface {
+	Notify(ctx context.Context, e notification.Event) error
+}
+
 type Deps struct {
+	Notifier   Notifier
 	Locks      Locks
 	Repo       *Repository
 	DB         *database.DB
@@ -52,6 +58,7 @@ type Deps struct {
 }
 
 type Service struct {
+	notifier   Notifier
 	locks      Locks
 	repo       *Repository
 	db         *database.DB
@@ -64,8 +71,8 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		locks: d.Locks,
-		repo:  d.Repo, db: d.DB, classrooms: d.Classrooms, meetings: d.Meetings, settings: d.Settings, audit: d.Audit,
+		locks: d.Locks, notifier: d.Notifier,
+		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, meetings: d.Meetings, settings: d.Settings, audit: d.Audit,
 		clock: d.Clock,
 	}
 }
@@ -103,7 +110,13 @@ func (s *Service) Open(ctx context.Context, actor access.Actor, meetingID uuid.U
 	if err := fields.Err(); err != nil {
 		return Session{}, err
 	}
-	session, err := s.repo.Create(ctx, meetingID, classroomID, opensAt, closesAt, actor.UserID)
+	var session Session
+	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		if session, err = s.repo.Create(ctx, meetingID, classroomID, opensAt, closesAt, actor.UserID); err != nil {
+			return err
+		}
+		return s.notifier.Notify(ctx, notification.Event{Topic: notification.TopicAttendance, EntityID: session.ID, At: opensAt})
+	})
 	if fault.HasCode(err, fault.ErrConflict.Code) {
 		return Session{}, errAlreadyOpen
 	}
@@ -330,4 +343,12 @@ func (s *Service) FinalizeDue(ctx context.Context) (int, error) {
 		}
 	}
 	return len(due), nil
+}
+
+func (s *Service) NotificationTarget(ctx context.Context, id uuid.UUID, now time.Time) (notification.Delivery, bool, error) {
+	session, err := s.repo.Get(ctx, id)
+	if err != nil || !session.OpenAt(now) {
+		return notification.Delivery{}, false, err
+	}
+	return notification.Delivery{Type: setting.EventAttendanceOpened, ClassroomID: &session.ClassroomID, ToClassroom: true}, true, nil
 }

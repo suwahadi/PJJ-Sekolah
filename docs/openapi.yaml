@@ -28,6 +28,7 @@ tags:
   - name: grading
   - name: announcements
   - name: discussions
+  - name: notifications
 
 paths:
   /healthz:
@@ -3723,6 +3724,243 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
 
+  /notifications:
+    get:
+      tags:
+      - notifications
+      operationId: listNotifications
+      description: Newest first. Title and body are rendered on the server in Indonesian. Notifications older than retention.notification_days
+        are removed.
+      parameters:
+      - name: unread
+        in: query
+        schema:
+          type: boolean
+        description: Only unread notifications
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+  /notifications/unread-count:
+    get:
+      tags:
+      - notifications
+      operationId: countUnreadNotifications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                    - unread_count
+                    properties:
+                      unread_count:
+                        type: integer
+  /notifications/read:
+    post:
+      tags:
+      - notifications
+      operationId: markNotificationsRead
+      description: Marks the given notifications, or all of them when all is true, as read. Returns the remaining unread count.
+      parameters:
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  maxItems: 200
+                all:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                    - unread_count
+                    properties:
+                      unread_count:
+                        type: integer
+        '422':
+          $ref: '#/components/responses/Error'
+  /notification-preferences:
+    get:
+      tags:
+      - notifications
+      operationId: getNotificationPreferences
+      description: available lists the event types the admin has enabled. muted only silences web push for those types; the
+        in-app list keeps every notification.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationPreferences'
+    put:
+      tags:
+      - notifications
+      operationId: updateNotificationPreferences
+      description: available lists the event types the admin has enabled. muted only silences web push for those types; the
+        in-app list keeps every notification.
+      parameters:
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - muted
+              properties:
+                muted:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - material_published
+                    - assignment_published
+                    - assignment_due
+                    - grade_released
+                    - announcement
+                    - attendance_opened
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationPreferences'
+        '422':
+          $ref: '#/components/responses/Error'
+  /push-subscriptions:
+    post:
+      tags:
+      - notifications
+      operationId: createPushSubscription
+      description: Registers the PushSubscription of this browser (the JSON from PushSubscription.toJSON()). Only the push services
+        of Chrome, Firefox, Safari and Edge are accepted. Re-registering the same endpoint moves it to the caller. 409 when
+        web push is disabled.
+      parameters:
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - endpoint
+              - keys
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                  maxLength: 1024
+                keys:
+                  type: object
+                  required:
+                  - p256dh
+                  - auth
+                  properties:
+                    p256dh:
+                      type: string
+                    auth:
+                      type: string
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PushSubscription'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /push-subscriptions/{id}:
+    delete:
+      tags:
+      - notifications
+      operationId: deletePushSubscription
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/Error'
+  /stream:
+    get:
+      tags:
+      - notifications
+      operationId: openStream
+      responses:
+        '200':
+          description: 'Server-sent events. A `time` event carries server_now on connect and on every heartbeat; a `notification`
+            event carries {"id": uuid, "type": event} whenever a notification is created for the caller.'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
 components:
   securitySchemes:
     session:
@@ -6192,3 +6430,97 @@ components:
           type: boolean
         can_delete:
           type: boolean
+    Notification:
+      type: object
+      required:
+      - id
+      - type
+      - title
+      - body
+      - entity_id
+      - classroom_id
+      - read_at
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - material_published
+          - assignment_published
+          - assignment_due
+          - grade_released
+          - announcement
+          - attendance_opened
+        title:
+          type: string
+        body:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        classroom_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        read_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    NotificationPreferences:
+      type: object
+      required:
+      - available
+      - muted
+      - push_enabled
+      - vapid_public_key
+      properties:
+        available:
+          type: array
+          items:
+            type: string
+            enum:
+            - material_published
+            - assignment_published
+            - assignment_due
+            - grade_released
+            - announcement
+            - attendance_opened
+        muted:
+          type: array
+          items:
+            type: string
+            enum:
+            - material_published
+            - assignment_published
+            - assignment_due
+            - grade_released
+            - announcement
+            - attendance_opened
+        push_enabled:
+          type: boolean
+        vapid_public_key:
+          type: string
+          description: Base64url application server key for PushManager.subscribe; empty until the worker has generated it
+    PushSubscription:
+      type: object
+      required:
+      - id
+      - user_agent
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_agent:
+          type: string
+        created_at:
+          type: string
+          format: date-time

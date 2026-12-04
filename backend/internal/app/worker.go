@@ -10,6 +10,7 @@ import (
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/grading"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/quiz"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
@@ -34,6 +35,10 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &quiz.AutoSubmitWorker{Service: c.Quizzes})
 	river.AddWorker(workers, &quiz.SweepWorker{Service: c.Quizzes})
 	river.AddWorker(workers, &quiz.PurgeEventsWorker{Service: c.Quizzes})
+	river.AddWorker(workers, &notification.FanoutWorker{Service: c.Notifications})
+	river.AddWorker(workers, &notification.PushWorker{Service: c.Notifications})
+	river.AddWorker(workers, &notification.PurgeWorker{Service: c.Notifications})
+	river.AddWorker(workers, &notification.DigestWorker{Service: c.Notifications})
 }
 
 func (c *Container) periodicJobs() []jobs.Periodic {
@@ -45,6 +50,8 @@ func (c *Container) periodicJobs() []jobs.Periodic {
 		{Every: time.Minute, Args: attendance.FinalizeArgs{}, RunOnStart: true},
 		{Every: time.Minute, Args: quiz.SweepArgs{}, RunOnStart: true},
 		{Every: 24 * time.Hour, Args: quiz.PurgeEventsArgs{}},
+		{Every: 24 * time.Hour, Args: notification.PurgeArgs{}},
+		{Every: time.Hour, Args: notification.DigestArgs{}, RunOnStart: true},
 	}
 }
 
@@ -52,6 +59,9 @@ func (c *Container) RunWorker(ctx context.Context) error {
 	listenCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go c.Settings.Listen(listenCtx)
+	if err := c.Notifications.EnsureKeys(ctx); err != nil {
+		return err
+	}
 	workers := river.NewWorkers()
 	c.registerWorkers(workers)
 	client, err := jobs.NewWorker(c.DB, workers, c.periodicJobs(), c.Logger)

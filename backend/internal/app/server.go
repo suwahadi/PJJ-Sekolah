@@ -18,6 +18,7 @@ import (
 	"pjj/internal/modules/discussion"
 	"pjj/internal/modules/grading"
 	"pjj/internal/modules/material"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/quiz"
 	"pjj/internal/modules/schedule"
@@ -77,6 +78,7 @@ func (c *Container) routables() []routable {
 		grading.NewHandler(c.Grading),
 		announcement.NewHandler(c.Announcements, c.Clock),
 		discussion.NewHandler(c.Discussions),
+		notification.NewHandler(c.Notifications, c.Hub, c.Clock),
 	}
 }
 
@@ -126,6 +128,7 @@ func (c *Container) ServeAPI(ctx context.Context) error {
 	listenCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go c.Settings.Listen(listenCtx)
+	go c.Hub.Listen(listenCtx)
 	server := &http.Server{
 		Addr:              config.HTTPAddr,
 		Handler:           c.Handler(),

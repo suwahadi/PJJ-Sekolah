@@ -220,6 +220,32 @@ func (q *Queries) IsActiveUserWithRole(ctx context.Context, arg IsActiveUserWith
 	return exists, err
 }
 
+const listActiveUserIDs = `-- name: ListActiveUserIDs :many
+SELECT id FROM users
+WHERE is_active AND deleted_at IS NULL AND role::text = ANY ($1::text[])
+ORDER BY id
+`
+
+func (q *Queries) ListActiveUserIDs(ctx context.Context, roles []string) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listActiveUserIDs, roles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.email, u.must_change_password, u.is_active,
     u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name

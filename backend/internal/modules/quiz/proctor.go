@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"pjj/internal/modules/audit"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
 	"pjj/internal/platform/access"
@@ -194,6 +195,11 @@ func (s *Service) GradeEssay(ctx context.Context, actor access.Actor, answerID u
 		}
 		attempt.Score, attempt.NeedsReview = &total, needsReview
 		updated = attempt
+		if !needsReview {
+			if err := s.notifier.Notify(ctx, notification.Event{Topic: notification.TopicAttemptGrade, EntityID: attempt.ID, At: s.clock.Now()}); err != nil {
+				return err
+			}
+		}
 		return s.audit.Record(ctx, audit.Entry{
 			Actor: actor, Action: auditGrade, Entity: auditAnswerID, EntityID: answerID.String(),
 			Before: map[string]any{"score": answer.Score}, After: map[string]any{"score": graded.Score, "attempt_score": total},
@@ -212,4 +218,19 @@ func (s *Service) AttemptFileAccess(ctx context.Context, actor access.Actor, fil
 func (s *Service) PurgeEvents(ctx context.Context) (int64, error) {
 	days := s.settings.Int(ctx, setting.KeyRetentionExamLogDays)
 	return s.repo.PurgeEvents(ctx, s.clock.Now().AddDate(0, 0, -days))
+}
+
+func (s *Service) GradeTarget(ctx context.Context, attemptID uuid.UUID, _ time.Time) (notification.Delivery, bool, error) {
+	attempt, err := s.repo.Attempt(ctx, attemptID)
+	if err != nil || attempt.Status != AttemptSubmitted || attempt.NeedsReview {
+		return notification.Delivery{}, false, err
+	}
+	q, err := s.repo.Get(ctx, attempt.QuizID)
+	if err != nil {
+		return notification.Delivery{}, false, err
+	}
+	return notification.Delivery{
+		Type: setting.EventGradeReleased, Recipients: []uuid.UUID{attempt.StudentID}, ClassroomID: &q.ClassroomID,
+		Params: map[string]string{"title": q.Title},
+	}, true, nil
 }

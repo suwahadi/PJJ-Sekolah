@@ -9,6 +9,7 @@ import (
 
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
 	"pjj/internal/platform/access"
@@ -41,7 +42,12 @@ type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
+type Notifier interface {
+	Notify(ctx context.Context, e notification.Event) error
+}
+
 type Deps struct {
+	Notifier   Notifier
 	Locks      Locks
 	Repo       *Repository
 	DB         *database.DB
@@ -53,6 +59,7 @@ type Deps struct {
 }
 
 type Service struct {
+	notifier   Notifier
 	locks      Locks
 	repo       *Repository
 	db         *database.DB
@@ -65,8 +72,8 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		locks: d.Locks,
-		repo:  d.Repo, db: d.DB, classrooms: d.Classrooms, uploads: d.Uploads, settings: d.Settings, audit: d.Audit,
+		locks: d.Locks, notifier: d.Notifier,
+		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, uploads: d.Uploads, settings: d.Settings, audit: d.Audit,
 		clock: d.Clock,
 	}
 }
@@ -219,7 +226,10 @@ func (s *Service) Create(ctx context.Context, actor access.Actor, classroomID uu
 			return err
 		}
 		id = created.ID
-		return s.attach(ctx, actor, id, in.AttachmentIDs)
+		if err := s.attach(ctx, actor, id, in.AttachmentIDs); err != nil {
+			return err
+		}
+		return s.announce(ctx, id, in)
 	})
 	if err != nil {
 		return Assignment{}, err
@@ -252,7 +262,10 @@ func (s *Service) Update(ctx context.Context, actor access.Actor, id uuid.UUID, 
 		}); err != nil {
 			return err
 		}
-		return s.attach(ctx, actor, id, in.AttachmentIDs)
+		if err := s.attach(ctx, actor, id, in.AttachmentIDs); err != nil {
+			return err
+		}
+		return s.announce(ctx, id, in)
 	})
 	if err != nil {
 		return Assignment{}, err
@@ -476,6 +489,9 @@ func (s *Service) Grade(ctx context.Context, actor access.Actor, submissionID uu
 		}
 		graded, err = s.repo.Grade(ctx, submissionID, in, s.clock.Now(), actor.UserID)
 		if err != nil {
+			return err
+		}
+		if err := s.notifier.Notify(ctx, notification.Event{Topic: notification.TopicSubmissionGrade, EntityID: submissionID, At: s.clock.Now()}); err != nil {
 			return err
 		}
 		return s.audit.Record(ctx, audit.Entry{

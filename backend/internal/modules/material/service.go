@@ -3,10 +3,13 @@ package material
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/notification"
+	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
@@ -25,11 +28,16 @@ type Uploads interface {
 	Claim(ctx context.Context, actor access.Actor, purpose string, ids []uuid.UUID) ([]upload.File, error)
 }
 
+type Notifier interface {
+	Notify(ctx context.Context, e notification.Event) error
+}
+
 type Deps struct {
 	Repo       *Repository
 	DB         *database.DB
 	Classrooms Classrooms
 	Uploads    Uploads
+	Notifier   Notifier
 	Clock      clock.Clock
 }
 
@@ -38,11 +46,30 @@ type Service struct {
 	db         *database.DB
 	classrooms Classrooms
 	uploads    Uploads
+	notifier   Notifier
 	clock      clock.Clock
 }
 
 func NewService(d Deps) *Service {
-	return &Service{repo: d.Repo, db: d.DB, classrooms: d.Classrooms, uploads: d.Uploads, clock: d.Clock}
+	return &Service{repo: d.Repo, db: d.DB, classrooms: d.Classrooms, uploads: d.Uploads, notifier: d.Notifier, clock: d.Clock}
+}
+
+func (s *Service) announce(ctx context.Context, id uuid.UUID, in MeetingInput) error {
+	if in.Status != StatusPublished || in.PublishAt == nil {
+		return nil
+	}
+	return s.notifier.Notify(ctx, notification.Event{Topic: notification.TopicMaterial, EntityID: id, At: *in.PublishAt})
+}
+
+func (s *Service) NotificationTarget(ctx context.Context, id uuid.UUID, now time.Time) (notification.Delivery, bool, error) {
+	meeting, err := s.repo.Get(ctx, id)
+	if err != nil || !meeting.VisibleAt(now) {
+		return notification.Delivery{}, false, err
+	}
+	return notification.Delivery{
+		Type: setting.EventMaterialPublished, ClassroomID: &meeting.ClassroomID, ToClassroom: true,
+		Params: map[string]string{"title": meeting.Title},
+	}, true, nil
 }
 
 func (s *Service) List(ctx context.Context, actor access.Actor, classroomID uuid.UUID) ([]Meeting, error) {
@@ -142,7 +169,10 @@ func (s *Service) Create(ctx context.Context, actor access.Actor, classroomID uu
 			return err
 		}
 		id = created.ID
-		return s.attach(ctx, actor, id, in.AttachmentIDs)
+		if err := s.attach(ctx, actor, id, in.AttachmentIDs); err != nil {
+			return err
+		}
+		return s.announce(ctx, id, in)
 	})
 	if err != nil {
 		return Meeting{}, err
@@ -181,7 +211,10 @@ func (s *Service) Update(ctx context.Context, actor access.Actor, id uuid.UUID, 
 		}); err != nil {
 			return err
 		}
-		return s.attach(ctx, actor, id, in.AttachmentIDs)
+		if err := s.attach(ctx, actor, id, in.AttachmentIDs); err != nil {
+			return err
+		}
+		return s.announce(ctx, id, in)
 	})
 	if err != nil {
 		return Meeting{}, err

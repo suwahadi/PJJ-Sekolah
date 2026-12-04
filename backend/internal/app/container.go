@@ -14,6 +14,7 @@ import (
 	"pjj/internal/modules/discussion"
 	"pjj/internal/modules/grading"
 	"pjj/internal/modules/material"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/quiz"
 	"pjj/internal/modules/schedule"
@@ -27,6 +28,7 @@ import (
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/jobs"
 	"pjj/internal/platform/mailer"
+	"pjj/internal/platform/push"
 	"pjj/internal/platform/storage"
 )
 
@@ -56,7 +58,10 @@ type Container struct {
 	Quizzes       *quiz.Service
 	Announcements *announcement.Service
 	Discussions   *discussion.Service
+	Notifications *notification.Service
+	Hub           *notification.Hub
 	fileStore     upload.Store
+	pushSender    notification.Sender
 }
 
 func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
@@ -95,12 +100,13 @@ type Parts struct {
 	Keyring *crypto.Keyring
 	Jobs    jobs.Enqueuer
 	Store   upload.Store
+	Push    notification.Sender
 }
 
 func Assemble(p Parts) *Container {
 	c := &Container{
 		Config: p.Config, Logger: p.Logger, Clock: p.Clock, DB: p.DB, Cache: p.Cache, Keyring: p.Keyring, Jobs: p.Jobs,
-		fileStore: p.Store,
+		fileStore: p.Store, pushSender: p.Push,
 	}
 	c.build()
 	return c
@@ -131,7 +137,30 @@ func (c *Container) build() {
 		Repo: classroom.NewRepository(c.DB), DB: c.DB, Academic: c.Academic, Teachers: c.Users,
 		Settings: c.Settings, Clock: c.Clock,
 	})
+	c.buildNotifications()
 	c.buildLearning()
+	c.registerNotices()
+}
+
+func (c *Container) buildNotifications() {
+	if c.pushSender == nil {
+		c.pushSender = push.NewSender(nil)
+	}
+	c.Hub = notification.NewHub(c.Cache, c.Logger)
+	c.Notifications = notification.NewService(notification.Deps{
+		Repo: notification.NewRepository(c.DB), Classrooms: c.Classrooms, Settings: c.Settings, Jobs: c.Jobs,
+		Publisher: c.Cache, Sender: c.pushSender, Clock: c.Clock, Logger: c.Logger, Origin: c.Config.PublicOrigin(),
+	})
+}
+
+func (c *Container) registerNotices() {
+	c.Notifications.Register(notification.TopicMaterial, c.Materials.NotificationTarget)
+	c.Notifications.Register(notification.TopicAssignment, c.Assignments.NotificationTarget)
+	c.Notifications.Register(notification.TopicAssignmentDue, c.Assignments.ReminderTarget)
+	c.Notifications.Register(notification.TopicSubmissionGrade, c.Assignments.GradeTarget)
+	c.Notifications.Register(notification.TopicAttemptGrade, c.Quizzes.GradeTarget)
+	c.Notifications.Register(notification.TopicAttendance, c.Attendance.NotificationTarget)
+	c.Notifications.Register(notification.TopicAnnouncement, c.Announcements.NotificationTarget)
 }
 
 func (c *Container) buildLearning() {
@@ -147,7 +176,7 @@ func (c *Container) buildLearning() {
 		Clock: c.Clock,
 	})
 	c.Materials = material.NewService(material.Deps{
-		Repo: material.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads, Clock: c.Clock,
+		Repo: material.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads, Notifier: c.Notifications, Clock: c.Clock,
 	})
 	c.Schedules = schedule.NewService(schedule.Deps{
 		Repo: schedule.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic,
@@ -155,10 +184,12 @@ func (c *Container) buildLearning() {
 	})
 	c.Attendance = attendance.NewService(attendance.Deps{
 		Repo: attendance.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Meetings: c.Materials, Locks: c.Grading,
+		Notifier: c.Notifications,
 		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
 	})
 	c.Assignments = assignment.NewService(assignment.Deps{
 		Repo: assignment.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads, Locks: c.Grading,
+		Notifier: c.Notifications,
 		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
 	})
 	c.Uploads.RegisterAccess(upload.PurposeMaterial, c.Materials.FileAccess)
@@ -175,13 +206,15 @@ func (c *Container) buildAssessment() {
 	c.Quizzes = quiz.NewService(quiz.Deps{
 		Repo: quiz.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Questions: c.Questions,
 		Settings: c.Settings, Limiter: c.Cache, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock, Locks: c.Grading,
+		Notifier: c.Notifications,
 	})
 	c.Uploads.RegisterAccess(upload.PurposeQuestion, anyAccess(c.Questions.StaffFileAccess, c.Quizzes.AttemptFileAccess))
 }
 
 func (c *Container) buildCommunication() {
 	c.Announcements = announcement.NewService(announcement.Deps{
-		Repo: announcement.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic, Clock: c.Clock,
+		Repo: announcement.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic, Users: c.Users,
+		Notifier: c.Notifications, Clock: c.Clock,
 	})
 	c.Discussions = discussion.NewService(discussion.Deps{
 		Repo: discussion.NewRepository(c.DB), Classrooms: c.Classrooms, Clock: c.Clock,

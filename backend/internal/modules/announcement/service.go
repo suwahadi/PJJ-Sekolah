@@ -9,6 +9,7 @@ import (
 
 	"pjj/internal/modules/academic"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/notification"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
 	"pjj/internal/platform/config"
@@ -19,12 +20,22 @@ import (
 type Classrooms interface {
 	Access(ctx context.Context, actor access.Actor, classroomID uuid.UUID) (classroom.Membership, error)
 	Classrooms(ctx context.Context, actor access.Actor, semesterID *uuid.UUID) ([]classroom.Assignment, error)
+	StudentIDs(ctx context.Context, classroomID uuid.UUID) ([]uuid.UUID, error)
 }
 
 type Academic interface {
 	Class(ctx context.Context, id uuid.UUID) (academic.Class, error)
 	HomeroomClassID(ctx context.Context, teacherID uuid.UUID) (*uuid.UUID, error)
 	ActiveClassForStudent(ctx context.Context, studentID uuid.UUID) (*uuid.UUID, error)
+	ClassStudentIDs(ctx context.Context, classID uuid.UUID) ([]uuid.UUID, error)
+}
+
+type Users interface {
+	ActiveIDs(ctx context.Context, roles ...access.Role) ([]uuid.UUID, error)
+}
+
+type Notifier interface {
+	Notify(ctx context.Context, e notification.Event) error
 }
 
 type Deps struct {
@@ -32,6 +43,8 @@ type Deps struct {
 	DB         *database.DB
 	Classrooms Classrooms
 	Academic   Academic
+	Users      Users
+	Notifier   Notifier
 	Clock      clock.Clock
 }
 
@@ -40,11 +53,13 @@ type Service struct {
 	db         *database.DB
 	classrooms Classrooms
 	academic   Academic
+	users      Users
+	notifier   Notifier
 	clock      clock.Clock
 }
 
 func NewService(d Deps) *Service {
-	return &Service{repo: d.Repo, db: d.DB, classrooms: d.Classrooms, academic: d.Academic, clock: d.Clock}
+	return &Service{repo: d.Repo, db: d.DB, classrooms: d.Classrooms, academic: d.Academic, users: d.Users, notifier: d.Notifier, clock: d.Clock}
 }
 
 func isNotFound(err error) bool {
@@ -232,7 +247,10 @@ func (s *Service) Create(ctx context.Context, actor access.Actor, in Input) (Ann
 		if id, err = s.repo.Create(ctx, actor.UserID, in); err != nil {
 			return err
 		}
-		return s.repo.ReplaceTargets(ctx, id, in.Audience, in.TargetIDs)
+		if err := s.repo.ReplaceTargets(ctx, id, in.Audience, in.TargetIDs); err != nil {
+			return err
+		}
+		return s.announce(ctx, id, in)
 	})
 	if err != nil {
 		return Announcement{}, err
@@ -261,7 +279,10 @@ func (s *Service) Update(ctx context.Context, actor access.Actor, id uuid.UUID, 
 		if err := s.repo.Update(ctx, id, in); err != nil {
 			return err
 		}
-		return s.repo.ReplaceTargets(ctx, id, in.Audience, in.TargetIDs)
+		if err := s.repo.ReplaceTargets(ctx, id, in.Audience, in.TargetIDs); err != nil {
+			return err
+		}
+		return s.announce(ctx, id, in)
 	})
 	if err != nil {
 		return Announcement{}, err

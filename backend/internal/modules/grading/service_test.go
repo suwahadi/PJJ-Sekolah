@@ -159,8 +159,14 @@ func TestFinalGradesLockAndExports(t *testing.T) {
 	if _, err := env.Assignments.Grade(ctx, env.Admin, submission.ID, assignment.GradeInput{Score: 50}); err != nil {
 		t.Fatalf("admins can still correct grades: %v", err)
 	}
-	if jobs := env.Queue.Take(); len(jobs) != 1 || jobs[0].Kind() != "grading.refresh" {
-		t.Fatalf("an admin correction must refresh the snapshot, got %v", jobs)
+	refreshes := 0
+	for _, job := range env.Queue.Take() {
+		if job.Kind() == "grading.refresh" {
+			refreshes++
+		}
+	}
+	if refreshes != 1 {
+		t.Fatalf("an admin correction must refresh the snapshot once, got %d", refreshes)
 	}
 	locked, _ := env.Grading.Recap(ctx, teacher, room.ID)
 	if a = find(t, locked, alice.UserID); a.FinalScore != 90 || locked.LockedAt == nil {

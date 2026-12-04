@@ -22,18 +22,26 @@ import (
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
 	"pjj/internal/platform/config"
+	"pjj/internal/platform/push"
 	"pjj/internal/platform/testkit"
 )
 
 type Jobs struct {
-	mu       sync.Mutex
-	Inserted []river.JobArgs
+	mu        sync.Mutex
+	Inserted  []river.JobArgs
+	scheduled []*time.Time
 }
 
-func (j *Jobs) Enqueue(_ context.Context, args river.JobArgs, _ *river.InsertOpts) error {
+func (j *Jobs) Enqueue(_ context.Context, args river.JobArgs, opts *river.InsertOpts) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.Inserted = append(j.Inserted, args)
+	var at *time.Time
+	if opts != nil && !opts.ScheduledAt.IsZero() {
+		scheduled := opts.ScheduledAt
+		at = &scheduled
+	}
+	j.scheduled = append(j.scheduled, at)
 	return nil
 }
 
@@ -41,8 +49,45 @@ func (j *Jobs) Take() []river.JobArgs {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	out := j.Inserted
-	j.Inserted = nil
+	j.Inserted, j.scheduled = nil, nil
 	return out
+}
+
+type Scheduled struct {
+	Args river.JobArgs
+	At   *time.Time
+}
+
+func (j *Jobs) TakeScheduled() []Scheduled {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	out := make([]Scheduled, len(j.Inserted))
+	for i, args := range j.Inserted {
+		out[i] = Scheduled{Args: args, At: j.scheduled[i]}
+	}
+	j.Inserted, j.scheduled = nil, nil
+	return out
+}
+
+type PushRecorder struct {
+	mu   sync.Mutex
+	Sent []push.Message
+	Subs []push.Subscription
+	Err  error
+}
+
+func (p *PushRecorder) Send(_ context.Context, keys push.Keys, _ string, sub push.Subscription, msg push.Message, _ time.Time) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if keys.Public == "" || keys.Private == "" {
+		return push.ErrInvalidKeys
+	}
+	if p.Err != nil {
+		return p.Err
+	}
+	p.Sent = append(p.Sent, msg)
+	p.Subs = append(p.Subs, sub)
+	return nil
 }
 
 type Store struct {
@@ -94,6 +139,7 @@ type Env struct {
 	Clock         *clock.Manual
 	Queue         *Jobs
 	Files         *Store
+	Push          *PushRecorder
 	Admin         access.Actor
 	AdminPassword string
 }
@@ -103,12 +149,13 @@ func New(t *testing.T) *Env {
 	clk := testkit.Clock()
 	queue := &Jobs{}
 	files := &Store{Objects: map[string][]byte{}}
+	pushes := &PushRecorder{}
 	container := app.Assemble(app.Parts{
 		Config: config.Config{PublicHost: "203.0.113.10"},
 		Logger: testkit.Logger(), Clock: clk, DB: testkit.DB(t), Cache: testkit.Cache(t),
-		Keyring: testkit.Keyring(t), Jobs: queue, Store: files,
+		Keyring: testkit.Keyring(t), Jobs: queue, Store: files, Push: pushes,
 	})
-	env := &Env{Container: container, Clock: clk, Queue: queue, Files: files}
+	env := &Env{Container: container, Clock: clk, Queue: queue, Files: files, Push: pushes}
 	ctx := context.Background()
 	admin, password, err := container.Users.CreateAdmin(ctx, "admin", "Administrator")
 	if err != nil {

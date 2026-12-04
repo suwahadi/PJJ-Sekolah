@@ -286,6 +286,30 @@ type Meeting struct {
 	UpdatedAt   time.Time
 }
 
+type Notification struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	Type        string
+	EntityID    uuid.UUID
+	ClassroomID *uuid.UUID
+	Params      json.RawMessage
+	DedupeKey   string
+	ReadAt      *time.Time
+	CreatedAt   time.Time
+}
+
+type PushSubscription struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	Endpoint      string
+	P256dh        string
+	Auth          string
+	UserAgent     string
+	FailureCount  int32
+	LastSuccessAt *time.Time
+	CreatedAt     time.Time
+}
+
 type Question struct {
 	ID          uuid.UUID
 	SubjectID   uuid.UUID

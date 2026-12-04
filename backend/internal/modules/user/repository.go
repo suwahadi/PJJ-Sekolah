@@ -158,3 +158,11 @@ func importFromRow(row query.ImportJob) (ImportJob, error) {
 	}
 	return job, nil
 }
+
+func (r *Repository) ActiveIDs(ctx context.Context, roles []access.Role) ([]uuid.UUID, error) {
+	names := make([]string, len(roles))
+	for i, role := range roles {
+		names[i] = string(role)
+	}
+	return r.db.Q(ctx).ListActiveUserIDs(ctx, names)
+}

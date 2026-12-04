@@ -33,6 +33,7 @@ const (
 	CSRFTokenBytes          = 32
 	SessionTouchInterval    = time.Minute
 	SettingsChannel         = "settings:changed"
+	NotificationChannel     = "notifications:created"
 	SettingsSnapshotKey     = "settings:snapshot"
 	SettingsLocalTTL        = 30 * time.Second
 	S3DefaultRegion         = "garage"
@@ -85,6 +86,17 @@ const (
 	MaxPackageRules         = 10
 	MaxMessageLen           = 10_000
 	MaxAnnouncementTargets  = 100
+	PushTTL                 = 24 * time.Hour
+	PushMaxFailures         = 5
+	MaxPushEndpointLen      = 1024
+	NotificationBufferSize  = 16
+	DigestItems             = 10
+	DigestWindow            = 7 * 24 * time.Hour
+	DigestWeekday           = time.Monday
+	DigestHour              = 7
+	DigestLockTTL           = 8 * 24 * time.Hour
+	AssignmentReminderLead  = 24 * time.Hour
+	MaxMarkReadIDs          = 200
 	MaxExtendMinutes        = 240
 	MaxEventMetaBytes       = 2048
 	ViolationDebounce       = 3 * time.Second
@@ -173,3 +185,5 @@ func DecodeMasterKey(raw string) ([]byte, error) {
 	}
 	return key, nil
 }
+
+var PushServiceHosts = []string{"fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"}

@@ -10,6 +10,7 @@ import (
 
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/notification"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/setting"
 	"pjj/internal/platform/access"
@@ -48,7 +49,12 @@ type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
+type Notifier interface {
+	Notify(ctx context.Context, e notification.Event) error
+}
+
 type Deps struct {
+	Notifier   Notifier
 	Locks      Locks
 	Repo       *Repository
 	DB         *database.DB
@@ -62,6 +68,7 @@ type Deps struct {
 }
 
 type Service struct {
+	notifier   Notifier
 	locks      Locks
 	repo       *Repository
 	db         *database.DB
@@ -76,8 +83,8 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		locks: d.Locks,
-		repo:  d.Repo, db: d.DB, classrooms: d.Classrooms, questions: d.Questions, settings: d.Settings, limiter: d.Limiter,
+		locks: d.Locks, notifier: d.Notifier,
+		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, questions: d.Questions, settings: d.Settings, limiter: d.Limiter,
 		audit: d.Audit, jobs: d.Jobs, clock: d.Clock,
 	}
 }
