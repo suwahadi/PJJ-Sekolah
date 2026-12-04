@@ -23,7 +23,7 @@ type Client struct {
 }
 
 func NewInserter(db *database.DB, logger *slog.Logger) (*Client, error) {
-	client, err := river.NewClient(riverpgxv5.New(db.Pool()), &river.Config{Logger: logger})
+	client, err := river.NewClient(riverpgxv5.New(db.Pool()), &river.Config{Logger: logger, Schema: config.JobSchema})
 	if err != nil {
 		return nil, fmt.Errorf("river inserter: %w", err)
 	}
@@ -48,6 +48,7 @@ func NewWorker(db *database.DB, workers *river.Workers, periodic []Periodic, log
 	}
 	client, err := river.NewClient(riverpgxv5.New(db.Pool()), &river.Config{
 		Logger:       logger,
+		Schema:       config.JobSchema,
 		Workers:      workers,
 		PeriodicJobs: periodicJobs,
 		MaxAttempts:  config.JobMaxAttempts,

@@ -106,7 +106,7 @@ func (s *Service) Fanout(ctx context.Context, topic string, entityID uuid.UUID) 
 		}
 		return 0, err
 	}
-	if !ready || !slices.Contains(s.settings.Strings(ctx, setting.KeyNotifyEvents), delivery.Type) {
+	if !ready || (!delivery.System && !slices.Contains(s.settings.Strings(ctx, setting.KeyNotifyEvents), delivery.Type)) {
 		return 0, nil
 	}
 	if delivery, err = s.complete(ctx, entityID, delivery); err != nil || len(delivery.Recipients) == 0 {

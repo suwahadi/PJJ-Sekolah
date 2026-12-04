@@ -34,6 +34,7 @@ const (
 	SessionTouchInterval    = time.Minute
 	SettingsChannel         = "settings:changed"
 	NotificationChannel     = "notifications:created"
+	RestoreChannel          = "system:restored"
 	SettingsSnapshotKey     = "settings:snapshot"
 	SettingsLocalTTL        = 30 * time.Second
 	S3DefaultRegion         = "garage"
@@ -105,6 +106,21 @@ const (
 	OpaqueOptionBytes       = 9
 	MaxViolationLimit       = 50
 	DiscriminationGroupPct  = 27
+	JobSchema               = "river"
+	BackupFilePrefix        = "pjj-backup-"
+	BackupFileExtension     = ".pjjbak"
+	BackupTimeLayout        = "20060102-150405"
+	BackupChunkBytes        = 1 << 20
+	BackupScheduleCheck     = 5 * time.Minute
+	BackupScheduleWindow    = 24 * time.Hour
+	BackupReminderCheck     = 24 * time.Hour
+	BackupJobAttempts       = 3
+	BackupJobTimeout        = 6 * time.Hour
+	PGDumpBinary            = "pg_dump"
+	PGRestoreBinary         = "pg_restore"
+	PSQLBinary              = "psql"
+	CertificateProbeAddr    = "caddy:443"
+	CertificateProbeTimeout = 3 * time.Second
 )
 
 func HashConcurrency() int {

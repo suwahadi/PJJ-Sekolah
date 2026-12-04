@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"pjj/internal/modules/academic"
 	"pjj/internal/modules/announcement"
@@ -10,6 +11,7 @@ import (
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/backup"
 	"pjj/internal/modules/classroom"
 	"pjj/internal/modules/discussion"
 	"pjj/internal/modules/grading"
@@ -62,8 +64,11 @@ type Container struct {
 	Notifications *notification.Service
 	Hub           *notification.Hub
 	Reports       *report.Service
+	Backups       *backup.Service
 	fileStore     upload.Store
 	pushSender    notification.Sender
+	dumper        backup.Database
+	certificates  func(ctx context.Context) (*time.Time, error)
 }
 
 func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
@@ -94,21 +99,23 @@ func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (
 }
 
 type Parts struct {
-	Config  config.Config
-	Logger  *slog.Logger
-	Clock   clock.Clock
-	DB      *database.DB
-	Cache   *cache.Cache
-	Keyring *crypto.Keyring
-	Jobs    jobs.Enqueuer
-	Store   upload.Store
-	Push    notification.Sender
+	Config       config.Config
+	Logger       *slog.Logger
+	Clock        clock.Clock
+	DB           *database.DB
+	Cache        *cache.Cache
+	Keyring      *crypto.Keyring
+	Jobs         jobs.Enqueuer
+	Store        upload.Store
+	Push         notification.Sender
+	Database     backup.Database
+	Certificates func(ctx context.Context) (*time.Time, error)
 }
 
 func Assemble(p Parts) *Container {
 	c := &Container{
 		Config: p.Config, Logger: p.Logger, Clock: p.Clock, DB: p.DB, Cache: p.Cache, Keyring: p.Keyring, Jobs: p.Jobs,
-		fileStore: p.Store, pushSender: p.Push,
+		fileStore: p.Store, pushSender: p.Push, dumper: p.Database, certificates: p.Certificates,
 	}
 	c.build()
 	return c
@@ -143,6 +150,28 @@ func (c *Container) build() {
 	c.buildLearning()
 	c.registerNotices()
 	c.buildReports()
+	c.buildBackups()
+}
+
+func (c *Container) buildBackups() {
+	if c.dumper == nil {
+		c.dumper = backup.NewPostgres(c.Config.DatabaseURL)
+	}
+	if c.certificates == nil {
+		c.certificates = backup.ProbeCertificate(config.CertificateProbeAddr, c.Config.PublicHost)
+	}
+	objects, ok := c.fileStore.(backup.Objects)
+	if !ok {
+		objects = c.Storage
+	}
+	c.Backups = backup.NewService(backup.Deps{
+		Repo: backup.NewRepository(c.DB), DB: c.DB, Database: c.dumper, Objects: objects, Keys: c.Keyring, Settings: c.Settings,
+		Cache: c.Cache, Passwords: c.Auth, Admins: c.Users, Notifier: c.Notifications, Audit: c.Audit, Jobs: c.Jobs,
+		Clock: c.Clock, Logger: c.Logger, Dir: c.Config.BackupDir, Certificates: c.certificates,
+		Migrate: func(ctx context.Context) error { return c.DB.MigrateUp(ctx, c.Logger) },
+	})
+	c.Notifications.Register(notification.TopicBackupFailed, c.Backups.FailureTarget)
+	c.Notifications.Register(notification.TopicBackupReminder, c.Backups.ReminderTarget)
 }
 
 func (c *Container) buildReports() {

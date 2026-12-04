@@ -4166,6 +4166,168 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
 
+  /admin/backups:
+    get:
+      tags:
+      - system
+      operationId: listBackups
+      description: Newest first.
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Backup'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+    post:
+      tags:
+      - system
+      operationId: createBackup
+      description: 'Queues a manual backup: pg_dump of the database plus, when backup.include_files is on, every storage object.
+        The archive is compressed with zstd and encrypted with a key derived from APP_MASTER_KEY. 409 backup.busy while another
+        backup or restore is pending or running; 503 when BACKUP_DIR is missing.'
+      parameters:
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Backup'
+        '409':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+  /admin/backups/{id}:
+    get:
+      tags:
+      - system
+      operationId: getBackup
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Backup'
+        '404':
+          $ref: '#/components/responses/Error'
+  /admin/backups/{id}/download:
+    get:
+      tags:
+      - system
+      operationId: downloadBackup
+      description: Records downloaded_at and writes an audit entry. 409 when the backup has not succeeded or the file is gone.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: Encrypted backup archive, streamed. Range requests are supported.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: Partial content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /admin/backups/{id}/restore:
+    post:
+      tags:
+      - system
+      operationId: restoreBackup
+      description: Replaces all data with this backup. Requires the caller's current password (422 with field password otherwise).
+        Refused with 409 while a quiz attempt is in progress, another backup or restore is active, or the file is missing. The
+        system switches to maintenance mode until the worker finishes; it verifies the checksum, manifest and schema version
+        before touching any data. Poll GET /admin/backups/{id} for restore_status.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+              additionalProperties: false
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Backup'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /admin/system/status:
+    get:
+      tags:
+      - system
+      operationId: getSystemStatus
+      description: Application version, database schema version, database size, free space in BACKUP_DIR, latest backups and
+        the expiry of the TLS certificate served by Caddy (null when it cannot be read).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SystemStatus'
+
 components:
   securitySchemes:
     session:
@@ -6659,6 +6821,8 @@ components:
           - grade_released
           - announcement
           - attendance_opened
+          - backup_failed
+          - backup_reminder
         title:
           type: string
         body:
@@ -7051,3 +7215,182 @@ components:
                 type: boolean
               meta:
                 type: object
+    Backup:
+      type: object
+      required:
+      - id
+      - kind
+      - status
+      - include_files
+      - file_name
+      - size_bytes
+      - checksum
+      - object_count
+      - schema_version
+      - app_version
+      - error
+      - scheduled_for
+      - created_at
+      - started_at
+      - finished_at
+      - downloaded_at
+      - restore_status
+      - restore_requested_at
+      - restore_finished_at
+      - restore_error
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - scheduled
+          - manual
+        status:
+          type: string
+          enum:
+          - pending
+          - running
+          - succeeded
+          - failed
+        include_files:
+          type: boolean
+        file_name:
+          type:
+          - string
+          - 'null'
+        size_bytes:
+          type:
+          - integer
+          - 'null'
+        checksum:
+          type:
+          - string
+          - 'null'
+          description: SHA-256 of the encrypted file
+        object_count:
+          type:
+          - integer
+          - 'null'
+        schema_version:
+          type:
+          - integer
+          - 'null'
+        app_version:
+          type:
+          - string
+          - 'null'
+        error:
+          type:
+          - string
+          - 'null'
+          description: Indonesian explanation when status is failed
+        scheduled_for:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        downloaded_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        restore_status:
+          type:
+          - string
+          - 'null'
+          enum:
+          - pending
+          - running
+          - succeeded
+          - failed
+          - null
+        restore_requested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        restore_finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        restore_error:
+          type:
+          - string
+          - 'null'
+          description: Indonesian explanation when restore_status is failed
+    SystemStatus:
+      type: object
+      required:
+      - version
+      - schema_version
+      - latest_migration
+      - database_bytes
+      - disk
+      - backup_directory_ready
+      - backup_enabled
+      - last_backup
+      - last_successful_backup
+      - last_download_at
+      - certificate_expires_at
+      - maintenance_mode
+      properties:
+        version:
+          type: string
+        schema_version:
+          type: integer
+        latest_migration:
+          type: integer
+        database_bytes:
+          type: integer
+        disk:
+          oneOf:
+          - type: 'null'
+          - type: object
+            required:
+            - total_bytes
+            - free_bytes
+            properties:
+              total_bytes:
+                type: integer
+              free_bytes:
+                type: integer
+        backup_directory_ready:
+          type: boolean
+        backup_enabled:
+          type: boolean
+        last_backup:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/Backup'
+        last_successful_backup:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/Backup'
+        last_download_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        certificate_expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        maintenance_mode:
+          type: boolean

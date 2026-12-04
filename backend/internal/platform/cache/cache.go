@@ -105,3 +105,7 @@ func (c *Cache) GetDel(ctx context.Context, key string) (string, error) {
 	}
 	return value, err
 }
+
+func (c *Cache) Flush(ctx context.Context) error {
+	return c.client.FlushDB(ctx).Err()
+}

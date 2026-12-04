@@ -403,6 +403,10 @@ func (d Definition) normalizeStored(raw json.RawMessage) (any, error) {
 	return d.normalize(raw)
 }
 
+func (s *Service) Reload(ctx context.Context) error {
+	return s.broadcast(ctx)
+}
+
 func (s *Service) broadcast(ctx context.Context) error {
 	s.invalidateLocal()
 	if err := s.cache.Delete(ctx, config.SettingsSnapshotKey); err != nil {

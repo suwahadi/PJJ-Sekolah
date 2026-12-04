@@ -126,6 +126,14 @@ func (m *Manager) Get(ctx context.Context, key string) (io.ReadCloser, error) {
 	return b.Get(ctx, key)
 }
 
+func (m *Manager) Walk(ctx context.Context, fn func(Object) error) error {
+	b, err := m.Active(ctx)
+	if err != nil {
+		return err
+	}
+	return b.Walk(ctx, fn)
+}
+
 func (m *Manager) Delete(ctx context.Context, key string) error {
 	b, err := m.Active(ctx)
 	if err != nil {

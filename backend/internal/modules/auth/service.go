@@ -379,6 +379,21 @@ func (s *Service) validatePassword(ctx context.Context, field, password, identif
 	return nil
 }
 
+func (s *Service) ConfirmPassword(ctx context.Context, actor access.Actor, password string) error {
+	user, err := s.repo.UserByID(ctx, actor.UserID)
+	if err != nil {
+		return err
+	}
+	valid, _, err := s.hasher.Verify(ctx, password, user.PasswordHash)
+	if err != nil {
+		return err
+	}
+	if !valid {
+		return errConfirmPassword
+	}
+	return nil
+}
+
 func (s *Service) ChangePassword(ctx context.Context, actor access.Actor, current, next string) (Issued, error) {
 	user, err := s.repo.UserByID(ctx, actor.UserID)
 	if err != nil {

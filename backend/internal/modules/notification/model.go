@@ -18,6 +18,8 @@ const (
 	TopicAttemptGrade    = "attempt_grade"
 	TopicAttendance      = "attendance"
 	TopicAnnouncement    = "announcement"
+	TopicBackupFailed    = "backup_failed"
+	TopicBackupReminder  = "backup_reminder"
 
 	messagePrefix = "notification."
 	linkPrefix    = "/notifications/"
@@ -46,6 +48,7 @@ type Delivery struct {
 	Exclude     []uuid.UUID
 	Params      map[string]string
 	Key         string
+	System      bool
 }
 
 type Resolver func(ctx context.Context, entityID uuid.UUID, now time.Time) (Delivery, bool, error)

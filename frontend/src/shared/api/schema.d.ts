@@ -1956,6 +1956,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/backups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Newest first. */
+    get: operations["listBackups"];
+    put?: never;
+    /** @description Queues a manual backup: pg_dump of the database plus, when backup.include_files is on, every storage object. The archive is compressed with zstd and encrypted with a key derived from APP_MASTER_KEY. 409 backup.busy while another backup or restore is pending or running; 503 when BACKUP_DIR is missing. */
+    post: operations["createBackup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/backups/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getBackup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/backups/{id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Records downloaded_at and writes an audit entry. 409 when the backup has not succeeded or the file is gone. */
+    get: operations["downloadBackup"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/backups/{id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Replaces all data with this backup. Requires the caller's current password (422 with field password otherwise). Refused with 409 while a quiz attempt is in progress, another backup or restore is active, or the file is missing. The system switches to maintenance mode until the worker finishes; it verifies the checksum, manifest and schema version before touching any data. Poll GET /admin/backups/{id} for restore_status. */
+    post: operations["restoreBackup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/system/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Application version, database schema version, database size, free space in BACKUP_DIR, latest backups and the expiry of the TLS certificate served by Caddy (null when it cannot be read). */
+    get: operations["getSystemStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2951,7 +3036,9 @@ export interface components {
         | "assignment_due"
         | "grade_released"
         | "announcement"
-        | "attendance_opened";
+        | "attendance_opened"
+        | "backup_failed"
+        | "backup_reminder";
       title: string;
       body: string;
       /** Format: uuid */
@@ -3098,6 +3185,61 @@ export interface components {
         counted: boolean;
         meta: Record<string, never>;
       }[];
+    };
+    Backup: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "scheduled" | "manual";
+      /** @enum {string} */
+      status: "pending" | "running" | "succeeded" | "failed";
+      include_files: boolean;
+      file_name: string | null;
+      size_bytes: number | null;
+      /** @description SHA-256 of the encrypted file */
+      checksum: string | null;
+      object_count: number | null;
+      schema_version: number | null;
+      app_version: string | null;
+      /** @description Indonesian explanation when status is failed */
+      error: string | null;
+      /** Format: date-time */
+      scheduled_for: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      started_at: string | null;
+      /** Format: date-time */
+      finished_at: string | null;
+      /** Format: date-time */
+      downloaded_at: string | null;
+      /** @enum {string|null} */
+      restore_status: "pending" | "running" | "succeeded" | "failed" | null;
+      /** Format: date-time */
+      restore_requested_at: string | null;
+      /** Format: date-time */
+      restore_finished_at: string | null;
+      /** @description Indonesian explanation when restore_status is failed */
+      restore_error: string | null;
+    };
+    SystemStatus: {
+      version: string;
+      schema_version: number;
+      latest_migration: number;
+      database_bytes: number;
+      disk: null | {
+        total_bytes: number;
+        free_bytes: number;
+      };
+      backup_directory_ready: boolean;
+      backup_enabled: boolean;
+      last_backup: null | components["schemas"]["Backup"];
+      last_successful_backup: null | components["schemas"]["Backup"];
+      /** Format: date-time */
+      last_download_at: string | null;
+      /** Format: date-time */
+      certificate_expires_at: string | null;
+      maintenance_mode: boolean;
     };
   };
   responses: {
@@ -7540,6 +7682,175 @@ export interface operations {
         };
       };
       404: components["responses"]["Error"];
+    };
+  };
+  listBackups: {
+    parameters: {
+      query?: {
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Backup"][];
+            meta: components["schemas"]["PageMeta"];
+          };
+        };
+      };
+    };
+  };
+  createBackup: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Queued */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Backup"];
+          };
+        };
+      };
+      409: components["responses"]["Error"];
+      503: components["responses"]["Error"];
+    };
+  };
+  getBackup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Backup"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  downloadBackup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Encrypted backup archive, streamed. Range requests are supported. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      /** @description Partial content */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  restoreBackup: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          password: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Queued */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Backup"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getSystemStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SystemStatus"];
+          };
+        };
+      };
     };
   };
 }

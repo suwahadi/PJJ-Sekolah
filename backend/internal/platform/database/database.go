@@ -124,3 +124,7 @@ func MapError(err error) error {
 	}
 	return err
 }
+
+func (d *DB) Reset() {
+	d.pool.Reset()
+}

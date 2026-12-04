@@ -37,6 +37,14 @@ linters:
         text: G703
       - path: internal/modules/quiz/attempt\.go
         text: G404
+      - path: internal/modules/backup/postgres\.go
+        text: G204
+      - path: internal/modules/backup/(restore|service)\.go
+        text: G304
+      - path: internal/modules/backup/status\.go
+        text: G402
+      - path: internal/app/apptest/apptest\.go
+        text: G204|G302|G703
 formatters:
   enable:
     - gofmt

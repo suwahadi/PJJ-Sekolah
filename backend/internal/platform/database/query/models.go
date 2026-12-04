@@ -168,6 +168,31 @@ type AuditLog struct {
 	UserAgent string
 }
 
+type Backup struct {
+	ID                 uuid.UUID
+	Kind               string
+	Status             string
+	IncludeFiles       bool
+	ScheduledFor       *time.Time
+	RequestedBy        *uuid.UUID
+	FileName           *string
+	SizeBytes          *int64
+	Checksum           *string
+	ObjectCount        *int32
+	SchemaVersion      *int64
+	AppVersion         *string
+	ErrorCode          *string
+	CreatedAt          time.Time
+	StartedAt          *time.Time
+	FinishedAt         *time.Time
+	DownloadedAt       *time.Time
+	RestoreStatus      *string
+	RestoreRequestedBy *uuid.UUID
+	RestoreRequestedAt *time.Time
+	RestoreFinishedAt  *time.Time
+	RestoreError       *string
+}
+
 type Class struct {
 	ID                uuid.UUID
 	AcademicYearID    uuid.UUID

@@ -1,14 +1,18 @@
 package httpx
 
 import (
+	"errors"
+	"io"
 	"mime"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 const (
-	ContentTypeXLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-	ContentTypePDF  = "application/pdf"
+	ContentTypeXLSX   = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+	ContentTypePDF    = "application/pdf"
+	ContentTypeBinary = "application/octet-stream"
 )
 
 func Download(w http.ResponseWriter, contentType, fileName string, body []byte) error {
@@ -18,4 +22,14 @@ func Download(w http.ResponseWriter, contentType, fileName string, body []byte) 
 	w.WriteHeader(http.StatusOK)
 	_, err := w.Write(body)
 	return err
+}
+
+func StreamFile(w http.ResponseWriter, r *http.Request, fileName string, modified time.Time, content io.ReadSeeker) error {
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return err
+	}
+	w.Header().Set("Content-Type", ContentTypeBinary)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fileName}))
+	http.ServeContent(w, r, fileName, modified, content)
+	return nil
 }

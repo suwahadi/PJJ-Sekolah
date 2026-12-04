@@ -7,6 +7,13 @@ import (
 	"fmt"
 	"io"
 	"net/http/httptest"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +23,7 @@ import (
 
 	"pjj/internal/app"
 	"pjj/internal/modules/academic"
+	"pjj/internal/modules/backup"
 	"pjj/internal/modules/classroom"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/user"
@@ -23,6 +31,7 @@ import (
 	"pjj/internal/platform/clock"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/push"
+	"pjj/internal/platform/storage"
 	"pjj/internal/platform/testkit"
 )
 
@@ -127,12 +136,38 @@ func (s *Store) PresignDownload(_ context.Context, key, _, _ string, _ bool) (st
 	return "https://files.test/" + key, nil
 }
 
+func (s *Store) Walk(_ context.Context, fn func(storage.Object) error) error {
+	s.mu.Lock()
+	keys := make([]string, 0, len(s.Objects))
+	for key := range s.Objects {
+		keys = append(keys, key)
+	}
+	s.mu.Unlock()
+	sort.Strings(keys)
+	for _, key := range keys {
+		s.mu.Lock()
+		size := int64(len(s.Objects[key]))
+		s.mu.Unlock()
+		if err := fn(storage.Object{Key: key, Size: size}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Store) Has(key string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, ok := s.Objects[key]
 	return ok
 }
+
+const (
+	CertificateLifetime = 60 * 24 * time.Hour
+	pgBinEnv            = "TEST_PG_BIN"
+	pgContainerEnv      = "TEST_PG_CONTAINER"
+	containerPGAddr     = "localhost:5432"
+)
 
 type Env struct {
 	*app.Container
@@ -142,6 +177,59 @@ type Env struct {
 	Push          *PushRecorder
 	Admin         access.Actor
 	AdminPassword string
+	Tools         backup.Postgres
+}
+
+func containerTools(t *testing.T, container, databaseURL string) string {
+	t.Helper()
+	parsed, err := url.Parse(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for _, tool := range []string{"pg_dump", "pg_restore", "psql"} {
+		script := "#!/usr/bin/env bash\nargs=()\nfor arg in \"$@\"; do args+=(\"${arg/" + parsed.Host + "/" + containerPGAddr + "}\"); done\n" +
+			"exec docker exec -i -e PGPASSWORD " + container + " " + tool + " \"${args[@]}\"\n"
+		path := filepath.Join(dir, tool)
+		if err := os.WriteFile(path, []byte(script), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func pgTools(t *testing.T, databaseURL string) backup.Postgres {
+	tools := backup.NewPostgres(databaseURL)
+	dir := os.Getenv(pgBinEnv)
+	if container := os.Getenv(pgContainerEnv); dir == "" && container != "" {
+		dir = containerTools(t, container, databaseURL)
+	}
+	if dir != "" {
+		tools.DumpBin = filepath.Join(dir, "pg_dump")
+		tools.RestoreBin = filepath.Join(dir, "pg_restore")
+		tools.PsqlBin = filepath.Join(dir, "psql")
+	}
+	return tools
+}
+
+func (e *Env) RequirePGTools(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	var serverVersion int
+	if err := e.DB.Pool().QueryRow(ctx, "SELECT current_setting('server_version_num')::int").Scan(&serverVersion); err != nil {
+		t.Fatal(err)
+	}
+	major := strconv.Itoa(serverVersion / 10000)
+	for _, bin := range []string{e.Tools.DumpBin, e.Tools.RestoreBin, e.Tools.PsqlBin} {
+		out, err := exec.CommandContext(ctx, bin, "--version").Output()
+		fields := strings.Fields(string(out))
+		if err != nil || len(fields) < 3 || strings.Split(fields[2], ".")[0] != major {
+			t.Skipf("%s %s is not usable against PostgreSQL %s; set %s or %s", bin, strings.TrimSpace(string(out)), major, pgBinEnv, pgContainerEnv)
+		}
+	}
 }
 
 func New(t *testing.T) *Env {
@@ -150,12 +238,16 @@ func New(t *testing.T) *Env {
 	queue := &Jobs{}
 	files := &Store{Objects: map[string][]byte{}}
 	pushes := &PushRecorder{}
+	db := testkit.DB(t)
+	cfg := config.Config{PublicHost: "203.0.113.10", DatabaseURL: db.Pool().Config().ConnString(), BackupDir: t.TempDir()}
+	expiry := clk.Now().Add(CertificateLifetime)
+	tools := pgTools(t, cfg.DatabaseURL)
 	container := app.Assemble(app.Parts{
-		Config: config.Config{PublicHost: "203.0.113.10"},
-		Logger: testkit.Logger(), Clock: clk, DB: testkit.DB(t), Cache: testkit.Cache(t),
-		Keyring: testkit.Keyring(t), Jobs: queue, Store: files, Push: pushes,
+		Config: cfg, Logger: testkit.Logger(), Clock: clk, DB: db, Cache: testkit.Cache(t),
+		Keyring: testkit.Keyring(t), Jobs: queue, Store: files, Push: pushes, Database: tools,
+		Certificates: func(context.Context) (*time.Time, error) { return &expiry, nil },
 	})
-	env := &Env{Container: container, Clock: clk, Queue: queue, Files: files, Push: pushes}
+	env := &Env{Container: container, Clock: clk, Queue: queue, Files: files, Push: pushes, Tools: tools}
 	ctx := context.Background()
 	admin, password, err := container.Users.CreateAdmin(ctx, "admin", "Administrator")
 	if err != nil {

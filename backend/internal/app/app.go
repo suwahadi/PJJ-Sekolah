@@ -13,7 +13,7 @@ import (
 	"pjj/internal/platform/database"
 )
 
-var errUsage = errors.New("usage: pjj <api|worker|migrate [up|down|status]|admin create --username <name> --name <full name>>")
+var errUsage = errors.New("usage: pjj <api|worker|migrate [up|down|status]|admin create --username <name> --name <full name>|backup restore <file>>")
 
 func Run(ctx context.Context, args []string, stdout io.Writer) error {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -30,6 +30,8 @@ func Run(ctx context.Context, args []string, stdout io.Writer) error {
 		return runMigrate(ctx, logger, args[1:])
 	case "admin":
 		return runAdmin(ctx, logger, args[1:], stdout)
+	case "backup":
+		return runBackup(ctx, logger, args[1:], stdout)
 	default:
 		return errUsage
 	}
@@ -90,6 +92,19 @@ func runAdmin(ctx context.Context, logger *slog.Logger, args []string, stdout io
 			return err
 		}
 		_, err = fmt.Fprintf(stdout, "username=%s\npassword=%s\n", *created.Username, password)
+		return err
+	})
+}
+
+func runBackup(ctx context.Context, logger *slog.Logger, args []string, stdout io.Writer) error {
+	if len(args) != 2 || args[0] != "restore" {
+		return errUsage
+	}
+	return runWithContainer(ctx, logger, func(c *Container) error {
+		if err := c.Backups.RestoreFile(ctx, args[1], ""); err != nil {
+			return err
+		}
+		_, err := fmt.Fprintln(stdout, "restore finished")
 		return err
 	})
 }

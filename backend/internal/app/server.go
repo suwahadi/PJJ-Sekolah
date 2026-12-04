@@ -14,6 +14,7 @@ import (
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/backup"
 	"pjj/internal/modules/classroom"
 	"pjj/internal/modules/discussion"
 	"pjj/internal/modules/grading"
@@ -81,6 +82,7 @@ func (c *Container) routables() []routable {
 		discussion.NewHandler(c.Discussions),
 		notification.NewHandler(c.Notifications, c.Hub, c.Clock),
 		report.NewHandler(c.Reports),
+		backup.NewHandler(c.Backups),
 	}
 }
 
@@ -131,6 +133,7 @@ func (c *Container) ServeAPI(ctx context.Context) error {
 	defer cancel()
 	go c.Settings.Listen(listenCtx)
 	go c.Hub.Listen(listenCtx)
+	go c.listenRestores(listenCtx)
 	server := &http.Server{
 		Addr:              config.HTTPAddr,
 		Handler:           c.Handler(),
@@ -156,6 +159,24 @@ func (c *Container) ServeAPI(ctx context.Context) error {
 	defer cancelShutdown()
 	c.Logger.Info("api shutting down")
 	return server.Shutdown(shutdownCtx)
+}
+
+func (c *Container) listenRestores(ctx context.Context) {
+	pubsub := c.Cache.Subscribe(ctx, config.RestoreChannel)
+	defer func() { _ = pubsub.Close() }()
+	messages := pubsub.Channel()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case _, ok := <-messages:
+			if !ok {
+				return
+			}
+			c.DB.Reset()
+			c.Logger.InfoContext(ctx, "database pool reset after restore")
+		}
+	}
 }
 
 func isProbe(path string) bool {

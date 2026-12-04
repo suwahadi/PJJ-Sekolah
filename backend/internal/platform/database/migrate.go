@@ -3,14 +3,19 @@ package database
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"log/slog"
+	"strconv"
+	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 
 	"pjj/db"
+	"pjj/internal/platform/config"
 )
 
 func newGooseProvider(d *DB) (*goose.Provider, error) {
@@ -19,7 +24,10 @@ func newGooseProvider(d *DB) (*goose.Provider, error) {
 }
 
 func (d *DB) MigrateUp(ctx context.Context, logger *slog.Logger) error {
-	migrator, err := rivermigrate.New(riverpgxv5.New(d.pool), nil)
+	if _, err := d.pool.Exec(ctx, "CREATE SCHEMA IF NOT EXISTS "+pgx.Identifier{config.JobSchema}.Sanitize()); err != nil {
+		return fmt.Errorf("job schema: %w", err)
+	}
+	migrator, err := rivermigrate.New(riverpgxv5.New(d.pool), &rivermigrate.Config{Schema: config.JobSchema})
 	if err != nil {
 		return fmt.Errorf("river migrator: %w", err)
 	}
@@ -76,4 +84,21 @@ func (d *DB) MigrationStatus(ctx context.Context, logger *slog.Logger) error {
 		logger.Info("migration", "version", status.Source.Version, "state", string(status.State))
 	}
 	return nil
+}
+
+func LatestMigration() (int64, error) {
+	names, err := fs.Glob(db.Migrations(), "*.sql")
+	if err != nil {
+		return 0, err
+	}
+	var latest int64
+	for _, name := range names {
+		prefix, _, _ := strings.Cut(name, "_")
+		version, err := strconv.ParseInt(prefix, 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("migration %s: %w", name, err)
+		}
+		latest = max(latest, version)
+	}
+	return latest, nil
 }

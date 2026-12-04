@@ -222,5 +222,21 @@
   "report.export.class": "Kelas",
   "report.export.username": "NISN (nama pengguna)",
   "report.export.password": "Kata sandi awal",
-  "report.export.password_changed": "sudah diganti siswa"
+  "report.export.password_changed": "sudah diganti siswa",
+  "backup.busy": "Masih ada backup atau pemulihan yang sedang berjalan. Tunggu sampai selesai.",
+  "backup.attempts_running": "Pemulihan belum bisa dijalankan karena {count} siswa sedang mengerjakan ujian.",
+  "backup.not_ready": "Backup ini belum selesai atau gagal, jadi tidak bisa diunduh atau dipulihkan.",
+  "backup.file_missing": "File backup tidak ditemukan di server.",
+  "backup.directory_missing": "Folder backup di server belum tersedia. Periksa pengaturan BACKUP_DIR.",
+  "backup.schema_newer": "Backup ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi dulu sebelum memulihkan.",
+  "backup.checksum_mismatch": "Checksum file backup tidak cocok. File mungkin rusak atau sudah diubah.",
+  "backup.corrupt": "File backup rusak atau tidak bisa dibuka dengan kunci aplikasi ini.",
+  "backup.failed_dump": "Gagal menyalin database.",
+  "backup.failed_objects": "Gagal menyalin file dari penyimpanan.",
+  "backup.failed_write": "Gagal menulis file backup ke disk.",
+  "backup.failed_restore": "Gagal memulihkan database. Database tetap seperti sebelum pemulihan.",
+  "notification.backup_failed.title": "Backup gagal",
+  "notification.backup_failed.body": "Backup tanggal {date} gagal dibuat. Buka halaman Backup untuk melihat penyebabnya.",
+  "notification.backup_reminder.title": "Backup belum diunduh",
+  "notification.backup_reminder.body": "Sudah {days} hari tidak ada backup yang diunduh. Unduh backup terbaru dan simpan di luar server."
 }

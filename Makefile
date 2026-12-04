@@ -32,7 +32,7 @@ test-deps:
 	@until docker exec $(TEST_PG) pg_isready -U pjj >/dev/null 2>&1; do sleep 1; done
 
 test: test-deps
-	cd $(BACKEND) && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" TEST_REDIS_URL="$(TEST_REDIS_URL)" go test -p 1 -count=1 ./...
+	cd $(BACKEND) && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" TEST_REDIS_URL="$(TEST_REDIS_URL)" TEST_PG_CONTAINER="$(TEST_PG)" go test -p 1 -count=1 ./...
 	cd $(FRONTEND) && npm run test
 
 fmt:

@@ -26,6 +26,7 @@ var (
 	errAccountInactive    = fault.New(fault.Forbidden, "auth.account_inactive")
 	errSessionExpired     = fault.New(fault.Unauthenticated, "auth.session_expired")
 	errCurrentPassword    = fault.New(fault.Invalid, fault.CodeValidation).WithField("current_password", "auth.current_password_wrong")
+	errConfirmPassword    = fault.New(fault.Invalid, fault.CodeValidation).WithField("password", "auth.current_password_wrong")
 	errResetTokenInvalid  = fault.New(fault.Invalid, "auth.reset_token_invalid")
 	errTooManyAttempts    = fault.New(fault.TooMany, "auth.too_many_attempts")
 )

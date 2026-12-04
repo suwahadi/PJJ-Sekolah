@@ -9,6 +9,7 @@ import (
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/backup"
 	"pjj/internal/modules/grading"
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/quiz"
@@ -39,6 +40,10 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &notification.PushWorker{Service: c.Notifications})
 	river.AddWorker(workers, &notification.PurgeWorker{Service: c.Notifications})
 	river.AddWorker(workers, &notification.DigestWorker{Service: c.Notifications})
+	river.AddWorker(workers, &backup.RunWorker{Service: c.Backups})
+	river.AddWorker(workers, &backup.RestoreWorker{Service: c.Backups})
+	river.AddWorker(workers, &backup.ScheduleWorker{Service: c.Backups})
+	river.AddWorker(workers, &backup.RemindWorker{Service: c.Backups})
 }
 
 func (c *Container) periodicJobs() []jobs.Periodic {
@@ -52,6 +57,8 @@ func (c *Container) periodicJobs() []jobs.Periodic {
 		{Every: 24 * time.Hour, Args: quiz.PurgeEventsArgs{}},
 		{Every: 24 * time.Hour, Args: notification.PurgeArgs{}},
 		{Every: time.Hour, Args: notification.DigestArgs{}, RunOnStart: true},
+		{Every: config.BackupScheduleCheck, Args: backup.ScheduleArgs{}, RunOnStart: true},
+		{Every: config.BackupReminderCheck, Args: backup.RemindArgs{}, RunOnStart: true},
 	}
 }
 
