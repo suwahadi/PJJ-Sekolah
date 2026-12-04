@@ -319,6 +319,7 @@ type pushPayload struct {
 	Title string    `json:"title"`
 	Body  string    `json:"body"`
 	URL   string    `json:"url"`
+	Icon  string    `json:"icon"`
 }
 
 func (s *Service) Push(ctx context.Context, notificationID uuid.UUID) (int, error) {
@@ -347,7 +348,7 @@ func (s *Service) Push(ctx context.Context, notificationID uuid.UUID) (int, erro
 	if err != nil || keys.Public == "" || keys.Private == "" {
 		return 0, err
 	}
-	payload, err := json.Marshal(pushPayload{ID: n.ID, Type: n.Type, Title: n.Title(), Body: n.Body(), URL: n.Link()})
+	payload, err := json.Marshal(pushPayload{ID: n.ID, Type: n.Type, Title: n.Title(), Body: n.Body(), URL: n.Link(), Icon: setting.IconPath(config.PWAIconSizes[0])})
 	if err != nil {
 		return 0, err
 	}

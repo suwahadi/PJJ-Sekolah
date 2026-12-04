@@ -4328,6 +4328,55 @@ paths:
                   data:
                     $ref: '#/components/schemas/SystemStatus'
 
+  /manifest.webmanifest:
+    get:
+      tags:
+      - settings
+      operationId: getWebManifest
+      description: 'Linked from index.html. Served with Cache-Control: no-cache so branding changes reach installed apps.'
+      responses:
+        '200':
+          description: Web app manifest built from branding settings (app name, school name, primary color). Not wrapped in
+            the data envelope.
+          content:
+            application/manifest+json:
+              schema:
+                $ref: '#/components/schemas/WebManifest'
+      security: []
+  /branding/icons/{file}:
+    get:
+      tags:
+      - settings
+      operationId: getBrandingIcon
+      description: Rendered from branding.pwa_icon, or branding.logo when no icon is set, cropped to a square. Falls back to
+        a plain square in branding.primary_color. Supports If-None-Match.
+      parameters:
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - 192.png
+          - 512.png
+      responses:
+        '200':
+          description: Square PNG icon
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '304':
+          description: Not modified
+        '404':
+          $ref: '#/components/responses/Error'
+      security: []
+
 components:
   securitySchemes:
     session:
@@ -7394,3 +7443,57 @@ components:
           format: date-time
         maintenance_mode:
           type: boolean
+    WebManifest:
+      type: object
+      required:
+      - id
+      - name
+      - short_name
+      - lang
+      - start_url
+      - scope
+      - display
+      - theme_color
+      - background_color
+      - icons
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        short_name:
+          type: string
+        description:
+          type: string
+        lang:
+          type: string
+        start_url:
+          type: string
+        scope:
+          type: string
+        display:
+          type: string
+          enum:
+          - standalone
+        theme_color:
+          type: string
+        background_color:
+          type: string
+        icons:
+          type: array
+          items:
+            type: object
+            required:
+            - src
+            - sizes
+            - type
+            - purpose
+            properties:
+              src:
+                type: string
+              sizes:
+                type: string
+              type:
+                type: string
+              purpose:
+                type: string

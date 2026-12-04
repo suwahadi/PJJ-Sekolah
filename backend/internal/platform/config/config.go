@@ -121,7 +121,18 @@ const (
 	PSQLBinary              = "psql"
 	CertificateProbeAddr    = "caddy:443"
 	CertificateProbeTimeout = 3 * time.Second
+	BrandingIconPrefix      = "/branding/icons/"
+	BrandingIconSuffix      = ".png"
+	IconContentType         = "image/png"
+	IconCacheEntries        = 16
+	ManifestContentType     = "application/manifest+json"
+	ManifestLang            = "id"
+	ManifestDisplay         = "standalone"
+	ManifestBackground      = "#ffffff"
+	ManifestIconPurpose     = "any"
 )
+
+var PWAIconSizes = []int{192, 512}
 
 func HashConcurrency() int {
 	return max(2, runtime.NumCPU())

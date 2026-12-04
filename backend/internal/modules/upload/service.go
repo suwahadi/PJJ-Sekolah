@@ -266,7 +266,7 @@ func (s *Service) PurgeOrphans(ctx context.Context) (int, error) {
 	return removed, nil
 }
 
-func (s *Service) Render(ctx context.Context, id uuid.UUID, maxPixels int, format string) ([]byte, error) {
+func (s *Service) source(ctx context.Context, id uuid.UUID) ([]byte, error) {
 	file, err := s.repo.Get(ctx, id)
 	if err != nil {
 		return nil, err
@@ -276,9 +276,21 @@ func (s *Service) Render(ctx context.Context, id uuid.UUID, maxPixels int, forma
 		return nil, err
 	}
 	defer func() { _ = body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(body, config.MaxImageRenderBytes))
+	return io.ReadAll(io.LimitReader(body, config.MaxImageRenderBytes))
+}
+
+func (s *Service) Render(ctx context.Context, id uuid.UUID, maxPixels int, format string) ([]byte, error) {
+	data, err := s.source(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	return renderImage(data, maxPixels, format)
+}
+
+func (s *Service) RenderIcon(ctx context.Context, id uuid.UUID, size int) ([]byte, error) {
+	data, err := s.source(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return renderSquare(data, size)
 }

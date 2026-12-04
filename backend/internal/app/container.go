@@ -65,6 +65,7 @@ type Container struct {
 	Hub           *notification.Hub
 	Reports       *report.Service
 	Backups       *backup.Service
+	Branding      *setting.Branding
 	fileStore     upload.Store
 	pushSender    notification.Sender
 	dumper        backup.Database
@@ -232,6 +233,7 @@ func (c *Container) buildLearning() {
 		Notifier: c.Notifications,
 		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
 	})
+	c.Branding = setting.NewBranding(c.Settings, c.Uploads, c.Logger)
 	c.Uploads.RegisterAccess(upload.PurposeMaterial, c.Materials.FileAccess)
 	c.Uploads.RegisterAccess(upload.PurposeAssignment, c.Assignments.AttachmentAccess)
 	c.Uploads.RegisterAccess(upload.PurposeSubmission, c.Assignments.SubmissionAccess)

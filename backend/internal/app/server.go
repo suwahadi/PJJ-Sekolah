@@ -65,6 +65,7 @@ func (c *Container) Handler() http.Handler {
 func (c *Container) routables() []routable {
 	return []routable{
 		setting.NewHandler(c.Settings),
+		setting.NewBrandingHandler(c.Branding),
 		audit.NewHandler(c.Audit),
 		auth.NewHandler(c.Auth, c.Academic),
 		academic.NewHandler(c.Academic),

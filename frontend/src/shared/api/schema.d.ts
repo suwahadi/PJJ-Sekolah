@@ -2041,6 +2041,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/manifest.webmanifest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Linked from index.html. Served with Cache-Control: no-cache so branding changes reach installed apps. */
+    get: operations["getWebManifest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/branding/icons/{file}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Rendered from branding.pwa_icon, or branding.logo when no icon is set, cropped to a square. Falls back to a plain square in branding.primary_color. Supports If-None-Match. */
+    get: operations["getBrandingIcon"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3240,6 +3274,25 @@ export interface components {
       /** Format: date-time */
       certificate_expires_at: string | null;
       maintenance_mode: boolean;
+    };
+    WebManifest: {
+      id: string;
+      name: string;
+      short_name: string;
+      description?: string;
+      lang: string;
+      start_url: string;
+      scope: string;
+      /** @enum {string} */
+      display: "standalone";
+      theme_color: string;
+      background_color: string;
+      icons: {
+        src: string;
+        sizes: string;
+        type: string;
+        purpose: string;
+      }[];
     };
   };
   responses: {
@@ -7851,6 +7904,57 @@ export interface operations {
           };
         };
       };
+    };
+  };
+  getWebManifest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Web app manifest built from branding settings (app name, school name, primary color). Not wrapped in the data envelope. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/manifest+json": components["schemas"]["WebManifest"];
+        };
+      };
+    };
+  };
+  getBrandingIcon: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        file: "192.png" | "512.png";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Square PNG icon */
+      200: {
+        headers: {
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "image/png": string;
+        };
+      };
+      /** @description Not modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
     };
   };
 }

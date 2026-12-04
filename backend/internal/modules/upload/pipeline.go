@@ -211,3 +211,23 @@ func renderImage(data []byte, maxPixels int, format string) ([]byte, error) {
 	}
 	return encoded, nil
 }
+
+func renderSquare(data []byte, size int) ([]byte, error) {
+	startVips()
+	image, err := vips.NewImageFromBuffer(data)
+	if err != nil {
+		return nil, errImageInvalid
+	}
+	defer image.Close()
+	if image.Width()*image.Height() > config.MaxImagePixels {
+		return nil, errImageInvalid
+	}
+	if err := image.Thumbnail(size, size, vips.InterestingCentre); err != nil {
+		return nil, errImageInvalid
+	}
+	encoded, _, err := image.ExportPng(&vips.PngExportParams{StripMetadata: true, Compression: 6})
+	if err != nil {
+		return nil, errImageInvalid
+	}
+	return encoded, nil
+}

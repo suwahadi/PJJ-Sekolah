@@ -3,6 +3,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "", {
       body: data.body || "",
+      icon: data.icon,
       tag: data.id,
       data: { url: data.url || "/" },
     }),
