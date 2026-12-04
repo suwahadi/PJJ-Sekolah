@@ -333,7 +333,7 @@ Arsitekturnya modular monolith: satu binary Go dengan tiga perintah, `api`, `wor
 - Job dan jadwal: River (antrean berbasis PostgreSQL, bisa enqueue dalam transaksi yang sama). Dipakai untuk auto-kumpul kuis, auto-alpa, notifikasi, backup, proses gambar, dan ekspor.
 - Redis: `go-redis` v9.
 - Storage: AWS SDK for Go v2 (S3), kompatibel dengan Garage maupun penyedia eksternal.
-- Lainnya: `log/slog`, `golang.org/x/crypto/argon2`, `gabriel-vasile/mimetype`, `govips` (libvips) untuk gambar, `excelize` untuk .xlsx, `maroto` v2 untuk PDF, dan `webpush-go` untuk web push.
+- Lainnya: `log/slog`, `golang.org/x/crypto/argon2`, `gabriel-vasile/mimetype`, `govips` (libvips) untuk gambar, `excelize` untuk .xlsx, dan `klauspost/compress` untuk zstd. PDF (kop surat, tabel, tanda tangan, kartu login) dan web push (RFC 8291 + VAPID) ditulis sendiri di `platform/pdf` dan `platform/push` memakai pustaka standar Go, agar tidak menambah dependensi.
 
 **Library frontend**
 
@@ -477,7 +477,7 @@ Skema PostgreSQL memakai primary key UUIDv7 dari fungsi bawaan `uuidv7()`, kolom
 | audit | `audit_logs` | actor\_id, action, entity, before, after, ip, user\_agent; dipartisi per bulan |
 | backup | `backups` | kind, status, size, checksum, path, started\_at, finished\_at |
 
-Tabel antrean job dikelola oleh migrasi River.
+Tabel antrean job dikelola oleh migrasi River di schema PostgreSQL terpisah (`river`), sehingga backup dan pemulihan schema `public` tidak menyentuh antrean job.
 
 **Indeks dan batasan kunci**
 
@@ -582,6 +582,8 @@ Seluruh aplikasi berjalan di satu VPS Debian 13 dengan Docker Compose. Image dib
 - Backup dikompres dengan zstd lalu dienkripsi dengan kunci turunan `APP_MASTER_KEY`, kemudian disimpan di `BACKUP_DIR` dengan retensi N file terakhir.
 - Admin bisa mengunduh file backup dari panel. Unduhan berjalan sebagai stream, jadi tidak membebani memori.
 - `restore.sh` dan tombol Pulihkan di panel memverifikasi checksum dan versi skema sebelum menimpa data.
+- Pemulihan berjalan di worker dalam satu transaksi: schema `public` dihapus lalu dibuat ulang dari dump (`pg_restore` ke `psql`). Bila dump rusak di tengah jalan, transaksi dibatalkan dan data lama tetap utuh. Setelah itu migrasi yang lebih baru dijalankan, riwayat backup di disk dipertahankan, dan cache Redis dikosongkan.
+- Selama pemulihan dari panel, sistem masuk mode pemeliharaan. Pemulihan ditolak bila ada siswa yang sedang mengerjakan ujian.
 - `APP_MASTER_KEY` wajib dicatat di luar VPS. Tanpa kunci itu, backup tidak bisa dibuka.
 
 ## 13. Tahapan pengembangan
