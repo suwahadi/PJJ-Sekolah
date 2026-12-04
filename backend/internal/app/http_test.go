@@ -164,3 +164,47 @@ func TestAdminImportsTeachersOverHTTP(t *testing.T) {
 		t.Fatalf("anonymous access must be rejected, got %d", status)
 	}
 }
+
+func TestUploadAndDownloadOverHTTP(t *testing.T) {
+	env := apptest.New(t)
+	server := env.Server(t)
+	admin := newClient(t, server.URL)
+	admin.http.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	admin.signIn("admin", env.AdminPassword, "operator-sekolah-2026")
+
+	var buf bytes.Buffer
+	form := multipart.NewWriter(&buf)
+	part, err := form.CreateFormFile("file", "jadwal ujian.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = part.Write([]byte("%PDF-1.4\n%%EOF\n"))
+	if err := form.Close(); err != nil {
+		t.Fatal(err)
+	}
+	uploaded := admin.do(http.MethodPost, "/uploads?purpose=material", form.FormDataContentType(), &buf)
+	if uploaded.status != http.StatusCreated {
+		t.Fatalf("upload failed: %d %s", uploaded.status, uploaded.body)
+	}
+	var file struct {
+		Data struct {
+			ID           string `json:"id"`
+			OriginalName string `json:"original_name"`
+			Extension    string `json:"extension"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(uploaded.body, &file); err != nil {
+		t.Fatal(err)
+	}
+	if file.Data.Extension != "pdf" || file.Data.OriginalName != "jadwal ujian.pdf" {
+		t.Fatalf("unexpected file %+v", file.Data)
+	}
+	download := admin.do(http.MethodGet, "/files/"+file.Data.ID+"/download?inline=true", "", nil)
+	if download.status != http.StatusFound || !strings.HasPrefix(download.header.Get("Location"), "https://files.test/") {
+		t.Fatalf("download must redirect to a presigned URL, got %d %s", download.status, download.header.Get("Location"))
+	}
+	rejected := admin.do(http.MethodPost, "/uploads?purpose=unknown", form.FormDataContentType(), bytes.NewReader(nil))
+	if rejected.status < 400 || rejected.status >= 500 {
+		t.Fatalf("invalid upload must be a client error, got %d %s", rejected.status, rejected.body)
+	}
+}

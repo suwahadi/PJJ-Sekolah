@@ -750,6 +750,423 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/classrooms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Classrooms the caller teaches or studies in. Admins see every classroom of the semester. */
+    get: operations["listMyClassrooms"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getClassroom"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description NISN is only returned to the teacher and admins. */
+    get: operations["listClassroomMembers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Streams one file through the upload pipeline: size limit, magic-byte check against the allowlist from settings, macro rejection, image re-encoding to WebP. The file stays unattached until a resource claims it; unattached files are purged after 24 hours. */
+    post: operations["uploadFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/files/{id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["downloadFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/meetings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Students only see published meetings whose publish time has passed. */
+    get: operations["listMeetings"];
+    put?: never;
+    post: operations["createMeeting"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Records a material view when a student opens the meeting. */
+    get: operations["getMeeting"];
+    put: operations["updateMeeting"];
+    post?: never;
+    delete: operations["deleteMeeting"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{id}/views": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listMeetingViews"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/schedules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listSchedules"];
+    put?: never;
+    /** @description Rejects a slot that overlaps another schedule of the same teacher or the same class in the semester. */
+    post: operations["createSchedule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/schedules/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["updateSchedule"];
+    post?: never;
+    delete: operations["deleteSchedule"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/schedules/today": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Today's schedule in the school time zone for the calling teacher or student. can_join opens schedule.join_lead_minutes before the start. */
+    get: operations["listTodaySchedules"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{id}/attendance-sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["openAttendance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{id}/attendance-session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getMeetingAttendance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attendance-sessions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Students receive my_record; the teacher and admins receive the roster. */
+    get: operations["getAttendance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attendance-sessions/{id}/check-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Records the server time. Repeating the call returns the existing record. */
+    post: operations["checkIn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attendance-sessions/{id}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Closes the session now and marks students without a record as absent. */
+    post: operations["closeAttendance"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attendance-sessions/{id}/students/{student_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Creates or changes one student's record. Audited. */
+    put: operations["setStudentAttendance"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attendance-records/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** @description Audited. */
+    patch: operations["updateAttendanceRecord"];
+    trace?: never;
+  };
+  "/classrooms/{id}/assignments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listAssignments"];
+    put?: never;
+    post: operations["createAssignment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assignments/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getAssignment"];
+    put: operations["updateAssignment"];
+    post?: never;
+    /** @description Rejected once a submission exists. */
+    delete: operations["deleteAssignment"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assignments/{id}/submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Every student of the classroom with their current submission. */
+    get: operations["listAssignmentSubmissions"];
+    put?: never;
+    /** @description Creates a new version and keeps earlier versions. Late is decided by server time. Replaying the same Idempotency-Key returns the original submission. */
+    post: operations["submitAssignment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assignments/{id}/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["listSubmissionHistory"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assignments/{id}/duplicates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Groups of current submission files that share a SHA-256 across different students. */
+    get: operations["listDuplicateFiles"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getSubmission"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/{id}/grade": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Audited. next_submission_id points to the next ungraded current submission in roster order. */
+    put: operations["gradeSubmission"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1051,6 +1468,270 @@ export interface components {
       teacher_id: string;
       teacher_name: string;
       grade_weights: components["schemas"]["Weights"];
+    };
+    Classroom: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      semester_id: string;
+      semester_active: boolean;
+      /** Format: uuid */
+      class_id: string;
+      class_name: string;
+      grade_level: number;
+      /** Format: uuid */
+      subject_id: string;
+      subject_code: string;
+      subject_name: string;
+      /** Format: uuid */
+      teacher_id: string;
+      teacher_name: string;
+      grade_weights: components["schemas"]["Weights"];
+      can_manage: boolean;
+    };
+    ClassroomMember: {
+      /** Format: uuid */
+      id: string;
+      full_name: string;
+      nisn?: string;
+    };
+    ClassroomMembers: {
+      teacher: components["schemas"]["ClassroomMember"];
+      students: components["schemas"]["ClassroomMember"][];
+    };
+    File: {
+      /** Format: uuid */
+      id: string;
+      original_name: string;
+      extension: string;
+      mime: string;
+      /** Format: int64 */
+      size: number;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /** @enum {string} */
+    PublishStatus: "draft" | "published";
+    /** @enum {string} */
+    PublishState: "draft" | "scheduled" | "published";
+    MeetingRequest: {
+      /** @description Defaults to the next number */
+      number?: number;
+      title: string;
+      /** @description Markdown with KaTeX math */
+      content?: string;
+      /** @description YouTube link or video ID */
+      video_url?: string;
+      status: components["schemas"]["PublishStatus"];
+      /**
+       * Format: date-time
+       * @description Future time schedules publication; omitted means now
+       */
+      publish_at?: string;
+      attachment_ids?: string[];
+    };
+    Meeting: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      classroom_id: string;
+      number: number;
+      title: string;
+      content?: string;
+      video_embed_url: string | null;
+      status: components["schemas"]["PublishStatus"];
+      state: components["schemas"]["PublishState"];
+      /** Format: date-time */
+      publish_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      view_count?: number;
+      viewed: boolean;
+      attachments?: components["schemas"]["File"][];
+    };
+    MaterialView: {
+      /** Format: uuid */
+      student_id: string;
+      full_name: string;
+      /** Format: date-time */
+      first_viewed_at: string | null;
+      /** Format: date-time */
+      last_viewed_at: string | null;
+      view_count: number;
+    };
+    ScheduleRequest: {
+      /** @description ISO weekday, 1 is Monday */
+      weekday: number;
+      start_time: string;
+      end_time: string;
+      /** Format: uri */
+      meeting_url?: string;
+    };
+    Schedule: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      classroom_id: string;
+      weekday: number;
+      start_time: string;
+      end_time: string;
+      meeting_url: string | null;
+    };
+    TodaySchedule: components["schemas"]["Schedule"] & {
+      class_name: string;
+      subject_name: string;
+      teacher_name: string;
+      /** Format: date-time */
+      starts_at: string;
+      /** Format: date-time */
+      ends_at: string;
+      /** Format: date-time */
+      join_opens_at: string;
+      can_join: boolean;
+    };
+    /** @enum {string} */
+    AttendanceStatus: "present" | "excused" | "sick" | "absent";
+    AttendanceSession: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      meeting_id: string;
+      /** Format: uuid */
+      classroom_id: string;
+      /** Format: date-time */
+      opens_at: string;
+      /** Format: date-time */
+      closes_at: string;
+      /** Format: date-time */
+      finalized_at: string | null;
+    };
+    AttendanceRecord: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      session_id: string;
+      /** Format: uuid */
+      student_id: string;
+      status: components["schemas"]["AttendanceStatus"];
+      /** @enum {string} */
+      source: "self" | "teacher" | "system";
+      note: string | null;
+      /** Format: date-time */
+      recorded_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    AttendanceView: {
+      session: components["schemas"]["AttendanceSession"];
+      is_open: boolean;
+      my_record?: components["schemas"]["AttendanceRecord"];
+      roster?: {
+        /** Format: uuid */
+        student_id: string;
+        student_name: string;
+        record: components["schemas"]["AttendanceRecord"] | null;
+      }[];
+    };
+    AttendanceChange: {
+      status: components["schemas"]["AttendanceStatus"];
+      note?: string;
+    };
+    /** @enum {string} */
+    SubmissionType: "file" | "text" | "both";
+    AssignmentRequest: {
+      title: string;
+      instructions?: string;
+      /** Format: date-time */
+      due_at: string;
+      max_score: number;
+      submission_type: components["schemas"]["SubmissionType"];
+      /** @description Subset of upload.allowed_types; empty allows every type */
+      allowed_types?: string[];
+      /** @description Capped by the global upload limits */
+      max_file_mb?: number;
+      /** @description Capped by upload.max_files_per_submission */
+      max_files?: number;
+      allow_late?: boolean;
+      status: components["schemas"]["PublishStatus"];
+      /** Format: date-time */
+      publish_at?: string;
+      attachment_ids?: string[];
+    };
+    Assignment: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      classroom_id: string;
+      title: string;
+      instructions?: string;
+      /** Format: date-time */
+      due_at: string;
+      max_score: number;
+      submission_type: components["schemas"]["SubmissionType"];
+      allowed_types: string[];
+      max_file_mb: number;
+      max_files: number;
+      allow_late: boolean;
+      status: components["schemas"]["PublishStatus"];
+      state: components["schemas"]["PublishState"];
+      /** Format: date-time */
+      publish_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      submission_count?: number;
+      my_submission?: {
+        /** Format: uuid */
+        id: string;
+        is_late: boolean;
+        score: number | null;
+      };
+      attachments?: components["schemas"]["File"][];
+    };
+    Submission: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      assignment_id: string;
+      /** Format: uuid */
+      student_id: string;
+      version: number;
+      text: string | null;
+      is_current: boolean;
+      is_late: boolean;
+      /** Format: date-time */
+      submitted_at: string;
+      score: number | null;
+      feedback: string | null;
+      /** Format: date-time */
+      graded_at: string | null;
+      files?: components["schemas"]["File"][];
+    };
+    SubmissionRosterEntry: {
+      /** Format: uuid */
+      student_id: string;
+      student_name: string;
+      submission: components["schemas"]["Submission"] | null;
+    };
+    GradeResult: {
+      submission: components["schemas"]["Submission"];
+      /** Format: uuid */
+      next_submission_id: string | null;
+    };
+    DuplicateFile: {
+      sha256: string;
+      entries: {
+        /** Format: uuid */
+        submission_id: string;
+        /** Format: uuid */
+        student_id: string;
+        /** Format: uuid */
+        file_id: string;
+        file_name: string;
+      }[];
     };
   };
   responses: {
@@ -2667,6 +3348,999 @@ export interface operations {
       };
       404: components["responses"]["Error"];
       409: components["responses"]["Error"];
+    };
+  };
+  listMyClassrooms: {
+    parameters: {
+      query?: {
+        /** @description Defaults to the active semester */
+        semester_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Classroom"][];
+          };
+        };
+      };
+    };
+  };
+  getClassroom: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Classroom"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  listClassroomMembers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ClassroomMembers"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  uploadFile: {
+    parameters: {
+      query: {
+        purpose: "material" | "assignment" | "submission" | "question" | "branding";
+      };
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["File"];
+          };
+        };
+      };
+      413: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+      429: components["responses"]["Error"];
+    };
+  };
+  downloadFile: {
+    parameters: {
+      query?: {
+        /** @description Display images and PDF in the browser */
+        inline?: boolean;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Redirect to a short-lived presigned URL */
+      302: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  listMeetings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Meeting"][];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createMeeting: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Meeting"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getMeeting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Meeting"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  updateMeeting: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Meeting"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteMeeting: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  listMeetingViews: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["MaterialView"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listSchedules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Schedule"][];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createSchedule: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScheduleRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Schedule"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateSchedule: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScheduleRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Schedule"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteSchedule: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  listTodaySchedules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["TodaySchedule"][];
+          };
+        };
+      };
+    };
+  };
+  openAttendance: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: date-time
+           * @description Defaults to now
+           */
+          opens_at?: string;
+          /**
+           * Format: date-time
+           * @description Defaults to opens_at plus attendance.default_open_minutes
+           */
+          closes_at?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceSession"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getMeetingAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceView"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  getAttendance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceView"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  checkIn: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceRecord"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  closeAttendance: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceSession"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  setStudentAttendance: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttendanceChange"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceRecord"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateAttendanceRecord: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttendanceChange"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceRecord"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  listAssignments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Assignment"][];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  createAssignment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignmentRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Assignment"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getAssignment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Assignment"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  updateAssignment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignmentRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Assignment"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  deleteAssignment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  listAssignmentSubmissions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["SubmissionRosterEntry"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  submitAssignment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          text?: string;
+          file_ids?: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Submission"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  listSubmissionHistory: {
+    parameters: {
+      query?: {
+        /** @description Required for the teacher and admins */
+        student_id?: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Submission"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  listDuplicateFiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["DuplicateFile"][];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+    };
+  };
+  getSubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Submission"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  gradeSubmission: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          score: number;
+          feedback?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GradeResult"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
     };
   };
 }

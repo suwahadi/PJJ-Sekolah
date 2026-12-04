@@ -31,6 +31,10 @@ linters:
         text: G124
       - path: internal/app/server\.go
         text: G710
+      - path: internal/modules/upload/handler\.go
+        text: G710
+      - path: internal/modules/upload/pipeline\.go
+        text: G703
 formatters:
   enable:
     - gofmt

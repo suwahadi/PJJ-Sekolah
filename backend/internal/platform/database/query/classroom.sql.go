@@ -61,6 +61,58 @@ func (q *Queries) DeleteTeachingAssignment(ctx context.Context, id uuid.UUID) (i
 	return result.RowsAffected(), nil
 }
 
+const getClassroomDetail = `-- name: GetClassroomDetail :one
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, c.academic_year_id, s.code AS subject_code, s.name AS subject_name,
+    u.full_name AS teacher_name, sem.is_active AS semester_active
+FROM classrooms r
+JOIN classes c ON c.id = r.class_id
+JOIN subjects s ON s.id = r.subject_id
+JOIN users u ON u.id = r.teacher_id
+JOIN semesters sem ON sem.id = r.semester_id
+WHERE r.id = $1
+`
+
+type GetClassroomDetailRow struct {
+	ID             uuid.UUID
+	SemesterID     uuid.UUID
+	ClassID        uuid.UUID
+	SubjectID      uuid.UUID
+	TeacherID      uuid.UUID
+	GradeWeights   json.RawMessage
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	ClassName      string
+	GradeLevel     int16
+	AcademicYearID uuid.UUID
+	SubjectCode    string
+	SubjectName    string
+	TeacherName    string
+	SemesterActive bool
+}
+
+func (q *Queries) GetClassroomDetail(ctx context.Context, id uuid.UUID) (GetClassroomDetailRow, error) {
+	row := q.db.QueryRow(ctx, getClassroomDetail, id)
+	var i GetClassroomDetailRow
+	err := row.Scan(
+		&i.ID,
+		&i.SemesterID,
+		&i.ClassID,
+		&i.SubjectID,
+		&i.TeacherID,
+		&i.GradeWeights,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ClassName,
+		&i.GradeLevel,
+		&i.AcademicYearID,
+		&i.SubjectCode,
+		&i.SubjectName,
+		&i.TeacherName,
+		&i.SemesterActive,
+	)
+	return i, err
+}
+
 const getTeachingAssignment = `-- name: GetTeachingAssignment :one
 SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name,
     u.full_name AS teacher_name
@@ -134,6 +186,195 @@ func (q *Queries) InsertTeachingAssignmentIfAbsent(ctx context.Context, arg Inse
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const isClassroomStudent = `-- name: IsClassroomStudent :one
+SELECT EXISTS (
+    SELECT 1 FROM classrooms r
+    JOIN semesters sem ON sem.id = r.semester_id
+    JOIN class_enrollments e ON e.class_id = r.class_id AND e.academic_year_id = sem.academic_year_id
+    JOIN users u ON u.id = e.student_id
+    WHERE r.id = $1 AND e.student_id = $2 AND u.is_active AND u.deleted_at IS NULL
+)
+`
+
+type IsClassroomStudentParams struct {
+	ID        uuid.UUID
+	StudentID uuid.UUID
+}
+
+func (q *Queries) IsClassroomStudent(ctx context.Context, arg IsClassroomStudentParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isClassroomStudent, arg.ID, arg.StudentID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listClassroomStudents = `-- name: ListClassroomStudents :many
+SELECT u.id, u.full_name, u.nisn FROM classrooms r
+JOIN semesters sem ON sem.id = r.semester_id
+JOIN class_enrollments e ON e.class_id = r.class_id AND e.academic_year_id = sem.academic_year_id
+JOIN users u ON u.id = e.student_id
+WHERE r.id = $1 AND u.is_active AND u.deleted_at IS NULL
+ORDER BY u.full_name
+`
+
+type ListClassroomStudentsRow struct {
+	ID       uuid.UUID
+	FullName string
+	Nisn     *string
+}
+
+func (q *Queries) ListClassroomStudents(ctx context.Context, id uuid.UUID) ([]ListClassroomStudentsRow, error) {
+	rows, err := q.db.Query(ctx, listClassroomStudents, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClassroomStudentsRow{}
+	for rows.Next() {
+		var i ListClassroomStudentsRow
+		if err := rows.Scan(&i.ID, &i.FullName, &i.Nisn); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClassroomsForStudent = `-- name: ListClassroomsForStudent :many
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name, u.full_name AS teacher_name
+FROM classrooms r
+JOIN classes c ON c.id = r.class_id
+JOIN subjects s ON s.id = r.subject_id
+JOIN users u ON u.id = r.teacher_id
+JOIN semesters sem ON sem.id = r.semester_id
+JOIN class_enrollments e ON e.class_id = r.class_id AND e.academic_year_id = sem.academic_year_id
+WHERE r.semester_id = $1 AND e.student_id = $2
+ORDER BY s.name
+`
+
+type ListClassroomsForStudentParams struct {
+	SemesterID uuid.UUID
+	StudentID  uuid.UUID
+}
+
+type ListClassroomsForStudentRow struct {
+	ID           uuid.UUID
+	SemesterID   uuid.UUID
+	ClassID      uuid.UUID
+	SubjectID    uuid.UUID
+	TeacherID    uuid.UUID
+	GradeWeights json.RawMessage
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	ClassName    string
+	GradeLevel   int16
+	SubjectCode  string
+	SubjectName  string
+	TeacherName  string
+}
+
+func (q *Queries) ListClassroomsForStudent(ctx context.Context, arg ListClassroomsForStudentParams) ([]ListClassroomsForStudentRow, error) {
+	rows, err := q.db.Query(ctx, listClassroomsForStudent, arg.SemesterID, arg.StudentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClassroomsForStudentRow{}
+	for rows.Next() {
+		var i ListClassroomsForStudentRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SemesterID,
+			&i.ClassID,
+			&i.SubjectID,
+			&i.TeacherID,
+			&i.GradeWeights,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ClassName,
+			&i.GradeLevel,
+			&i.SubjectCode,
+			&i.SubjectName,
+			&i.TeacherName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClassroomsForTeacher = `-- name: ListClassroomsForTeacher :many
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name, u.full_name AS teacher_name
+FROM classrooms r
+JOIN classes c ON c.id = r.class_id
+JOIN subjects s ON s.id = r.subject_id
+JOIN users u ON u.id = r.teacher_id
+WHERE r.semester_id = $1 AND r.teacher_id = $2
+ORDER BY c.grade_level, lower(c.name), s.name
+`
+
+type ListClassroomsForTeacherParams struct {
+	SemesterID uuid.UUID
+	TeacherID  uuid.UUID
+}
+
+type ListClassroomsForTeacherRow struct {
+	ID           uuid.UUID
+	SemesterID   uuid.UUID
+	ClassID      uuid.UUID
+	SubjectID    uuid.UUID
+	TeacherID    uuid.UUID
+	GradeWeights json.RawMessage
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	ClassName    string
+	GradeLevel   int16
+	SubjectCode  string
+	SubjectName  string
+	TeacherName  string
+}
+
+func (q *Queries) ListClassroomsForTeacher(ctx context.Context, arg ListClassroomsForTeacherParams) ([]ListClassroomsForTeacherRow, error) {
+	rows, err := q.db.Query(ctx, listClassroomsForTeacher, arg.SemesterID, arg.TeacherID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClassroomsForTeacherRow{}
+	for rows.Next() {
+		var i ListClassroomsForTeacherRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SemesterID,
+			&i.ClassID,
+			&i.SubjectID,
+			&i.TeacherID,
+			&i.GradeWeights,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ClassName,
+			&i.GradeLevel,
+			&i.SubjectCode,
+			&i.SubjectName,
+			&i.TeacherName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listSemesterAssignmentsRaw = `-- name: ListSemesterAssignmentsRaw :many

@@ -56,6 +56,19 @@ const (
 	MaxImportRows           = 3000
 	MaxImportErrorsShown    = 200
 	ImportJobRetention      = 7 * 24 * time.Hour
+	OrphanFileTTL           = 24 * time.Hour
+	MaxUploadBodyBytes      = 210 << 20
+	OrphanFileBatch         = 200
+	MaxImagePixels          = 50_000_000
+	MimeSniffBytes          = 64 << 10
+	MaxFileNameLen          = 120
+	MaxRichTextLen          = 200_000
+	MaxURLLen               = 2048
+	MaxAttachments          = 20
+	AttendanceFinalizeBatch = 100
+	MaxNoteLen              = 500
+	MaxFeedbackLen          = 5000
+	MaxAssignmentScore      = 1000
 )
 
 func HashConcurrency() int {

@@ -16,6 +16,11 @@ tags:
   - name: users
   - name: imports
   - name: classrooms
+  - name: files
+  - name: materials
+  - name: schedules
+  - name: attendance
+  - name: assignments
 
 paths:
   /healthz:
@@ -1298,6 +1303,938 @@ paths:
         "409":
           $ref: "#/components/responses/Error"
 
+  /classrooms:
+    get:
+      tags:
+      - classrooms
+      operationId: listMyClassrooms
+      description: Classrooms the caller teaches or studies in. Admins see every classroom of the semester.
+      parameters:
+      - name: semester_id
+        in: query
+        description: Defaults to the active semester
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Classroom'
+  /classrooms/{id}:
+    get:
+      tags:
+      - classrooms
+      operationId: getClassroom
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Classroom'
+        '404':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/members:
+    get:
+      tags:
+      - classrooms
+      operationId: listClassroomMembers
+      description: NISN is only returned to the teacher and admins.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ClassroomMembers'
+        '404':
+          $ref: '#/components/responses/Error'
+  /uploads:
+    post:
+      tags:
+      - files
+      operationId: uploadFile
+      description: 'Streams one file through the upload pipeline: size limit, magic-byte check against the allowlist from settings,
+        macro rejection, image re-encoding to WebP. The file stays unattached until a resource claims it; unattached files are
+        purged after 24 hours.'
+      parameters:
+      - $ref: '#/components/parameters/CSRF'
+      - name: purpose
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - material
+          - assignment
+          - submission
+          - question
+          - branding
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/File'
+        '413':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+  /files/{id}/download:
+    get:
+      tags:
+      - files
+      operationId: downloadFile
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: inline
+        in: query
+        schema:
+          type: boolean
+        description: Display images and PDF in the browser
+      responses:
+        '302':
+          description: Redirect to a short-lived presigned URL
+        '404':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/meetings:
+    get:
+      tags:
+      - materials
+      operationId: listMeetings
+      description: Students only see published meetings whose publish time has passed.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Meeting'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - materials
+      operationId: createMeeting
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Meeting'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /meetings/{id}:
+    get:
+      tags:
+      - materials
+      operationId: getMeeting
+      description: Records a material view when a student opens the meeting.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Meeting'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - materials
+      operationId: updateMeeting
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Meeting'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - materials
+      operationId: deleteMeeting
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /meetings/{id}/views:
+    get:
+      tags:
+      - materials
+      operationId: listMeetingViews
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MaterialView'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/schedules:
+    get:
+      tags:
+      - schedules
+      operationId: listSchedules
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Schedule'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - schedules
+      operationId: createSchedule
+      description: Rejects a slot that overlaps another schedule of the same teacher or the same class in the semester.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Schedule'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /schedules/{id}:
+    put:
+      tags:
+      - schedules
+      operationId: updateSchedule
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Schedule'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - schedules
+      operationId: deleteSchedule
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /schedules/today:
+    get:
+      tags:
+      - schedules
+      operationId: listTodaySchedules
+      description: Today's schedule in the school time zone for the calling teacher or student. can_join opens schedule.join_lead_minutes
+        before the start.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TodaySchedule'
+  /meetings/{id}/attendance-sessions:
+    post:
+      tags:
+      - attendance
+      operationId: openAttendance
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                opens_at:
+                  type: string
+                  format: date-time
+                  description: Defaults to now
+                closes_at:
+                  type: string
+                  format: date-time
+                  description: Defaults to opens_at plus attendance.default_open_minutes
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceSession'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /meetings/{id}/attendance-session:
+    get:
+      tags:
+      - attendance
+      operationId: getMeetingAttendance
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceView'
+        '404':
+          $ref: '#/components/responses/Error'
+  /attendance-sessions/{id}:
+    get:
+      tags:
+      - attendance
+      operationId: getAttendance
+      description: Students receive my_record; the teacher and admins receive the roster.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceView'
+        '404':
+          $ref: '#/components/responses/Error'
+  /attendance-sessions/{id}/check-in:
+    post:
+      tags:
+      - attendance
+      operationId: checkIn
+      description: Records the server time. Repeating the call returns the existing record.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceRecord'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /attendance-sessions/{id}/close:
+    post:
+      tags:
+      - attendance
+      operationId: closeAttendance
+      description: Closes the session now and marks students without a record as absent.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceSession'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /attendance-sessions/{id}/students/{student_id}:
+    put:
+      tags:
+      - attendance
+      operationId: setStudentAttendance
+      description: Creates or changes one student's record. Audited.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: student_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceChange'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceRecord'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /attendance-records/{id}:
+    patch:
+      tags:
+      - attendance
+      operationId: updateAttendanceRecord
+      description: Audited.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceChange'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AttendanceRecord'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/assignments:
+    get:
+      tags:
+      - assignments
+      operationId: listAssignments
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Assignment'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - assignments
+      operationId: createAssignment
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Assignment'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /assignments/{id}:
+    get:
+      tags:
+      - assignments
+      operationId: getAssignment
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Assignment'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - assignments
+      operationId: updateAssignment
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Assignment'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - assignments
+      operationId: deleteAssignment
+      description: Rejected once a submission exists.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /assignments/{id}/submissions:
+    post:
+      tags:
+      - assignments
+      operationId: submitAssignment
+      description: Creates a new version and keeps earlier versions. Late is decided by server time. Replaying the same Idempotency-Key
+        returns the original submission.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                text:
+                  type: string
+                file_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Submission'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    get:
+      tags:
+      - assignments
+      operationId: listAssignmentSubmissions
+      description: Every student of the classroom with their current submission.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SubmissionRosterEntry'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /assignments/{id}/history:
+    get:
+      tags:
+      - assignments
+      operationId: listSubmissionHistory
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: student_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Required for the teacher and admins
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Submission'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /assignments/{id}/duplicates:
+    get:
+      tags:
+      - assignments
+      operationId: listDuplicateFiles
+      description: Groups of current submission files that share a SHA-256 across different students.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DuplicateFile'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /submissions/{id}:
+    get:
+      tags:
+      - assignments
+      operationId: getSubmission
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Submission'
+        '404':
+          $ref: '#/components/responses/Error'
+  /submissions/{id}/grade:
+    put:
+      tags:
+      - assignments
+      operationId: gradeSubmission
+      description: Audited. next_submission_id points to the next ungraded current submission in roster order.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - score
+              additionalProperties: false
+              properties:
+                score:
+                  type: number
+                  minimum: 0
+                feedback:
+                  type: string
+                  maxLength: 5000
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GradeResult'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+
 components:
   securitySchemes:
     session:
@@ -1998,3 +2935,668 @@ components:
           type: string
         grade_weights:
           $ref: "#/components/schemas/Weights"
+    Classroom:
+      type: object
+      required:
+      - id
+      - semester_id
+      - semester_active
+      - class_id
+      - class_name
+      - grade_level
+      - subject_id
+      - subject_code
+      - subject_name
+      - teacher_id
+      - teacher_name
+      - grade_weights
+      - can_manage
+      properties:
+        id:
+          type: string
+          format: uuid
+        semester_id:
+          type: string
+          format: uuid
+        semester_active:
+          type: boolean
+        class_id:
+          type: string
+          format: uuid
+        class_name:
+          type: string
+        grade_level:
+          type: integer
+        subject_id:
+          type: string
+          format: uuid
+        subject_code:
+          type: string
+        subject_name:
+          type: string
+        teacher_id:
+          type: string
+          format: uuid
+        teacher_name:
+          type: string
+        grade_weights:
+          $ref: '#/components/schemas/Weights'
+        can_manage:
+          type: boolean
+    ClassroomMember:
+      type: object
+      required:
+      - id
+      - full_name
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        nisn:
+          type: string
+    ClassroomMembers:
+      type: object
+      required:
+      - teacher
+      - students
+      properties:
+        teacher:
+          $ref: '#/components/schemas/ClassroomMember'
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassroomMember'
+    File:
+      type: object
+      required:
+      - id
+      - original_name
+      - extension
+      - mime
+      - size
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        original_name:
+          type: string
+        extension:
+          type: string
+        mime:
+          type: string
+        size:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+    PublishStatus:
+      type: string
+      enum:
+      - draft
+      - published
+    PublishState:
+      type: string
+      enum:
+      - draft
+      - scheduled
+      - published
+    MeetingRequest:
+      type: object
+      required:
+      - title
+      - status
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          description: Defaults to the next number
+        title:
+          type: string
+          maxLength: 120
+        content:
+          type: string
+          description: Markdown with KaTeX math
+        video_url:
+          type: string
+          description: YouTube link or video ID
+        status:
+          $ref: '#/components/schemas/PublishStatus'
+        publish_at:
+          type: string
+          format: date-time
+          description: Future time schedules publication; omitted means now
+        attachment_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    Meeting:
+      type: object
+      required:
+      - id
+      - classroom_id
+      - number
+      - title
+      - video_embed_url
+      - status
+      - state
+      - publish_at
+      - created_at
+      - updated_at
+      - viewed
+      properties:
+        id:
+          type: string
+          format: uuid
+        classroom_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        video_embed_url:
+          type:
+          - string
+          - 'null'
+        status:
+          $ref: '#/components/schemas/PublishStatus'
+        state:
+          $ref: '#/components/schemas/PublishState'
+        publish_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        view_count:
+          type: integer
+        viewed:
+          type: boolean
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+    MaterialView:
+      type: object
+      required:
+      - student_id
+      - full_name
+      - first_viewed_at
+      - last_viewed_at
+      - view_count
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        first_viewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_viewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        view_count:
+          type: integer
+    ScheduleRequest:
+      type: object
+      required:
+      - weekday
+      - start_time
+      - end_time
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday, 1 is Monday
+        start_time:
+          type: string
+          pattern: ^\d{2}:\d{2}$
+        end_time:
+          type: string
+          pattern: ^\d{2}:\d{2}$
+        meeting_url:
+          type: string
+          format: uri
+      additionalProperties: false
+    Schedule:
+      type: object
+      required:
+      - id
+      - classroom_id
+      - weekday
+      - start_time
+      - end_time
+      - meeting_url
+      properties:
+        id:
+          type: string
+          format: uuid
+        classroom_id:
+          type: string
+          format: uuid
+        weekday:
+          type: integer
+        start_time:
+          type: string
+        end_time:
+          type: string
+        meeting_url:
+          type:
+          - string
+          - 'null'
+    TodaySchedule:
+      allOf:
+      - $ref: '#/components/schemas/Schedule'
+      - type: object
+        required:
+        - class_name
+        - subject_name
+        - teacher_name
+        - starts_at
+        - ends_at
+        - join_opens_at
+        - can_join
+        properties:
+          class_name:
+            type: string
+          subject_name:
+            type: string
+          teacher_name:
+            type: string
+          starts_at:
+            type: string
+            format: date-time
+          ends_at:
+            type: string
+            format: date-time
+          join_opens_at:
+            type: string
+            format: date-time
+          can_join:
+            type: boolean
+    AttendanceStatus:
+      type: string
+      enum:
+      - present
+      - excused
+      - sick
+      - absent
+    AttendanceSession:
+      type: object
+      required:
+      - id
+      - meeting_id
+      - classroom_id
+      - opens_at
+      - closes_at
+      - finalized_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        meeting_id:
+          type: string
+          format: uuid
+        classroom_id:
+          type: string
+          format: uuid
+        opens_at:
+          type: string
+          format: date-time
+        closes_at:
+          type: string
+          format: date-time
+        finalized_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    AttendanceRecord:
+      type: object
+      required:
+      - id
+      - session_id
+      - student_id
+      - status
+      - source
+      - note
+      - recorded_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        student_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/AttendanceStatus'
+        source:
+          type: string
+          enum:
+          - self
+          - teacher
+          - system
+        note:
+          type:
+          - string
+          - 'null'
+        recorded_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AttendanceView:
+      type: object
+      required:
+      - session
+      - is_open
+      properties:
+        session:
+          $ref: '#/components/schemas/AttendanceSession'
+        is_open:
+          type: boolean
+        my_record:
+          $ref: '#/components/schemas/AttendanceRecord'
+        roster:
+          type: array
+          items:
+            type: object
+            required:
+            - student_id
+            - student_name
+            - record
+            properties:
+              student_id:
+                type: string
+                format: uuid
+              student_name:
+                type: string
+              record:
+                oneOf:
+                - $ref: '#/components/schemas/AttendanceRecord'
+                - type: 'null'
+    AttendanceChange:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/AttendanceStatus'
+        note:
+          type: string
+          maxLength: 500
+      additionalProperties: false
+    SubmissionType:
+      type: string
+      enum:
+      - file
+      - text
+      - both
+    AssignmentRequest:
+      type: object
+      required:
+      - title
+      - due_at
+      - max_score
+      - submission_type
+      - status
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        instructions:
+          type: string
+        due_at:
+          type: string
+          format: date-time
+        max_score:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        submission_type:
+          $ref: '#/components/schemas/SubmissionType'
+        allowed_types:
+          type: array
+          items:
+            type: string
+          description: Subset of upload.allowed_types; empty allows every type
+        max_file_mb:
+          type: integer
+          minimum: 1
+          description: Capped by the global upload limits
+        max_files:
+          type: integer
+          minimum: 1
+          description: Capped by upload.max_files_per_submission
+        allow_late:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/PublishStatus'
+        publish_at:
+          type: string
+          format: date-time
+        attachment_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    Assignment:
+      type: object
+      required:
+      - id
+      - classroom_id
+      - title
+      - due_at
+      - max_score
+      - submission_type
+      - allowed_types
+      - max_file_mb
+      - max_files
+      - allow_late
+      - status
+      - state
+      - publish_at
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        classroom_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        instructions:
+          type: string
+        due_at:
+          type: string
+          format: date-time
+        max_score:
+          type: integer
+        submission_type:
+          $ref: '#/components/schemas/SubmissionType'
+        allowed_types:
+          type: array
+          items:
+            type: string
+        max_file_mb:
+          type: integer
+        max_files:
+          type: integer
+        allow_late:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/PublishStatus'
+        state:
+          $ref: '#/components/schemas/PublishState'
+        publish_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        submission_count:
+          type: integer
+        my_submission:
+          type: object
+          required:
+          - id
+          - is_late
+          - score
+          properties:
+            id:
+              type: string
+              format: uuid
+            is_late:
+              type: boolean
+            score:
+              type:
+              - number
+              - 'null'
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+    Submission:
+      type: object
+      required:
+      - id
+      - assignment_id
+      - student_id
+      - version
+      - text
+      - is_current
+      - is_late
+      - submitted_at
+      - score
+      - feedback
+      - graded_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        assignment_id:
+          type: string
+          format: uuid
+        student_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        text:
+          type:
+          - string
+          - 'null'
+        is_current:
+          type: boolean
+        is_late:
+          type: boolean
+        submitted_at:
+          type: string
+          format: date-time
+        score:
+          type:
+          - number
+          - 'null'
+        feedback:
+          type:
+          - string
+          - 'null'
+        graded_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+    SubmissionRosterEntry:
+      type: object
+      required:
+      - student_id
+      - student_name
+      - submission
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        student_name:
+          type: string
+        submission:
+          oneOf:
+          - $ref: '#/components/schemas/Submission'
+          - type: 'null'
+    GradeResult:
+      type: object
+      required:
+      - submission
+      - next_submission_id
+      properties:
+        submission:
+          $ref: '#/components/schemas/Submission'
+        next_submission_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    DuplicateFile:
+      type: object
+      required:
+      - sha256
+      - entries
+      properties:
+        sha256:
+          type: string
+        entries:
+          type: array
+          items:
+            type: object
+            required:
+            - submission_id
+            - student_id
+            - file_id
+            - file_name
+            properties:
+              submission_id:
+                type: string
+                format: uuid
+              student_id:
+                type: string
+                format: uuid
+              file_id:
+                type: string
+                format: uuid
+              file_name:
+                type: string

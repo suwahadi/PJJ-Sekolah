@@ -95,3 +95,53 @@ func (h *Handler) copyAssignments(w http.ResponseWriter, r *http.Request) error 
 	}
 	return httpx.OK(w, copyResponse(result))
 }
+
+func (h *Handler) mine(w http.ResponseWriter, r *http.Request) error {
+	semesterID, err := httpx.QueryID(r, "semester_id")
+	if err != nil {
+		return err
+	}
+	items, err := h.service.Classrooms(r.Context(), httpx.Actor(r), semesterID)
+	if err != nil {
+		return err
+	}
+	out := make([]assignmentResponse, len(items))
+	for i, item := range items {
+		out[i] = toAssignment(item)
+	}
+	return httpx.OK(w, out)
+}
+
+func (h *Handler) detail(w http.ResponseWriter, r *http.Request) error {
+	id, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	membership, err := h.service.Access(r.Context(), httpx.Actor(r), id)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, toClassroom(membership))
+}
+
+func (h *Handler) members(w http.ResponseWriter, r *http.Request) error {
+	id, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	membership, students, err := h.service.Members(r.Context(), httpx.Actor(r), id)
+	if err != nil {
+		return err
+	}
+	out := membersResponse{
+		Teacher:  memberResponse{ID: membership.Classroom.TeacherID, FullName: membership.Classroom.TeacherName},
+		Students: make([]memberResponse, len(students)),
+	}
+	for i, student := range students {
+		out.Students[i] = memberResponse{ID: student.ID, FullName: student.FullName}
+		if membership.CanManage() {
+			out.Students[i].NISN = student.NISN
+		}
+	}
+	return httpx.OK(w, out)
+}

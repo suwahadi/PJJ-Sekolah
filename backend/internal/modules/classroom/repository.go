@@ -89,3 +89,57 @@ func (r *Repository) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	return nil
 }
+
+func (r *Repository) Detail(ctx context.Context, id uuid.UUID) (Classroom, error) {
+	row, err := r.db.Q(ctx).GetClassroomDetail(ctx, id)
+	if err != nil {
+		return Classroom{}, database.MapError(err)
+	}
+	var weights setting.Weights
+	_ = json.Unmarshal(row.GradeWeights, &weights)
+	return Classroom{
+		ID: row.ID, SemesterID: row.SemesterID, SemesterActive: row.SemesterActive, ClassID: row.ClassID,
+		ClassName: row.ClassName, GradeLevel: int(row.GradeLevel), SubjectID: row.SubjectID, SubjectCode: row.SubjectCode,
+		SubjectName: row.SubjectName, TeacherID: row.TeacherID, TeacherName: row.TeacherName, GradeWeights: weights,
+	}, nil
+}
+
+func (r *Repository) ForTeacher(ctx context.Context, semesterID, teacherID uuid.UUID) ([]Assignment, error) {
+	rows, err := r.db.Q(ctx).ListClassroomsForTeacher(ctx, query.ListClassroomsForTeacherParams{SemesterID: semesterID, TeacherID: teacherID})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Assignment, len(rows))
+	for i, row := range rows {
+		out[i] = assignmentFromRow(query.ListTeachingAssignmentsRow(row))
+	}
+	return out, nil
+}
+
+func (r *Repository) ForStudent(ctx context.Context, semesterID, studentID uuid.UUID) ([]Assignment, error) {
+	rows, err := r.db.Q(ctx).ListClassroomsForStudent(ctx, query.ListClassroomsForStudentParams{SemesterID: semesterID, StudentID: studentID})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Assignment, len(rows))
+	for i, row := range rows {
+		out[i] = assignmentFromRow(query.ListTeachingAssignmentsRow(row))
+	}
+	return out, nil
+}
+
+func (r *Repository) IsStudent(ctx context.Context, classroomID, studentID uuid.UUID) (bool, error) {
+	return r.db.Q(ctx).IsClassroomStudent(ctx, query.IsClassroomStudentParams{ID: classroomID, StudentID: studentID})
+}
+
+func (r *Repository) Students(ctx context.Context, classroomID uuid.UUID) ([]Member, error) {
+	rows, err := r.db.Q(ctx).ListClassroomStudents(ctx, classroomID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Member, len(rows))
+	for i, row := range rows {
+		out[i] = Member{ID: row.ID, FullName: row.FullName, NISN: row.Nisn}
+	}
+	return out, nil
+}

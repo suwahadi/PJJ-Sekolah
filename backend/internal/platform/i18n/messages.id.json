@@ -83,6 +83,45 @@
   "classroom.class_map_required": "Pilih pemetaan kelas lama ke kelas baru untuk tahun ajaran berbeda.",
   "classroom.same_semester": "Semester sumber dan tujuan tidak boleh sama.",
 
+  "upload.purpose_invalid": "Jenis unggahan tidak dikenal.",
+  "upload.file_required": "Pilih file yang akan diunggah.",
+  "upload.type_not_allowed": "Jenis file tidak diizinkan. Jenis yang diizinkan: {types}.",
+  "upload.type_mismatch": "Isi file tidak sesuai dengan ekstensinya.",
+  "upload.macro_rejected": "File Office yang berisi makro tidak diizinkan.",
+  "upload.too_large": "Ukuran file melebihi batas {max} MB.",
+  "upload.image_invalid": "Gambar rusak atau terlalu besar untuk diproses.",
+  "upload.too_many": "Terlalu banyak unggahan. Coba lagi dalam {retry_after_seconds} detik.",
+  "upload.file_unavailable": "Sebagian file tidak ditemukan atau tidak bisa dipakai.",
+
+  "material.number_taken": "Nomor pertemuan ini sudah dipakai.",
+  "material.video_url_invalid": "Tautan video harus berupa tautan YouTube yang valid.",
+  "material.status_invalid": "Status materi tidak valid.",
+
+  "schedule.weekday_invalid": "Hari harus antara Senin dan Minggu.",
+  "schedule.time_invalid": "Gunakan format jam JJ:MM.",
+  "schedule.time_range_invalid": "Jam selesai harus setelah jam mulai.",
+  "schedule.meeting_url_invalid": "Tautan kelas harus diawali https://.",
+  "schedule.teacher_conflict": "Jadwal bentrok dengan jadwal lain milik guru yang sama.",
+  "schedule.class_conflict": "Jadwal bentrok dengan jadwal lain di kelas yang sama.",
+
+  "attendance.status_invalid": "Status presensi tidak valid.",
+  "attendance.close_time_invalid": "Jam tutup harus setelah jam buka dan setelah waktu sekarang.",
+  "attendance.already_open": "Presensi untuk pertemuan ini sudah dibuat.",
+  "attendance.not_open": "Presensi sedang tidak dibuka.",
+  "attendance.finalized": "Presensi sudah ditutup.",
+  "attendance.student_not_in_classroom": "Siswa bukan anggota ruang belajar ini.",
+
+  "assignment.status_invalid": "Status tugas tidak valid.",
+  "assignment.submission_type_invalid": "Tipe pengumpulan harus file, teks, atau keduanya.",
+  "assignment.allowed_type_invalid": "Jenis file {type} tidak diizinkan oleh pengaturan sekolah.",
+  "assignment.file_type_not_allowed": "File {name} tidak sesuai jenis yang diizinkan: {types}.",
+  "assignment.file_too_large": "File {name} melebihi batas {max} MB untuk tugas ini.",
+  "assignment.has_submissions": "Tugas yang sudah memiliki kiriman tidak bisa dihapus.",
+  "assignment.closed": "Tenggat sudah lewat. Kiriman tidak bisa dikirim atau diganti lagi.",
+  "assignment.already_graded": "Kiriman sudah dinilai sehingga tidak bisa diganti.",
+  "assignment.submission_not_current": "Kiriman ini sudah diganti dengan versi yang lebih baru.",
+  "assignment.idempotency_key_reused": "Permintaan ganda terdeteksi. Muat ulang halaman lalu coba lagi.",
+
   "mail.reset_subject": "Atur ulang password {app_name}",
   "mail.reset_body": "Halo {name},\n\nKami menerima permintaan untuk mengatur ulang password akun {app_name} Anda.\nBuka tautan berikut dalam {minutes} menit:\n\n{link}\n\nJika Anda tidak meminta ini, abaikan email ini. Password Anda tidak berubah."
 }

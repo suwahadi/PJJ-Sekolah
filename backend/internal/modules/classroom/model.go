@@ -72,3 +72,37 @@ func assignmentFromRow(row query.ListTeachingAssignmentsRow) Assignment {
 		SubjectName: row.SubjectName, TeacherID: row.TeacherID, TeacherName: row.TeacherName, GradeWeights: weights,
 	}
 }
+
+var errNotMember = fault.New(fault.NotFound, "common.not_found")
+
+type Classroom struct {
+	ID             uuid.UUID
+	SemesterID     uuid.UUID
+	SemesterActive bool
+	ClassID        uuid.UUID
+	ClassName      string
+	GradeLevel     int
+	SubjectID      uuid.UUID
+	SubjectCode    string
+	SubjectName    string
+	TeacherID      uuid.UUID
+	TeacherName    string
+	GradeWeights   setting.Weights
+}
+
+type Membership struct {
+	Classroom Classroom
+	IsAdmin   bool
+	IsTeacher bool
+	IsStudent bool
+}
+
+func (m Membership) CanManage() bool {
+	return m.IsAdmin || m.IsTeacher
+}
+
+type Member struct {
+	ID       uuid.UUID
+	FullName string
+	NISN     *string
+}

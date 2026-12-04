@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type UserRole string
@@ -84,6 +85,48 @@ type AcademicYear struct {
 	DeletedAt *time.Time
 }
 
+type Assignment struct {
+	ID             uuid.UUID
+	ClassroomID    uuid.UUID
+	Title          string
+	Instructions   string
+	DueAt          time.Time
+	MaxScore       int32
+	SubmissionType string
+	AllowedTypes   []string
+	MaxFileMb      int32
+	MaxFiles       int32
+	AllowLate      bool
+	Status         string
+	PublishAt      *time.Time
+	CreatedBy      uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type AttendanceRecord struct {
+	ID         uuid.UUID
+	SessionID  uuid.UUID
+	StudentID  uuid.UUID
+	Status     string
+	Source     string
+	Note       *string
+	RecordedAt time.Time
+	UpdatedBy  *uuid.UUID
+	UpdatedAt  time.Time
+}
+
+type AttendanceSession struct {
+	ID          uuid.UUID
+	MeetingID   uuid.UUID
+	ClassroomID uuid.UUID
+	OpensAt     time.Time
+	ClosesAt    time.Time
+	FinalizedAt *time.Time
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+}
+
 type AuditLog struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
@@ -131,6 +174,20 @@ type Classroom struct {
 	UpdatedAt    time.Time
 }
 
+type File struct {
+	ID           uuid.UUID
+	ObjectKey    string
+	OriginalName string
+	Extension    string
+	Mime         string
+	Size         int64
+	Sha256       string
+	OwnerID      uuid.UUID
+	Purpose      string
+	AttachedAt   *time.Time
+	CreatedAt    time.Time
+}
+
 type ImportJob struct {
 	ID          uuid.UUID
 	Entity      string
@@ -152,6 +209,39 @@ type Major struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt *time.Time
+}
+
+type MaterialView struct {
+	MeetingID     uuid.UUID
+	StudentID     uuid.UUID
+	FirstViewedAt time.Time
+	LastViewedAt  time.Time
+	ViewCount     int32
+}
+
+type Meeting struct {
+	ID          uuid.UUID
+	ClassroomID uuid.UUID
+	Number      int32
+	Title       string
+	Content     string
+	YoutubeID   *string
+	Status      string
+	PublishAt   *time.Time
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type Schedule struct {
+	ID          uuid.UUID
+	ClassroomID uuid.UUID
+	Weekday     int16
+	StartTime   pgtype.Time
+	EndTime     pgtype.Time
+	MeetingUrl  *string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type Semester struct {
@@ -195,6 +285,22 @@ type Subject struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt *time.Time
+}
+
+type Submission struct {
+	ID             uuid.UUID
+	AssignmentID   uuid.UUID
+	StudentID      uuid.UUID
+	Version        int32
+	TextBody       *string
+	IsCurrent      bool
+	IsLate         bool
+	SubmittedAt    time.Time
+	IdempotencyKey string
+	Score          pgtype.Numeric
+	Feedback       *string
+	GradedAt       *time.Time
+	GradedBy       *uuid.UUID
 }
 
 type User struct {

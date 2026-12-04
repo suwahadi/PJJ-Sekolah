@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"pjj/internal/modules/setting"
+	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/fault"
@@ -198,4 +199,66 @@ func (s *Service) CopyAssignments(ctx context.Context, targetSemesterID uuid.UUI
 		return nil
 	})
 	return result, err
+}
+
+func (s *Service) Access(ctx context.Context, actor access.Actor, classroomID uuid.UUID) (Membership, error) {
+	detail, err := s.repo.Detail(ctx, classroomID)
+	if err != nil {
+		return Membership{}, err
+	}
+	membership := Membership{Classroom: detail}
+	switch actor.Role {
+	case access.RoleAdmin:
+		membership.IsAdmin = true
+	case access.RoleTeacher:
+		membership.IsTeacher = detail.TeacherID == actor.UserID
+	case access.RoleStudent:
+		membership.IsStudent, err = s.repo.IsStudent(ctx, classroomID, actor.UserID)
+		if err != nil {
+			return Membership{}, err
+		}
+	}
+	if !membership.IsAdmin && !membership.IsTeacher && !membership.IsStudent {
+		return Membership{}, errNotMember
+	}
+	return membership, nil
+}
+
+func (s *Service) Classrooms(ctx context.Context, actor access.Actor, semesterID *uuid.UUID) ([]Assignment, error) {
+	if semesterID == nil {
+		active, err := s.academic.ActiveSemesterID(ctx)
+		if err != nil {
+			return nil, err
+		}
+		semesterID = &active
+	}
+	switch actor.Role {
+	case access.RoleTeacher:
+		return s.repo.ForTeacher(ctx, *semesterID, actor.UserID)
+	case access.RoleStudent:
+		return s.repo.ForStudent(ctx, *semesterID, actor.UserID)
+	default:
+		return s.repo.List(ctx, *semesterID, Filter{})
+	}
+}
+
+func (s *Service) Members(ctx context.Context, actor access.Actor, classroomID uuid.UUID) (Membership, []Member, error) {
+	membership, err := s.Access(ctx, actor, classroomID)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	students, err := s.repo.Students(ctx, classroomID)
+	return membership, students, err
+}
+
+func (s *Service) StudentIDs(ctx context.Context, classroomID uuid.UUID) ([]uuid.UUID, error) {
+	students, err := s.repo.Students(ctx, classroomID)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(students))
+	for i, student := range students {
+		ids[i] = student.ID
+	}
+	return ids, nil
 }

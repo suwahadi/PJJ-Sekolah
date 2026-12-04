@@ -1,0 +1,266 @@
+package upload
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+
+	"pjj/internal/modules/setting"
+	"pjj/internal/platform/access"
+	"pjj/internal/platform/cache"
+	"pjj/internal/platform/clock"
+	"pjj/internal/platform/config"
+	"pjj/internal/platform/database/query"
+	"pjj/internal/platform/fault"
+	"pjj/internal/platform/storage"
+)
+
+type Store interface {
+	Put(ctx context.Context, key string, body io.Reader, size int64, contentType string) error
+	Delete(ctx context.Context, key string) error
+	PresignDownload(ctx context.Context, key, filename, contentType string, inline bool) (string, error)
+}
+
+type Settings interface {
+	Int(ctx context.Context, key string) int
+	Strings(ctx context.Context, key string) []string
+}
+
+type Limiter interface {
+	Hit(ctx context.Context, key string, limit int64, window time.Duration) (cache.Decision, error)
+}
+
+type AccessCheck func(ctx context.Context, actor access.Actor, file File) (bool, error)
+
+type Deps struct {
+	Repo     *Repository
+	Store    Store
+	Settings Settings
+	Limiter  Limiter
+	Clock    clock.Clock
+}
+
+type Service struct {
+	repo     *Repository
+	store    Store
+	settings Settings
+	limiter  Limiter
+	clock    clock.Clock
+
+	mu     sync.RWMutex
+	checks map[string]AccessCheck
+}
+
+func NewService(d Deps) *Service {
+	return &Service{
+		repo: d.Repo, store: d.Store, settings: d.Settings, limiter: d.Limiter, clock: d.Clock,
+		checks: map[string]AccessCheck{},
+	}
+}
+
+func (s *Service) RegisterAccess(purpose string, check AccessCheck) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.checks[purpose] = check
+}
+
+func (s *Service) categoryLimit(ctx context.Context, category string) int64 {
+	key := setting.KeyMaxMBDocument
+	switch category {
+	case categoryImage:
+		key = setting.KeyMaxMBImage
+	case categoryAudio:
+		key = setting.KeyMaxMBAudio
+	}
+	return int64(s.settings.Int(ctx, key)) << 20
+}
+
+func (s *Service) checkRate(ctx context.Context, actor access.Actor) error {
+	limit := s.settings.Int(ctx, setting.KeyRateUploadsPerMinute)
+	if limit == 0 {
+		return nil
+	}
+	decision, err := s.limiter.Hit(ctx, "upload:user:"+actor.UserID.String(), int64(limit), time.Minute)
+	if err != nil {
+		return err
+	}
+	if !decision.Allowed {
+		return errTooManyUploads.WithParam("retry_after_seconds", int(decision.RetryAfter.Seconds()))
+	}
+	return nil
+}
+
+func (s *Service) Upload(ctx context.Context, actor access.Actor, purpose, fileName string, body io.Reader) (File, error) {
+	roles, ok := purposeRoles(purpose)
+	if !ok {
+		return File{}, errPurpose
+	}
+	if !actor.HasRole(roles...) {
+		return File{}, fault.ErrForbidden
+	}
+	if err := s.checkRate(ctx, actor); err != nil {
+		return File{}, err
+	}
+	name := cleanName(fileName)
+	ext := extensionOf(name)
+	if macroExtensions[ext] {
+		return File{}, errMacro
+	}
+	kind, known := fileTypes[ext]
+	if !known || !slices.Contains(s.settings.Strings(ctx, setting.KeyAllowedTypes), ext) {
+		return File{}, errTypeNotAllowed.WithParam("types", strings.Join(s.settings.Strings(ctx, setting.KeyAllowedTypes), ", "))
+	}
+	limit := s.categoryLimit(ctx, kind.category)
+	spooledFile, err := spool(body, limit)
+	if err != nil {
+		if fault.HasCode(err, errTooLarge.Code) {
+			return File{}, errTooLarge.WithParam("max", limit>>20)
+		}
+		return File{}, err
+	}
+	defer spooledFile.Close()
+	mime, err := detect(spooledFile, ext)
+	if err != nil {
+		return File{}, err
+	}
+	if kind.ooxml {
+		macro, err := containsMacro(spooledFile)
+		if err != nil {
+			return File{}, err
+		}
+		if macro {
+			return File{}, errMacro
+		}
+		if _, err := spooledFile.file.Seek(0, io.SeekStart); err != nil {
+			return File{}, err
+		}
+	}
+	var content io.Reader = spooledFile.file
+	size := spooledFile.size
+	if kind.category == categoryImage {
+		encoded, err := reencodeImage(spooledFile, imageOptions{
+			maxPixels: s.settings.Int(ctx, setting.KeyImageMaxPx),
+			quality:   s.settings.Int(ctx, setting.KeyImageQuality),
+		})
+		if err != nil {
+			return File{}, err
+		}
+		content, size, mime, ext = bytes.NewReader(encoded), int64(len(encoded)), "image/webp", "webp"
+		name = replaceExtension(name, ext)
+	}
+	key := storage.NewObjectKey(purpose)
+	if err := s.store.Put(ctx, key, content, size, mime); err != nil {
+		return File{}, err
+	}
+	created, err := s.repo.Create(ctx, query.CreateFileParams{
+		ObjectKey: key, OriginalName: name, Extension: ext, Mime: mime, Size: size, Sha256: spooledFile.sha256,
+		OwnerID: actor.UserID, Purpose: purpose,
+	})
+	if err != nil {
+		_ = s.store.Delete(context.WithoutCancel(ctx), key)
+		return File{}, err
+	}
+	return created, nil
+}
+
+func (s *Service) Get(ctx context.Context, id uuid.UUID) (File, error) {
+	return s.repo.Get(ctx, id)
+}
+
+func (s *Service) Claim(ctx context.Context, actor access.Actor, purpose string, ids []uuid.UUID) ([]File, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	unique := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if !slices.Contains(unique, id) {
+			unique = append(unique, id)
+		}
+	}
+	found, err := s.repo.ByIDs(ctx, unique)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[uuid.UUID]File, len(found))
+	for _, file := range found {
+		byID[file.ID] = file
+	}
+	out := make([]File, 0, len(unique))
+	for _, id := range unique {
+		file, ok := byID[id]
+		if !ok || file.Purpose != purpose || (file.AttachedAt == nil && file.OwnerID != actor.UserID) {
+			return nil, errFileUnavailable
+		}
+		if file.AttachedAt != nil && file.OwnerID != actor.UserID && actor.Role != access.RoleAdmin {
+			allowed, err := s.CanAccess(ctx, actor, file)
+			if err != nil {
+				return nil, err
+			}
+			if !allowed {
+				return nil, errFileUnavailable
+			}
+		}
+		out = append(out, file)
+	}
+	if err := s.repo.MarkAttached(ctx, unique, s.clock.Now()); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Service) CanAccess(ctx context.Context, actor access.Actor, file File) (bool, error) {
+	if file.OwnerID == actor.UserID || actor.Role == access.RoleAdmin {
+		return true, nil
+	}
+	if file.Purpose == PurposeBranding {
+		return true, nil
+	}
+	s.mu.RLock()
+	check, ok := s.checks[file.Purpose]
+	s.mu.RUnlock()
+	if !ok {
+		return false, nil
+	}
+	return check(ctx, actor, file)
+}
+
+func (s *Service) DownloadURL(ctx context.Context, actor access.Actor, id uuid.UUID, inline bool) (string, error) {
+	file, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	allowed, err := s.CanAccess(ctx, actor, file)
+	if err != nil {
+		return "", err
+	}
+	if !allowed {
+		return "", fault.ErrNotFound
+	}
+	inline = inline && (IsImageExtension(file.Extension) || file.Extension == "pdf")
+	return s.store.PresignDownload(ctx, file.ObjectKey, file.OriginalName, file.Mime, inline)
+}
+
+func (s *Service) PurgeOrphans(ctx context.Context) (int, error) {
+	orphans, err := s.repo.Orphans(ctx, s.clock.Now().Add(-config.OrphanFileTTL), config.OrphanFileBatch)
+	if err != nil {
+		return 0, err
+	}
+	removed := 0
+	for _, file := range orphans {
+		if err := s.store.Delete(ctx, file.ObjectKey); err != nil {
+			return removed, err
+		}
+		affected, err := s.repo.Delete(ctx, file.ID)
+		if err != nil {
+			return removed, err
+		}
+		removed += int(affected)
+	}
+	return removed, nil
+}

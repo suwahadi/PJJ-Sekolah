@@ -9,10 +9,15 @@ import (
 	"time"
 
 	"pjj/internal/modules/academic"
+	"pjj/internal/modules/assignment"
+	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/material"
+	"pjj/internal/modules/schedule"
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/upload"
 	"pjj/internal/modules/user"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/config"
@@ -57,6 +62,11 @@ func (c *Container) routables() []routable {
 		academic.NewHandler(c.Academic),
 		user.NewHandler(c.Users),
 		classroom.NewHandler(c.Classrooms),
+		upload.NewHandler(c.Uploads),
+		material.NewHandler(c.Materials, c.Clock),
+		schedule.NewHandler(c.Schedules),
+		attendance.NewHandler(c.Attendance),
+		assignment.NewHandler(c.Assignments, c.Clock),
 	}
 }
 

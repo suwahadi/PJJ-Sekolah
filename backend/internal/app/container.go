@@ -5,10 +5,15 @@ import (
 	"log/slog"
 
 	"pjj/internal/modules/academic"
+	"pjj/internal/modules/assignment"
+	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/material"
+	"pjj/internal/modules/schedule"
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/upload"
 	"pjj/internal/modules/user"
 	"pjj/internal/platform/cache"
 	"pjj/internal/platform/clock"
@@ -21,21 +26,27 @@ import (
 )
 
 type Container struct {
-	Config     config.Config
-	Logger     *slog.Logger
-	Clock      clock.Clock
-	DB         *database.DB
-	Cache      *cache.Cache
-	Keyring    *crypto.Keyring
-	Jobs       jobs.Enqueuer
-	Storage    *storage.Manager
-	Mailer     *mailer.Mailer
-	Audit      *audit.Service
-	Settings   *setting.Service
-	Auth       *auth.Service
-	Users      *user.Service
-	Academic   *academic.Service
-	Classrooms *classroom.Service
+	Config      config.Config
+	Logger      *slog.Logger
+	Clock       clock.Clock
+	DB          *database.DB
+	Cache       *cache.Cache
+	Keyring     *crypto.Keyring
+	Jobs        jobs.Enqueuer
+	Storage     *storage.Manager
+	Mailer      *mailer.Mailer
+	Audit       *audit.Service
+	Settings    *setting.Service
+	Auth        *auth.Service
+	Users       *user.Service
+	Academic    *academic.Service
+	Classrooms  *classroom.Service
+	Uploads     *upload.Service
+	Materials   *material.Service
+	Schedules   *schedule.Service
+	Attendance  *attendance.Service
+	Assignments *assignment.Service
+	fileStore   upload.Store
 }
 
 func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
@@ -73,11 +84,13 @@ type Parts struct {
 	Cache   *cache.Cache
 	Keyring *crypto.Keyring
 	Jobs    jobs.Enqueuer
+	Store   upload.Store
 }
 
 func Assemble(p Parts) *Container {
 	c := &Container{
 		Config: p.Config, Logger: p.Logger, Clock: p.Clock, DB: p.DB, Cache: p.Cache, Keyring: p.Keyring, Jobs: p.Jobs,
+		fileStore: p.Store,
 	}
 	c.build()
 	return c
@@ -108,6 +121,34 @@ func (c *Container) build() {
 		Repo: classroom.NewRepository(c.DB), DB: c.DB, Academic: c.Academic, Teachers: c.Users,
 		Settings: c.Settings, Clock: c.Clock,
 	})
+	c.buildLearning()
+}
+
+func (c *Container) buildLearning() {
+	if c.fileStore == nil {
+		c.fileStore = c.Storage
+	}
+	c.Uploads = upload.NewService(upload.Deps{
+		Repo: upload.NewRepository(c.DB), Store: c.fileStore, Settings: c.Settings, Limiter: c.Cache, Clock: c.Clock,
+	})
+	c.Materials = material.NewService(material.Deps{
+		Repo: material.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads, Clock: c.Clock,
+	})
+	c.Schedules = schedule.NewService(schedule.Deps{
+		Repo: schedule.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic,
+		Settings: c.Settings, Clock: c.Clock,
+	})
+	c.Attendance = attendance.NewService(attendance.Deps{
+		Repo: attendance.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Meetings: c.Materials,
+		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
+	})
+	c.Assignments = assignment.NewService(assignment.Deps{
+		Repo: assignment.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads,
+		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
+	})
+	c.Uploads.RegisterAccess(upload.PurposeMaterial, c.Materials.FileAccess)
+	c.Uploads.RegisterAccess(upload.PurposeAssignment, c.Assignments.AttachmentAccess)
+	c.Uploads.RegisterAccess(upload.PurposeSubmission, c.Assignments.SubmissionAccess)
 }
 
 func (c *Container) Close() {
