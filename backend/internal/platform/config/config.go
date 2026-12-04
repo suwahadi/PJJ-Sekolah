@@ -49,6 +49,13 @@ const (
 	JobMaxAttempts          = 10
 	WorkerConcurrency       = 20
 	ExportTTL               = 24 * time.Hour
+	MaxNameLen              = 120
+	MaxCodeLen              = 16
+	MaxEmailLen             = 254
+	MaxIdentifierLen        = 32
+	MaxImportRows           = 3000
+	MaxImportErrorsShown    = 200
+	ImportJobRetention      = 7 * 24 * time.Hour
 )
 
 func HashConcurrency() int {

@@ -13,7 +13,7 @@ var codePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`fault\.(?:New|Wrap)\(fault\.\w+,\s*"([a-z_]+\.[a-z_.]+)"`),
 	regexp.MustCompile(`WithField\([^,]+,\s*"([a-z_]+\.[a-z_.]+)"\)`),
 	regexp.MustCompile(`i18n\.T\("([a-z_]+\.[a-z_.]+)"`),
-	regexp.MustCompile(`Code\w*\s*=\s*"([a-z_]+\.[a-z_.]+)"`),
+	regexp.MustCompile(`(?:C|c)ode\w*\s*=\s*"([a-z_]+\.[a-z_.]+)"`),
 }
 
 func TestEveryReferencedCodeHasMessage(t *testing.T) {

@@ -16,20 +16,22 @@ import (
 )
 
 const (
-	purposeSettings = "pjj/settings/v1"
-	purposeBackup   = "pjj/backup/v1"
-	purposeSigning  = "pjj/signing/v1"
-	purposeSeed     = "pjj/seed/v1"
-	keyLength       = 32
+	purposeSettings     = "pjj/settings/v1"
+	purposeBackup       = "pjj/backup/v1"
+	purposeSigning      = "pjj/signing/v1"
+	purposeSeed         = "pjj/seed/v1"
+	purposeInitialLogin = "pjj/initial-login/v1"
+	keyLength           = 32
 )
 
 var ErrDecrypt = errors.New("crypto: unable to decrypt value")
 
 type Keyring struct {
-	settings []byte
-	backup   []byte
-	signing  []byte
-	seed     []byte
+	settings   []byte
+	backup     []byte
+	signing    []byte
+	seed       []byte
+	credential []byte
 }
 
 func NewKeyring(master []byte) (*Keyring, error) {
@@ -52,23 +54,43 @@ func NewKeyring(master []byte) (*Keyring, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Keyring{settings: settings, backup: backup, signing: signing, seed: seed}, nil
+	credential, err := derive(purposeInitialLogin)
+	if err != nil {
+		return nil, err
+	}
+	return &Keyring{settings: settings, backup: backup, signing: signing, seed: seed, credential: credential}, nil
 }
 
 func (k *Keyring) SealSetting(plaintext string) (string, error) {
-	sealed, err := seal(k.settings, []byte(plaintext))
+	return sealString(k.settings, plaintext)
+}
+
+func (k *Keyring) OpenSetting(encoded string) (string, error) {
+	return openString(k.settings, encoded)
+}
+
+func (k *Keyring) SealCredential(plaintext string) (string, error) {
+	return sealString(k.credential, plaintext)
+}
+
+func (k *Keyring) OpenCredential(encoded string) (string, error) {
+	return openString(k.credential, encoded)
+}
+
+func sealString(key []byte, plaintext string) (string, error) {
+	sealed, err := seal(key, []byte(plaintext))
 	if err != nil {
 		return "", err
 	}
 	return base64.StdEncoding.EncodeToString(sealed), nil
 }
 
-func (k *Keyring) OpenSetting(encoded string) (string, error) {
+func openString(key []byte, encoded string) (string, error) {
 	sealed, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
 		return "", ErrDecrypt
 	}
-	plaintext, err := open(k.settings, sealed)
+	plaintext, err := open(key, sealed)
 	if err != nil {
 		return "", err
 	}

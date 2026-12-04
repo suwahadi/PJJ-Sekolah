@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"unicode/utf8"
 )
 
 type Kind int
@@ -22,11 +23,12 @@ const (
 )
 
 type Error struct {
-	Kind   Kind
-	Code   string
-	Fields map[string]string
-	Params map[string]any
-	cause  error
+	Kind        Kind
+	Code        string
+	Fields      map[string]string
+	Params      map[string]any
+	FieldParams map[string]map[string]any
+	cause       error
 }
 
 func New(kind Kind, code string) *Error {
@@ -71,13 +73,27 @@ func (e *Error) WithParam(name string, value any) *Error {
 	return clone
 }
 
+func (e *Error) ParamsFor(field string) map[string]any {
+	specific := e.FieldParams[field]
+	if len(specific) == 0 {
+		return e.Params
+	}
+	merged := maps.Clone(e.Params)
+	if merged == nil {
+		merged = map[string]any{}
+	}
+	maps.Copy(merged, specific)
+	return merged
+}
+
 func (e *Error) clone() *Error {
 	return &Error{
-		Kind:   e.Kind,
-		Code:   e.Code,
-		Fields: maps.Clone(e.Fields),
-		Params: maps.Clone(e.Params),
-		cause:  e.cause,
+		Kind:        e.Kind,
+		Code:        e.Code,
+		Fields:      maps.Clone(e.Fields),
+		Params:      maps.Clone(e.Params),
+		FieldParams: maps.Clone(e.FieldParams),
+		cause:       e.cause,
 	}
 }
 
@@ -96,6 +112,7 @@ func HasCode(err error, code string) bool {
 
 type Fields struct {
 	fields map[string]string
+	params map[string]map[string]any
 }
 
 func (f *Fields) Add(field, code string) {
@@ -107,9 +124,29 @@ func (f *Fields) Add(field, code string) {
 	}
 }
 
+func (f *Fields) AddWith(field, code string, params map[string]any) {
+	if _, exists := f.fields[field]; exists {
+		return
+	}
+	f.Add(field, code)
+	if f.params == nil {
+		f.params = map[string]map[string]any{}
+	}
+	f.params[field] = params
+}
+
 func (f *Fields) Check(condition bool, field, code string) {
 	if !condition {
 		f.Add(field, code)
+	}
+}
+
+func (f *Fields) Text(field, value string, required bool, maxLen int) {
+	switch {
+	case value == "" && required:
+		f.Add(field, CodeRequired)
+	case utf8.RuneCountInString(value) > maxLen:
+		f.AddWith(field, CodeTooLong, map[string]any{"max": maxLen})
 	}
 }
 
@@ -121,7 +158,7 @@ func (f *Fields) Err() error {
 	if f.Empty() {
 		return nil
 	}
-	return &Error{Kind: Invalid, Code: CodeValidation, Fields: maps.Clone(f.fields)}
+	return &Error{Kind: Invalid, Code: CodeValidation, Fields: maps.Clone(f.fields), FieldParams: maps.Clone(f.params)}
 }
 
 const (

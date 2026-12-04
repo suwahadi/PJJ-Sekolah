@@ -103,7 +103,7 @@ func WriteError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err
 	if len(appErr.Fields) > 0 {
 		payload.Fields = make(map[string]string, len(appErr.Fields))
 		for field, code := range appErr.Fields {
-			payload.Fields[field] = i18n.T(code, appErr.Params)
+			payload.Fields[field] = i18n.T(code, appErr.ParamsFor(field))
 		}
 	}
 	if seconds, ok := appErr.Params["retry_after_seconds"]; ok {

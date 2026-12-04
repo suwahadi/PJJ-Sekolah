@@ -179,3 +179,12 @@ func ClientIP(r *http.Request) string {
 	}
 	return host
 }
+
+func ParseDate(raw string) (time.Time, bool) {
+	parsed, err := time.Parse(time.DateOnly, strings.TrimSpace(raw))
+	return parsed, err == nil
+}
+
+func FormatDate(value time.Time) string {
+	return value.Format(time.DateOnly)
+}
