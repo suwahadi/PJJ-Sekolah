@@ -312,10 +312,10 @@ Arsitekturnya modular monolith: satu binary Go dengan tiga perintah, `api`, `wor
 | Docker Engine + Compose plugin | Stabil terbaru dari repo resmi Docker | Runtime container |
 | Go | 1.27.x | Backend API dan worker |
 | PostgreSQL | 19.x | Database utama |
-| Redis | 8.10.x | Cache, sesi, rate limit, pub/sub |
+| Redis | 8.12.x | Cache, sesi, rate limit, pub/sub |
 | React | 19.3.x + TypeScript + Vite | Frontend SPA / PWA |
 | Caddy | 2.11.x | Reverse proxy, HTTPS otomatis (sertifikat IP), file statis |
-| Garage | v2.3.x | Object storage S3 lokal |
+| Garage | v2.6.x | Object storage S3 lokal |
 | Node.js | LTS aktif, hanya di tahap build | Build frontend |
 
 **Library backend (Go)**

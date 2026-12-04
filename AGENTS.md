@@ -14,8 +14,8 @@ PJJ Sekolah is a distance-learning LMS for a single Indonesian school (SD, SMP, 
 | Runtime | Docker Engine + Compose plugin |
 | Backend | Go 1.27.x, `net/http`, pgx v5, sqlc, goose, River, go-redis v9, AWS SDK for Go v2 |
 | Database | PostgreSQL 19.x |
-| Cache | Redis 8.10.x |
-| Object storage | Garage v2.3.x (S3), switchable to an external S3 provider in settings |
+| Cache | Redis 8.12.x |
+| Object storage | Garage v2.6.x (S3), switchable to an external S3 provider in settings |
 | Frontend | React 19.3.x, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS v4, vite-plugin-pwa |
 | Proxy | Caddy 2.11.x |
 
