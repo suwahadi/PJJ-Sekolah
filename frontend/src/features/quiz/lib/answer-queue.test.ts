@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { ApiError, NetworkError } from "../../../shared/api/client";
+import { closeDatabaseForTests } from "../../../shared/lib/idb";
+import { type PendingAnswer, pendingCount, queueAnswer, saveAnswer } from "./answer-queue";
+
+beforeEach(async () => {
+  await closeDatabaseForTests();
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase("pjj");
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+  });
+});
+
+describe("answer queue", () => {
+  it("keeps answers queued while offline and sends them once online", async () => {
+    const sent: PendingAnswer[] = [];
+    let online = false;
+    const send = async (answer: PendingAnswer) => {
+      if (!online) {
+        throw new NetworkError("offline");
+      }
+      sent.push(answer);
+    };
+    const offline = await saveAnswer("attempt-1", "item-1", { option_id: "a" }, send);
+    expect(offline.remaining).toBe(1);
+    expect(await pendingCount("attempt-1")).toBe(1);
+
+    online = true;
+    const flushed = await saveAnswer("attempt-1", "item-2", { option_id: "b" }, send);
+    expect(flushed.sent).toBe(2);
+    expect(await pendingCount("attempt-1")).toBe(0);
+    expect(sent.map((a) => a.itemId)).toEqual(["item-1", "item-2"]);
+  });
+
+  it("keeps only the latest answer per question with a fresh idempotency key", async () => {
+    const first = await queueAnswer("attempt-1", "item-1", { option_id: "a" });
+    const second = await queueAnswer("attempt-1", "item-1", { option_id: "b" });
+    expect(second.idempotencyKey).not.toBe(first.idempotencyKey);
+    expect(await pendingCount("attempt-1")).toBe(1);
+  });
+
+  it("drops answers the server permanently rejects", async () => {
+    const send = async () => {
+      throw new ApiError(409, "quiz.attempt_closed", "closed");
+    };
+    const result = await saveAnswer("attempt-1", "item-1", { option_id: "a" }, send);
+    expect(result.rejected).toHaveLength(1);
+    expect(await pendingCount("attempt-1")).toBe(0);
+  });
+});
