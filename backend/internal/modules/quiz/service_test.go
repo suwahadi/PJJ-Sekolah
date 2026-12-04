@@ -2,6 +2,7 @@ package quiz_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -197,6 +198,20 @@ func TestStudentViewNeverLeaksKeys(t *testing.T) {
 	again, err := f.env.Quizzes.Submit(ctx, alice, first.ID)
 	if err != nil || again.ID != first.ID {
 		t.Fatalf("submitting twice must be idempotent: %v", err)
+	}
+	if _, _, err := f.env.Quizzes.Timeline(ctx, alice, first.ID); err == nil {
+		t.Fatal("students cannot read the exam timeline")
+	}
+	_, timeline, err := f.env.Quizzes.Timeline(ctx, f.teacher, first.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for _, entry := range timeline {
+		kinds = append(kinds, entry.Type)
+	}
+	if strings.Join(kinds, ",") != "started,answer_saved,answer_saved,submitted" {
+		t.Fatalf("timeline must list the start, each accepted answer and the submission: %v", kinds)
 	}
 	if _, _, err := f.env.Quizzes.Answer(ctx, alice, first.ID, mcqItem.ID, quiz.AnswerInput{OptionID: &correct, Revision: 3, IdempotencyKey: "k5"}); !fault.HasCode(err, "quiz.attempt_closed") {
 		t.Fatalf("answers after submission must be rejected, got %v", err)

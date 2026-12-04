@@ -18,7 +18,7 @@ import (
 	"pjj/internal/platform/fault"
 	"pjj/internal/platform/i18n"
 	"pjj/internal/platform/jobs"
-	"pjj/internal/platform/pdf"
+	"pjj/internal/platform/printout"
 )
 
 type Classrooms interface {
@@ -46,38 +46,34 @@ type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
-type Letterheads interface {
-	Letterhead(ctx context.Context) pdf.Letterhead
-}
-
 type Deps struct {
-	Repo        *Repository
-	DB          *database.DB
-	Classrooms  Classrooms
-	Academic    Academic
-	Settings    Settings
-	Audit       Auditor
-	Jobs        jobs.Enqueuer
-	Letterheads Letterheads
-	Clock       clock.Clock
+	Repo       *Repository
+	DB         *database.DB
+	Classrooms Classrooms
+	Academic   Academic
+	Settings   Settings
+	Audit      Auditor
+	Jobs       jobs.Enqueuer
+	Printouts  printout.Source
+	Clock      clock.Clock
 }
 
 type Service struct {
-	repo        *Repository
-	db          *database.DB
-	classrooms  Classrooms
-	academic    Academic
-	settings    Settings
-	audit       Auditor
-	jobs        jobs.Enqueuer
-	letterheads Letterheads
-	clock       clock.Clock
+	repo       *Repository
+	db         *database.DB
+	classrooms Classrooms
+	academic   Academic
+	settings   Settings
+	audit      Auditor
+	jobs       jobs.Enqueuer
+	printouts  printout.Source
+	clock      clock.Clock
 }
 
 func NewService(d Deps) *Service {
 	return &Service{
 		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, academic: d.Academic, settings: d.Settings, audit: d.Audit,
-		jobs: d.Jobs, letterheads: d.Letterheads, clock: d.Clock,
+		jobs: d.Jobs, printouts: d.Printouts, clock: d.Clock,
 	}
 }
 

@@ -21,6 +21,7 @@ import (
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/quiz"
+	"pjj/internal/modules/report"
 	"pjj/internal/modules/schedule"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
@@ -79,6 +80,7 @@ func (c *Container) routables() []routable {
 		announcement.NewHandler(c.Announcements, c.Clock),
 		discussion.NewHandler(c.Discussions),
 		notification.NewHandler(c.Notifications, c.Hub, c.Clock),
+		report.NewHandler(c.Reports),
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"pjj/internal/platform/i18n"
 	"pjj/internal/platform/mailer"
 	"pjj/internal/platform/pdf"
+	"pjj/internal/platform/printout"
 	"pjj/internal/platform/storage"
 )
 
@@ -116,13 +117,13 @@ func anyAccess(checks ...upload.AccessCheck) upload.AccessCheck {
 	}
 }
 
-type letterheads struct {
+type printouts struct {
 	settings *setting.Service
 	uploads  *upload.Service
 	logger   *slog.Logger
 }
 
-func (l letterheads) Letterhead(ctx context.Context) pdf.Letterhead {
+func (l printouts) letterhead(ctx context.Context) pdf.Letterhead {
 	name := l.settings.String(ctx, setting.KeySchoolName)
 	if name == "" {
 		name = l.settings.String(ctx, setting.KeyAppName)
@@ -147,4 +148,13 @@ func (l letterheads) Letterhead(ctx context.Context) pdf.Letterhead {
 		}
 	}
 	return head
+}
+
+func (l printouts) Branding(ctx context.Context) printout.Branding {
+	return printout.Branding{
+		Letterhead:    l.letterhead(ctx),
+		PrincipalName: l.settings.String(ctx, setting.KeyPrincipalName),
+		PrincipalNIP:  l.settings.String(ctx, setting.KeyPrincipalNIP),
+		Location:      l.settings.Location(ctx),
+	}
 }

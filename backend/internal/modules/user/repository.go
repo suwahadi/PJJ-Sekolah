@@ -166,3 +166,7 @@ func (r *Repository) ActiveIDs(ctx context.Context, roles []access.Role) ([]uuid
 	}
 	return r.db.Q(ctx).ListActiveUserIDs(ctx, names)
 }
+
+func (r *Repository) ClassCredentials(ctx context.Context, classID uuid.UUID) ([]query.ListClassCredentialsRow, error) {
+	return r.db.Q(ctx).ListClassCredentials(ctx, classID)
+}

@@ -246,6 +246,48 @@ func (q *Queries) ListActiveUserIDs(ctx context.Context, roles []string) ([]uuid
 	return items, nil
 }
 
+const listClassCredentials = `-- name: ListClassCredentials :many
+SELECT u.id, u.full_name, u.nisn, u.initial_password, u.must_change_password
+FROM class_enrollments e
+JOIN users u ON u.id = e.student_id
+WHERE e.class_id = $1 AND u.is_active AND u.deleted_at IS NULL
+ORDER BY u.full_name, u.id
+`
+
+type ListClassCredentialsRow struct {
+	ID                 uuid.UUID
+	FullName           string
+	Nisn               *string
+	InitialPassword    *string
+	MustChangePassword bool
+}
+
+func (q *Queries) ListClassCredentials(ctx context.Context, classID uuid.UUID) ([]ListClassCredentialsRow, error) {
+	rows, err := q.db.Query(ctx, listClassCredentials, classID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClassCredentialsRow{}
+	for rows.Next() {
+		var i ListClassCredentialsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FullName,
+			&i.Nisn,
+			&i.InitialPassword,
+			&i.MustChangePassword,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.email, u.must_change_password, u.is_active,
     u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name

@@ -5,11 +5,11 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"time"
 
 	"pjj/internal/modules/setting"
 	"pjj/internal/platform/i18n"
 	"pjj/internal/platform/pdf"
+	"pjj/internal/platform/printout"
 	"pjj/internal/platform/sheet"
 )
 
@@ -25,13 +25,6 @@ func label(code string) string {
 	return i18n.T(labelPrefix+code, nil)
 }
 
-func FormatScore(value *float64) string {
-	if value == nil {
-		return "-"
-	}
-	return strings.Replace(strconv.FormatFloat(*value, 'f', 2, 64), ".", ",", 1)
-}
-
 func cell(value *float64) any {
 	if value == nil {
 		return ""
@@ -44,31 +37,6 @@ func status(passed bool) string {
 		return label("passed")
 	}
 	return label("failed")
-}
-
-func FormatDate(t time.Time) string {
-	months := strings.Split(i18n.T("common.month_names", nil), "|")
-	month := t.Month().String()
-	if len(months) == 12 {
-		month = months[t.Month()-1]
-	}
-	return strconv.Itoa(t.Day()) + " " + month + " " + strconv.Itoa(t.Year())
-}
-
-func (s *Service) footer(ctx context.Context) string {
-	return i18n.T("grading.export.printed", map[string]any{"date": FormatDate(s.clock.Now().In(s.settings.Location(ctx)))})
-}
-
-func (s *Service) signature(ctx context.Context, doc *pdf.Document) {
-	name := s.settings.String(ctx, setting.KeyPrincipalName)
-	if name == "" {
-		return
-	}
-	lines := []string{name}
-	if nip := s.settings.String(ctx, setting.KeyPrincipalNIP); nip != "" {
-		lines = append(lines, i18n.T("grading.export.nip", map[string]any{"nip": nip}))
-	}
-	doc.Signature(FormatDate(s.clock.Now().In(s.settings.Location(ctx))), label("principal"), lines, tableFontSize)
 }
 
 func weightsText(w setting.Weights) string {
@@ -86,9 +54,9 @@ func (s *Service) WriteRecap(ctx context.Context, w io.Writer, recap Recap, form
 		}
 		return sheet.WriteValues(w, rows)
 	}
-	doc := pdf.New(pdf.Portrait)
-	doc.SetFooter(s.footer(ctx))
-	doc.DrawLetterhead(s.letterheads.Letterhead(ctx))
+	branding := s.printouts.Branding(ctx)
+	now := s.clock.Now()
+	doc := printout.Start(branding, pdf.Portrait, now)
 	doc.Paragraph(12, true, pdf.Center, i18n.T("grading.export.recap_title", nil))
 	doc.Move(4)
 	doc.KeyValues(9, 110, [][2]string{
@@ -102,15 +70,15 @@ func (s *Service) WriteRecap(ctx context.Context, w io.Writer, recap Recap, form
 	rows := make([][]string, len(recap.Students))
 	for i, student := range recap.Students {
 		final := student.FinalScore
-		rows[i] = []string{strconv.Itoa(i + 1), deref(student.NISN), student.FullName, FormatScore(student.AssignmentAvg),
-			FormatScore(student.QuizAvg), FormatScore(student.AttendancePct), FormatScore(&final), status(student.Passed)}
+		rows[i] = []string{strconv.Itoa(i + 1), deref(student.NISN), student.FullName, printout.Number(student.AssignmentAvg),
+			printout.Number(student.QuizAvg), printout.Number(student.AttendancePct), printout.Number(&final), status(student.Passed)}
 	}
 	doc.Table([]pdf.Column{
 		{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 22},
 		{Title: header[3], Width: 7, Align: pdf.Right}, {Title: header[4], Width: 7, Align: pdf.Right},
 		{Title: header[5], Width: 8, Align: pdf.Right}, {Title: header[6], Width: 8, Align: pdf.Right}, {Title: header[7], Width: 10},
 	}, rows, tableFontSize)
-	s.signature(ctx, doc)
+	printout.Sign(doc, branding, now, tableFontSize)
 	return doc.Write(w)
 }
 
@@ -131,9 +99,9 @@ func (s *Service) WriteLedger(ctx context.Context, w io.Writer, ledger Ledger, f
 		}
 		return sheet.WriteValues(w, rows)
 	}
-	doc := pdf.New(pdf.Landscape)
-	doc.SetFooter(s.footer(ctx))
-	doc.DrawLetterhead(s.letterheads.Letterhead(ctx))
+	branding := s.printouts.Branding(ctx)
+	now := s.clock.Now()
+	doc := printout.Start(branding, pdf.Landscape, now)
 	doc.Paragraph(12, true, pdf.Center, i18n.T("grading.export.ledger_title", map[string]any{"class": ledger.ClassName}))
 	doc.Paragraph(9, false, pdf.Center, ledger.SemesterLabel)
 	doc.Move(6)
@@ -146,9 +114,9 @@ func (s *Service) WriteLedger(ctx context.Context, w io.Writer, ledger Ledger, f
 	for i, row := range ledger.Rows {
 		cells := []string{strconv.Itoa(i + 1), deref(row.NISN), row.FullName}
 		for _, score := range row.Scores {
-			cells = append(cells, FormatScore(score))
+			cells = append(cells, printout.Number(score))
 		}
-		rows[i] = append(cells, FormatScore(row.Average))
+		rows[i] = append(cells, printout.Number(row.Average))
 	}
 	doc.Table(columns, rows, tableFontSize)
 	legend := make([]string, len(ledger.Subjects))
@@ -158,7 +126,7 @@ func (s *Service) WriteLedger(ctx context.Context, w io.Writer, ledger Ledger, f
 	if len(legend) > 0 {
 		doc.Paragraph(8, false, pdf.Left, strings.Join(legend, " · "))
 	}
-	s.signature(ctx, doc)
+	printout.Sign(doc, branding, now, tableFontSize)
 	return doc.Write(w)
 }
 

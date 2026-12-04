@@ -37,6 +37,7 @@ type Settings interface {
 
 type Sealer interface {
 	SealCredential(plaintext string) (string, error)
+	OpenCredential(encoded string) (string, error)
 }
 
 type Auditor interface {
@@ -115,6 +116,26 @@ func (s *Service) newPassword(ctx context.Context) (string, string, *string, err
 		return "", "", nil, err
 	}
 	return password, hash, &sealed, nil
+}
+
+func (s *Service) Credentials(ctx context.Context, classID uuid.UUID) ([]Credential, error) {
+	rows, err := s.repo.ClassCredentials(ctx, classID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Credential, len(rows))
+	for i, row := range rows {
+		out[i] = Credential{ID: row.ID, FullName: row.FullName, NISN: row.Nisn}
+		if !row.MustChangePassword || row.InitialPassword == nil {
+			continue
+		}
+		password, err := s.sealer.OpenCredential(*row.InitialPassword)
+		if err != nil {
+			return nil, err
+		}
+		out[i].InitialPassword = &password
+	}
+	return out, nil
 }
 
 func (s *Service) ActiveIDs(ctx context.Context, roles ...access.Role) ([]uuid.UUID, error) {

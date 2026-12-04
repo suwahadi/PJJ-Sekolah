@@ -24,6 +24,7 @@ func (h *Handler) Routes(r *httpx.Router) {
 	r.Handle("POST /attempts/{id}/events", h.event, student)
 	r.Handle("POST /attempts/{id}/submit", h.submit, student)
 	r.Handle("GET /attempts/{id}/events", h.events, staff)
+	r.Handle("GET /attempts/{id}/timeline", h.timeline, staff)
 	r.Handle("POST /attempts/{id}/unlock", h.control(h.unlock), staff)
 	r.Handle("POST /attempts/{id}/extend", h.control(h.extend), staff)
 	r.Handle("POST /attempts/{id}/reset", h.control(h.reset), staff)

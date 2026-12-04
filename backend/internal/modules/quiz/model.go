@@ -39,6 +39,9 @@ const (
 	EventUnlocked         = "unlocked"
 	EventExtended         = "extended"
 	EventReset            = "reset"
+	EventAnswerSaved      = "answer_saved"
+	TimelineStarted       = "started"
+	TimelineSubmitted     = "submitted"
 
 	typeMCQ   = "mcq"
 	typeEssay = "essay"
@@ -345,4 +348,11 @@ func answerFromRow(row query.AttemptAnswer) Answer {
 		EssayText: row.EssayText, Revision: int(row.Revision), AnsweredAt: row.AnsweredAt,
 		Score: database.FloatFromNumeric(row.Score), GradedAt: row.GradedAt,
 	}
+}
+
+type TimelineEntry struct {
+	At      time.Time
+	Type    string
+	Counted bool
+	Meta    json.RawMessage
 }

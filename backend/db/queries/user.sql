@@ -71,3 +71,10 @@ DELETE FROM import_jobs WHERE created_at < $1;
 SELECT id FROM users
 WHERE is_active AND deleted_at IS NULL AND role::text = ANY (sqlc.arg(roles)::text[])
 ORDER BY id;
+
+-- name: ListClassCredentials :many
+SELECT u.id, u.full_name, u.nisn, u.initial_password, u.must_change_password
+FROM class_enrollments e
+JOIN users u ON u.id = e.student_id
+WHERE e.class_id = $1 AND u.is_active AND u.deleted_at IS NULL
+ORDER BY u.full_name, u.id;

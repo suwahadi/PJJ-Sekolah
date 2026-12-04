@@ -292,6 +292,18 @@ func (h *Handler) events(w http.ResponseWriter, r *http.Request) error {
 	return httpx.OK(w, toEvents(items))
 }
 
+func (h *Handler) timeline(w http.ResponseWriter, r *http.Request) error {
+	id, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	attempt, entries, err := h.service.Timeline(r.Context(), httpx.Actor(r), id)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, toTimeline(attempt, entries))
+}
+
 func (h *Handler) control(action func(r *http.Request, id uuid.UUID, req reasonRequest) (Attempt, error)) httpx.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		id, err := httpx.PathID(r, "id")

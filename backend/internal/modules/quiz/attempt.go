@@ -5,6 +5,7 @@ import (
 	crand "crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"math/rand/v2"
 	"slices"
 	"time"
@@ -295,8 +296,15 @@ func (s *Service) Answer(ctx context.Context, actor access.Actor, attemptID, ite
 		if err := fields.Err(); err != nil {
 			return err
 		}
-		saved, err = s.repo.SaveAnswer(ctx, item, optionID, essay, in, s.clock.Now())
-		return err
+		now := s.clock.Now()
+		if saved, err = s.repo.SaveAnswer(ctx, item, optionID, essay, in, now); err != nil || saved.Revision != in.Revision || !saved.AnsweredAt.Equal(now) {
+			return err
+		}
+		meta, err := json.Marshal(map[string]int{"position": item.Position, "revision": saved.Revision})
+		if err != nil {
+			return err
+		}
+		return s.repo.InsertEvent(ctx, attemptID, EventAnswerSaved, false, now, meta)
 	})
 	return saved, item, s.noteConflict(ctx, attemptID, err)
 }

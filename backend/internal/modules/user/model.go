@@ -104,3 +104,10 @@ func (u User) auditView() map[string]any {
 		"full_name": u.FullName, "nisn": u.NISN, "nip": u.NIP, "email": u.Email, "is_active": u.IsActive,
 	}
 }
+
+type Credential struct {
+	ID              uuid.UUID
+	FullName        string
+	NISN            *string
+	InitialPassword *string
+}

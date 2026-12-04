@@ -332,3 +332,35 @@ func toStats(items []QuestionStat) []questionStatResponse {
 	}
 	return out
 }
+
+type timelineEntryResponse struct {
+	At      time.Time       `json:"at"`
+	Type    string          `json:"type"`
+	Counted bool            `json:"counted"`
+	Meta    json.RawMessage `json:"meta"`
+}
+
+type timelineResponse struct {
+	AttemptID      uuid.UUID               `json:"attempt_id"`
+	StudentID      uuid.UUID               `json:"student_id"`
+	AttemptNo      int                     `json:"attempt_no"`
+	Status         string                  `json:"status"`
+	ViolationCount int                     `json:"violation_count"`
+	Score          *float64                `json:"score"`
+	Entries        []timelineEntryResponse `json:"entries"`
+}
+
+func toTimeline(attempt Attempt, entries []TimelineEntry) timelineResponse {
+	out := timelineResponse{
+		AttemptID: attempt.ID, StudentID: attempt.StudentID, AttemptNo: attempt.AttemptNo, Status: attempt.Status,
+		ViolationCount: attempt.ViolationCount, Score: attempt.Score, Entries: make([]timelineEntryResponse, len(entries)),
+	}
+	for i, entry := range entries {
+		meta := entry.Meta
+		if len(meta) == 0 {
+			meta = json.RawMessage(`{}`)
+		}
+		out.Entries[i] = timelineEntryResponse{At: entry.At, Type: entry.Type, Counted: entry.Counted, Meta: meta}
+	}
+	return out
+}

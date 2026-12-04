@@ -3,6 +3,7 @@ package quiz
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"strings"
 	"time"
 
@@ -41,6 +42,31 @@ func (s *Service) Events(ctx context.Context, actor access.Actor, attemptID uuid
 		return nil, err
 	}
 	return s.repo.Events(ctx, attemptID)
+}
+
+func (s *Service) Timeline(ctx context.Context, actor access.Actor, attemptID uuid.UUID) (Attempt, []TimelineEntry, error) {
+	attempt, _, err := s.managedAttempt(ctx, actor, attemptID)
+	if err != nil {
+		return Attempt{}, nil, err
+	}
+	events, err := s.repo.Events(ctx, attemptID)
+	if err != nil {
+		return Attempt{}, nil, err
+	}
+	entries := make([]TimelineEntry, 0, len(events)+2)
+	entries = append(entries, TimelineEntry{At: attempt.StartedAt, Type: TimelineStarted, Meta: json.RawMessage(`{}`)})
+	for _, event := range events {
+		entries = append(entries, TimelineEntry{At: event.ServerTime, Type: event.Type, Counted: event.Counted, Meta: event.Meta})
+	}
+	if attempt.SubmittedAt != nil {
+		meta, err := json.Marshal(map[string]any{"reason": attempt.SubmitReason})
+		if err != nil {
+			return Attempt{}, nil, err
+		}
+		entries = append(entries, TimelineEntry{At: *attempt.SubmittedAt, Type: TimelineSubmitted, Meta: meta})
+	}
+	sort.SliceStable(entries, func(i, j int) bool { return entries[i].At.Before(entries[j].At) })
+	return attempt, entries, nil
 }
 
 func requireReason(reason string) (string, error) {
@@ -226,7 +252,7 @@ func (s *Service) GradeTarget(ctx context.Context, attemptID uuid.UUID, _ time.T
 		return notification.Delivery{}, false, err
 	}
 	q, err := s.repo.Get(ctx, attempt.QuizID)
-	if err != nil {
+	if err != nil || !q.ShowScore {
 		return notification.Delivery{}, false, err
 	}
 	return notification.Delivery{

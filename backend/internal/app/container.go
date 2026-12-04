@@ -17,6 +17,7 @@ import (
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/quiz"
+	"pjj/internal/modules/report"
 	"pjj/internal/modules/schedule"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
@@ -60,6 +61,7 @@ type Container struct {
 	Discussions   *discussion.Service
 	Notifications *notification.Service
 	Hub           *notification.Hub
+	Reports       *report.Service
 	fileStore     upload.Store
 	pushSender    notification.Sender
 }
@@ -140,6 +142,15 @@ func (c *Container) build() {
 	c.buildNotifications()
 	c.buildLearning()
 	c.registerNotices()
+	c.buildReports()
+}
+
+func (c *Container) buildReports() {
+	c.Reports = report.NewService(report.Deps{
+		Repo: report.NewRepository(c.DB), Classrooms: c.Classrooms, Academic: c.Academic, Grades: c.Grading, Credentials: c.Users,
+		Settings: c.Settings, Audit: c.Audit, Printouts: printouts{settings: c.Settings, uploads: c.Uploads, logger: c.Logger},
+		Clock: c.Clock, Origin: c.Config.PublicOrigin(),
+	})
 }
 
 func (c *Container) buildNotifications() {
@@ -172,7 +183,7 @@ func (c *Container) buildLearning() {
 	})
 	c.Grading = grading.NewService(grading.Deps{
 		Repo: grading.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic, Settings: c.Settings,
-		Audit: c.Audit, Jobs: c.Jobs, Letterheads: letterheads{settings: c.Settings, uploads: c.Uploads, logger: c.Logger},
+		Audit: c.Audit, Jobs: c.Jobs, Printouts: printouts{settings: c.Settings, uploads: c.Uploads, logger: c.Logger},
 		Clock: c.Clock,
 	})
 	c.Materials = material.NewService(material.Deps{

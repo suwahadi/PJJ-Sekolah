@@ -146,6 +146,12 @@ func (d *Document) Line(x1, y1, x2, y2, thickness float64) {
 	fmt.Fprintf(d.page, "%s w %s %s m %s %s l S\n", num(thickness), num(x1), num(d.height-y1), num(x2), num(d.height-y2))
 }
 
+func (d *Document) Rect(x, y, width, height, thickness float64) {
+	fmt.Fprintf(d.page, "%s w %s %s %s %s re S\n", num(thickness), num(x), num(d.height-y-height), num(width), num(height))
+}
+
+func (d *Document) Bottom() float64 { return d.height - d.margin }
+
 func (d *Document) Paragraph(size float64, bold bool, align Align, s string) {
 	height := size * lineFactor
 	d.ensure(height)

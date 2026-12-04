@@ -1854,6 +1854,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/reports/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Admin overview for today in the school time zone: attendance per class, classrooms without published material since Monday, and quizzes open right now. 404 when no semester is active. */
+    get: operations["getReportDashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reports/attendance-monthly": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Present (H), excused (I), sick (S) and absent (A) counts per student for the sessions opened in the month. rate is present / sessions × 100, null when there were no sessions. Scope is either one classroom (classroom_id) or a whole class in the active semester (class_id, or the caller's homeroom class when neither is given). 422 with field class_id when no scope can be resolved; 404 when the caller may not see the scope. */
+    get: operations["getAttendanceMonthly"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reports/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Last login and how many published materials were opened, assignments submitted and quizzes completed per student. Scope is either one classroom (classroom_id) or a whole class in the active semester (class_id, or the caller's homeroom class when neither is given). 422 with field class_id when no scope can be resolved; 404 when the caller may not see the scope. */
+    get: operations["getActivityReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reports/at-risk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Students that hit at least one rule: consecutive absences in finalized sessions >= risk.absent_streak, overdue unsubmitted assignments >= risk.pending_assignments, or a subject score below grading.threshold_value. Classes without flagged students are left out. */
+    get: operations["getAtRiskReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reports/login-cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Printable login cards with name, NISN and the initial password for students who have not changed it yet. Every print is written to the audit log. */
+    get: operations["getLoginCards"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attempts/{id}/timeline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Chronological log of an attempt for the classroom teacher or an admin: start, every saved answer (meta.position, meta.revision), every exam guard event with whether it counted as a violation, unlocks and submission. */
+    get: operations["getAttemptTimeline"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2888,6 +2990,114 @@ export interface components {
       user_agent: string;
       /** Format: date-time */
       created_at: string;
+    };
+    ReportDashboard: {
+      /** Format: date */
+      date: string;
+      /** Format: date */
+      week_start: string;
+      attendance: {
+        /** Format: uuid */
+        class_id: string;
+        class_name: string;
+        sessions: number;
+        present: number;
+        expected: number;
+        rate: number | null;
+      }[];
+      missing_material: {
+        /** Format: uuid */
+        classroom_id: string;
+        class_name: string;
+        subject_name: string;
+        teacher_name: string;
+      }[];
+      active_quizzes: number;
+      running_attempts: number;
+    };
+    AttendanceMonthly: {
+      /** Format: uuid */
+      class_id: string | null;
+      /** Format: uuid */
+      classroom_id: string | null;
+      class_name: string;
+      subject_name: string | null;
+      month: string;
+      sessions: number;
+      students: {
+        /** Format: uuid */
+        student_id: string;
+        full_name: string;
+        nisn: string | null;
+        present: number;
+        excused: number;
+        sick: number;
+        absent: number;
+        rate: number | null;
+      }[];
+    };
+    ActivityReport: {
+      /** Format: uuid */
+      class_id: string | null;
+      /** Format: uuid */
+      classroom_id: string | null;
+      class_name: string;
+      subject_name: string | null;
+      totals: {
+        materials: number;
+        assignments: number;
+        quizzes: number;
+      };
+      students: {
+        /** Format: uuid */
+        student_id: string;
+        full_name: string;
+        nisn: string | null;
+        /** Format: date-time */
+        last_login_at: string | null;
+        materials_opened: number;
+        assignments_submitted: number;
+        quizzes_taken: number;
+      }[];
+    };
+    AtRiskReport: {
+      thresholds: {
+        absent_streak: number;
+        pending_assignments: number;
+        passing_grade: number;
+      };
+      classes: {
+        /** Format: uuid */
+        class_id: string;
+        class_name: string;
+        students: {
+          /** Format: uuid */
+          student_id: string;
+          full_name: string;
+          nisn: string | null;
+          absent_streak: number;
+          overdue_assignments: number;
+          low_subjects: string[];
+          reasons: ("absent_streak" | "overdue_assignments" | "low_grades")[];
+        }[];
+      }[];
+    };
+    AttemptTimeline: {
+      /** Format: uuid */
+      attempt_id: string;
+      /** Format: uuid */
+      student_id: string;
+      attempt_no: number;
+      status: string;
+      violation_count: number;
+      score: number | null;
+      entries: {
+        /** Format: date-time */
+        at: string;
+        type: string;
+        counted: boolean;
+        meta: Record<string, never>;
+      }[];
     };
   };
   responses: {
@@ -7167,6 +7377,169 @@ export interface operations {
           "text/event-stream": string;
         };
       };
+    };
+  };
+  getReportDashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ReportDashboard"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  getAttendanceMonthly: {
+    parameters: {
+      query?: {
+        /** @description Class scope. Admins may pick any class; teachers only their homeroom class. Defaults to the caller's homeroom class. */
+        class_id?: string;
+        /** @description Classroom scope, for the teacher of that classroom or an admin. Takes precedence over class_id. */
+        classroom_id?: string;
+        /** @description YYYY-MM in the school time zone; defaults to the current month */
+        month?: string;
+        format?: "json" | "xlsx" | "pdf";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttendanceMonthly"];
+          };
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+          "application/pdf": string;
+        };
+      };
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getActivityReport: {
+    parameters: {
+      query?: {
+        /** @description Class scope. Admins may pick any class; teachers only their homeroom class. Defaults to the caller's homeroom class. */
+        class_id?: string;
+        /** @description Classroom scope, for the teacher of that classroom or an admin. Takes precedence over class_id. */
+        classroom_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["ActivityReport"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getAtRiskReport: {
+    parameters: {
+      query?: {
+        /** @description Admins may omit it to scan every class of the active academic year; teachers default to their homeroom class. */
+        class_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AtRiskReport"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getLoginCards: {
+    parameters: {
+      query?: {
+        /** @description Admins pick any class; teachers default to their homeroom class. */
+        class_id?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF with ten cards per A4 page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getAttemptTimeline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["AttemptTimeline"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
     };
   };
 }
