@@ -1,6 +1,7 @@
 package apptest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -58,6 +59,16 @@ func (s *Store) Put(_ context.Context, key string, body io.Reader, _ int64, _ st
 	defer s.mu.Unlock()
 	s.Objects[key] = data
 	return nil
+}
+
+func (s *Store) Get(_ context.Context, key string) (io.ReadCloser, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	data, ok := s.Objects[key]
+	if !ok {
+		return nil, fmt.Errorf("object %s not found", key)
+	}
+	return io.NopCloser(bytes.NewReader(data)), nil
 }
 
 func (s *Store) Delete(_ context.Context, key string) error {

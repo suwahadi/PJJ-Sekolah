@@ -495,6 +495,24 @@ func (q *Queries) TeacherTeachesSubject(ctx context.Context, arg TeacherTeachesS
 	return exists, err
 }
 
+const updateClassroomWeights = `-- name: UpdateClassroomWeights :execrows
+UPDATE classrooms SET grade_weights = $2, updated_at = $3 WHERE id = $1
+`
+
+type UpdateClassroomWeightsParams struct {
+	ID           uuid.UUID
+	GradeWeights json.RawMessage
+	UpdatedAt    time.Time
+}
+
+func (q *Queries) UpdateClassroomWeights(ctx context.Context, arg UpdateClassroomWeightsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateClassroomWeights, arg.ID, arg.GradeWeights, arg.UpdatedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateTeachingAssignmentTeacher = `-- name: UpdateTeachingAssignmentTeacher :one
 UPDATE classrooms SET teacher_id = $2, updated_at = $3 WHERE id = $1 RETURNING id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at
 `

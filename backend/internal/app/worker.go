@@ -9,6 +9,7 @@ import (
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
+	"pjj/internal/modules/grading"
 	"pjj/internal/modules/quiz"
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
@@ -29,6 +30,7 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &user.PurgeImportsWorker{Service: c.Users})
 	river.AddWorker(workers, &upload.PurgeOrphansWorker{Service: c.Uploads})
 	river.AddWorker(workers, &attendance.FinalizeWorker{Service: c.Attendance})
+	river.AddWorker(workers, &grading.RefreshWorker{Service: c.Grading})
 	river.AddWorker(workers, &quiz.AutoSubmitWorker{Service: c.Quizzes})
 	river.AddWorker(workers, &quiz.SweepWorker{Service: c.Quizzes})
 	river.AddWorker(workers, &quiz.PurgeEventsWorker{Service: c.Quizzes})

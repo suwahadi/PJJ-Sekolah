@@ -32,11 +32,16 @@ type Settings interface {
 	Int(ctx context.Context, key string) int
 }
 
+type Locks interface {
+	Writable(ctx context.Context, actor access.Actor, classroomID uuid.UUID) error
+}
+
 type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
 type Deps struct {
+	Locks      Locks
 	Repo       *Repository
 	DB         *database.DB
 	Classrooms Classrooms
@@ -47,6 +52,7 @@ type Deps struct {
 }
 
 type Service struct {
+	locks      Locks
 	repo       *Repository
 	db         *database.DB
 	classrooms Classrooms
@@ -58,7 +64,8 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, meetings: d.Meetings, settings: d.Settings, audit: d.Audit,
+		locks: d.Locks,
+		repo:  d.Repo, db: d.DB, classrooms: d.Classrooms, meetings: d.Meetings, settings: d.Settings, audit: d.Audit,
 		clock: d.Clock,
 	}
 }
@@ -206,8 +213,12 @@ func (s *Service) Close(ctx context.Context, actor access.Actor, id uuid.UUID) (
 	if session.OpensAt.After(now) {
 		return Session{}, errNotOpen
 	}
+	closesAt := now
+	if !closesAt.After(session.OpensAt) {
+		closesAt = session.OpensAt.Add(time.Millisecond)
+	}
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
-		if err := s.repo.Close(ctx, id, now); err != nil {
+		if err := s.repo.Close(ctx, id, closesAt); err != nil {
 			return err
 		}
 		current, err := s.repo.Get(ctx, id)
@@ -274,6 +285,9 @@ func (s *Service) write(ctx context.Context, actor access.Actor, session Session
 	}
 	var saved Record
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		if err := s.locks.Writable(ctx, actor, session.ClassroomID); err != nil {
+			return err
+		}
 		saved, err = s.repo.Upsert(ctx, session.ID, studentID, change, s.clock.Now(), actor.UserID)
 		if err != nil {
 			return err

@@ -15,6 +15,7 @@ const (
 	codeClassMismatch   = "classroom.class_not_in_semester_year"
 	codeClassMapMissing = "classroom.class_map_required"
 	codeSameSemester    = "classroom.same_semester"
+	codeWeights         = "classroom.weights_invalid"
 )
 
 var errAssignmentTaken = fault.New(fault.Conflict, "classroom.assignment_taken")

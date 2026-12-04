@@ -147,3 +147,18 @@ func (r *Repository) Students(ctx context.Context, classroomID uuid.UUID) ([]Mem
 func (r *Repository) TeachesSubject(ctx context.Context, teacherID, subjectID uuid.UUID) (bool, error) {
 	return r.db.Q(ctx).TeacherTeachesSubject(ctx, query.TeacherTeachesSubjectParams{TeacherID: teacherID, SubjectID: subjectID})
 }
+
+func (r *Repository) SetWeights(ctx context.Context, id uuid.UUID, weights setting.Weights, at time.Time) error {
+	raw, err := json.Marshal(weights)
+	if err != nil {
+		return err
+	}
+	affected, err := r.db.Q(ctx).UpdateClassroomWeights(ctx, query.UpdateClassroomWeightsParams{ID: id, GradeWeights: raw, UpdatedAt: at})
+	if err != nil {
+		return database.MapError(err)
+	}
+	if affected == 0 {
+		return fault.ErrNotFound
+	}
+	return nil
+}

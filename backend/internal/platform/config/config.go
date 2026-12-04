@@ -69,6 +69,9 @@ const (
 	MaxNoteLen              = 500
 	MaxFeedbackLen          = 5000
 	MaxAssignmentScore      = 1000
+	MaxImageRenderBytes     = 20 << 20
+	RenderJPEGQuality       = 85
+	LetterheadPixels        = 400
 	MaxQuestionWeight       = 100
 	MinQuestionOptions      = 2
 	MaxQuestionOptions      = 6

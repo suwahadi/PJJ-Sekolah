@@ -193,6 +193,49 @@ func (s *Service) ActivateSemester(ctx context.Context, actor access.Actor, id u
 	return s.repo.Semester(ctx, id)
 }
 
+func (s *Service) LockGrades(ctx context.Context, actor access.Actor, id uuid.UUID) (Semester, error) {
+	err := s.db.InTx(ctx, func(ctx context.Context) error {
+		if _, err := s.repo.Semester(ctx, id); err != nil {
+			return err
+		}
+		locked, err := s.repo.LockGrades(ctx, id, s.clock.Now())
+		if err != nil {
+			return err
+		}
+		if !locked {
+			return errGradesLocked
+		}
+		return s.audit.Record(ctx, audit.Entry{
+			Actor: actor, Action: auditActionLock, Entity: auditEntitySemester, EntityID: id.String(),
+			After: map[string]any{"grades_locked": true},
+		})
+	})
+	if err != nil {
+		return Semester{}, err
+	}
+	return s.repo.Semester(ctx, id)
+}
+
+func (s *Service) UnlockGrades(ctx context.Context, actor access.Actor, id uuid.UUID, reason string) (Semester, error) {
+	err := s.db.InTx(ctx, func(ctx context.Context) error {
+		before, err := s.repo.Semester(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := s.repo.UnlockGrades(ctx, id, s.clock.Now()); err != nil {
+			return err
+		}
+		return s.audit.Record(ctx, audit.Entry{
+			Actor: actor, Action: auditActionUnlock, Entity: auditEntitySemester, EntityID: id.String(), Reason: reason,
+			Before: map[string]any{"grades_locked_at": before.GradesLockedAt}, After: map[string]any{"grades_locked": false},
+		})
+	})
+	if err != nil {
+		return Semester{}, err
+	}
+	return s.repo.Semester(ctx, id)
+}
+
 func validateCatalog(in *CatalogInput) error {
 	in.Code, in.Name = strings.TrimSpace(in.Code), strings.TrimSpace(in.Name)
 	var fields fault.Fields

@@ -108,6 +108,17 @@ func trimRows(rows [][]string) ([][]string, error) {
 }
 
 func WriteXLSX(w io.Writer, rows [][]string) error {
+	values := make([][]any, len(rows))
+	for i, row := range rows {
+		values[i] = make([]any, len(row))
+		for j, value := range row {
+			values[i][j] = value
+		}
+	}
+	return WriteValues(w, values)
+}
+
+func WriteValues(w io.Writer, rows [][]any) error {
 	book := excelize.NewFile()
 	defer func() { _ = book.Close() }()
 	stream, err := book.NewStreamWriter(defaultSheetName)
@@ -115,15 +126,11 @@ func WriteXLSX(w io.Writer, rows [][]string) error {
 		return err
 	}
 	for i, row := range rows {
-		cells := make([]any, len(row))
-		for j, value := range row {
-			cells[j] = value
-		}
 		cell, err := excelize.CoordinatesToCellName(1, i+1)
 		if err != nil {
 			return err
 		}
-		if err := stream.SetRow(cell, cells); err != nil {
+		if err := stream.SetRow(cell, row); err != nil {
 			return err
 		}
 	}

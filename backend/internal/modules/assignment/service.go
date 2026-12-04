@@ -33,11 +33,16 @@ type Settings interface {
 	Strings(ctx context.Context, key string) []string
 }
 
+type Locks interface {
+	Writable(ctx context.Context, actor access.Actor, classroomID uuid.UUID) error
+}
+
 type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
 type Deps struct {
+	Locks      Locks
 	Repo       *Repository
 	DB         *database.DB
 	Classrooms Classrooms
@@ -48,6 +53,7 @@ type Deps struct {
 }
 
 type Service struct {
+	locks      Locks
 	repo       *Repository
 	db         *database.DB
 	classrooms Classrooms
@@ -59,7 +65,8 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, uploads: d.Uploads, settings: d.Settings, audit: d.Audit,
+		locks: d.Locks,
+		repo:  d.Repo, db: d.DB, classrooms: d.Classrooms, uploads: d.Uploads, settings: d.Settings, audit: d.Audit,
 		clock: d.Clock,
 	}
 }
@@ -464,6 +471,9 @@ func (s *Service) Grade(ctx context.Context, actor access.Actor, submissionID uu
 	}
 	var graded Submission
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		if err := s.locks.Writable(ctx, actor, item.ClassroomID); err != nil {
+			return err
+		}
 		graded, err = s.repo.Grade(ctx, submissionID, in, s.clock.Now(), actor.UserID)
 		if err != nil {
 			return err

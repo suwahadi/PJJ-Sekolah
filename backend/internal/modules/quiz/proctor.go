@@ -122,7 +122,14 @@ func (s *Service) Extend(ctx context.Context, actor access.Actor, attemptID uuid
 }
 
 func (s *Service) Reset(ctx context.Context, actor access.Actor, attemptID uuid.UUID, reason string) (Attempt, error) {
-	return s.proctor(ctx, actor, attemptID, reason, auditReset, EventReset, func(ctx context.Context, _ Attempt) (Attempt, error) {
+	return s.proctor(ctx, actor, attemptID, reason, auditReset, EventReset, func(ctx context.Context, current Attempt) (Attempt, error) {
+		q, err := s.repo.Get(ctx, current.QuizID)
+		if err != nil {
+			return Attempt{}, err
+		}
+		if err := s.locks.Writable(ctx, actor, q.ClassroomID); err != nil {
+			return Attempt{}, err
+		}
 		return s.repo.Void(ctx, attemptID)
 	})
 }
@@ -139,11 +146,15 @@ func (s *Service) GradeEssay(ctx context.Context, actor access.Actor, answerID u
 	if err != nil {
 		return Attempt{}, err
 	}
-	if _, _, err := s.managedAttempt(ctx, actor, answer.AttemptID); err != nil {
+	_, q, err := s.managedAttempt(ctx, actor, answer.AttemptID)
+	if err != nil {
 		return Attempt{}, err
 	}
 	var updated Attempt
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		if err := s.locks.Writable(ctx, actor, q.ClassroomID); err != nil {
+			return err
+		}
 		attempt, err := s.repo.LockAttempt(ctx, answer.AttemptID)
 		if err != nil {
 			return err

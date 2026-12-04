@@ -23,6 +23,7 @@ import (
 
 type Store interface {
 	Put(ctx context.Context, key string, body io.Reader, size int64, contentType string) error
+	Get(ctx context.Context, key string) (io.ReadCloser, error)
 	Delete(ctx context.Context, key string) error
 	PresignDownload(ctx context.Context, key, filename, contentType string, inline bool) (string, error)
 }
@@ -263,4 +264,21 @@ func (s *Service) PurgeOrphans(ctx context.Context) (int, error) {
 		removed += int(affected)
 	}
 	return removed, nil
+}
+
+func (s *Service) Render(ctx context.Context, id uuid.UUID, maxPixels int, format string) ([]byte, error) {
+	file, err := s.repo.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	body, err := s.store.Get(ctx, file.ObjectKey)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = body.Close() }()
+	data, err := io.ReadAll(io.LimitReader(body, config.MaxImageRenderBytes))
+	if err != nil {
+		return nil, err
+	}
+	return renderImage(data, maxPixels, format)
 }

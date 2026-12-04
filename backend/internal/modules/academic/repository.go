@@ -355,3 +355,19 @@ func (r *Repository) ActiveClassForStudent(ctx context.Context, studentID uuid.U
 	}
 	return &row.ID, nil
 }
+
+func (r *Repository) LockGrades(ctx context.Context, id uuid.UUID, at time.Time) (bool, error) {
+	affected, err := r.db.Q(ctx).LockSemesterGrades(ctx, query.LockSemesterGradesParams{ID: id, GradesLockedAt: &at})
+	return affected == 1, database.MapError(err)
+}
+
+func (r *Repository) UnlockGrades(ctx context.Context, id uuid.UUID, at time.Time) error {
+	affected, err := r.db.Q(ctx).UnlockSemesterGrades(ctx, query.UnlockSemesterGradesParams{ID: id, UpdatedAt: at})
+	if err != nil {
+		return database.MapError(err)
+	}
+	if affected == 0 {
+		return fault.ErrNotFound
+	}
+	return nil
+}

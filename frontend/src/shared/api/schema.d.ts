@@ -1479,6 +1479,124 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/classrooms/{id}/grades": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Final grade = weighted average of the assignment average, the quiz average and the attendance percentage, using the classroom weights. A published assignment counts once it is graded, or as 0 once its deadline passes without a submission; submitted but ungraded work is left out. A published quiz counts the best submitted attempt, or 0 once it closes without one. Attendance is present sessions divided by finalized sessions. Components without any counted item are left out and the remaining weights are rescaled. While the semester is locked the stored snapshot is returned. Students only receive their own row. */
+    get: operations["getClassroomGrades"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/grades/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description PDF exports carry the school letterhead and the principal signature block. */
+    get: operations["exportClassroomGrades"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classrooms/{id}/grade-weights": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Audited. Weights must be non-negative integers that sum to 100. Blocked for teachers while the semester is locked. */
+    put: operations["updateGradeWeights"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classes/{id}/ledger": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Final grades of every subject for one class. Available to admins and the homeroom teacher. */
+    get: operations["getClassLedger"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/classes/{id}/ledger/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["exportClassLedger"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/semesters/{id}/grade-lock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Audited. Stores a final grade snapshot for every classroom of the semester. Afterwards only admins can change grades, attendance or weights; each admin correction refreshes the snapshot in the background. */
+    post: operations["lockSemesterGrades"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/semesters/{id}/grade-unlock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Audited. */
+    post: operations["unlockSemesterGrades"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2116,7 +2234,7 @@ export interface components {
       count_devtools: boolean;
     };
     PackageRule: {
-      difficulty?: string | null;
+      difficulty: components["schemas"]["Difficulty"];
       tags?: string[];
       count: number;
     };
@@ -2323,6 +2441,58 @@ export interface components {
         body: string;
         correct: boolean;
         count: number;
+      }[];
+    };
+    StudentGrade: {
+      /** Format: uuid */
+      student_id: string;
+      full_name: string;
+      nisn: string | null;
+      assignment_avg: number | null;
+      quiz_avg: number | null;
+      attendance_pct: number | null;
+      assignment_count: number;
+      quiz_count: number;
+      attendance_count: number;
+      final_score: number;
+      passed: boolean;
+    };
+    GradeRecap: {
+      /** Format: uuid */
+      classroom_id: string;
+      weights: components["schemas"]["Weights"];
+      threshold_label: string;
+      threshold: number;
+      /** Format: date-time */
+      locked_at: string | null;
+      /** Format: date-time */
+      computed_at: string;
+      students: components["schemas"]["StudentGrade"][];
+    };
+    Ledger: {
+      /** Format: uuid */
+      class_id: string;
+      class_name: string;
+      /** Format: uuid */
+      semester_id: string;
+      threshold_label: string;
+      threshold: number;
+      /** Format: date-time */
+      locked_at: string | null;
+      subjects: {
+        /** Format: uuid */
+        classroom_id: string;
+        code: string;
+        name: string;
+      }[];
+      rows: {
+        /** Format: uuid */
+        student_id: string;
+        full_name: string;
+        nisn: string | null;
+        /** @description One entry per subject, in subject order */
+        scores: (number | null)[];
+        average: number | null;
       }[];
     };
   };
@@ -5735,6 +5905,218 @@ export interface operations {
       403: components["responses"]["Error"];
       404: components["responses"]["Error"];
       409: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  getClassroomGrades: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["GradeRecap"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  exportClassroomGrades: {
+    parameters: {
+      query?: {
+        format?: "xlsx" | "pdf";
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Grade recap file */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+          "application/pdf": string;
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  updateGradeWeights: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Weights"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Weights"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+      423: components["responses"]["Error"];
+    };
+  };
+  getClassLedger: {
+    parameters: {
+      query?: {
+        /** @description Defaults to the active semester */
+        semester_id?: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Ledger"];
+          };
+        };
+      };
+      404: components["responses"]["Error"];
+    };
+  };
+  exportClassLedger: {
+    parameters: {
+      query?: {
+        /** @description Defaults to the active semester */
+        semester_id?: string;
+        format?: "xlsx" | "pdf";
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ledger file */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+          "application/pdf": string;
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  lockSemesterGrades: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Semester"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      409: components["responses"]["Error"];
+    };
+  };
+  unlockSemesterGrades: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["Semester"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
       422: components["responses"]["Error"];
     };
   };

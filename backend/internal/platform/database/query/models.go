@@ -223,6 +223,24 @@ type File struct {
 	CreatedAt    time.Time
 }
 
+type FinalGrade struct {
+	ID              uuid.UUID
+	SemesterID      uuid.UUID
+	ClassroomID     uuid.UUID
+	StudentID       uuid.UUID
+	AssignmentAvg   pgtype.Numeric
+	QuizAvg         pgtype.Numeric
+	AttendancePct   pgtype.Numeric
+	AssignmentCount int32
+	QuizCount       int32
+	AttendanceCount int32
+	FinalScore      pgtype.Numeric
+	Passed          bool
+	Weights         json.RawMessage
+	Threshold       int32
+	ComputedAt      time.Time
+}
+
 type ImportJob struct {
 	ID          uuid.UUID
 	Entity      string

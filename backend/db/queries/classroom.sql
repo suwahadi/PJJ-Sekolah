@@ -87,3 +87,6 @@ ORDER BY u.full_name;
 
 -- name: TeacherTeachesSubject :one
 SELECT EXISTS (SELECT 1 FROM classrooms WHERE teacher_id = $1 AND subject_id = $2);
+
+-- name: UpdateClassroomWeights :execrows
+UPDATE classrooms SET grade_weights = $2, updated_at = $3 WHERE id = $1;

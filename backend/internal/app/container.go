@@ -10,6 +10,7 @@ import (
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/grading"
 	"pjj/internal/modules/material"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/quiz"
@@ -48,6 +49,7 @@ type Container struct {
 	Schedules   *schedule.Service
 	Attendance  *attendance.Service
 	Assignments *assignment.Service
+	Grading     *grading.Service
 	Questions   *questionbank.Service
 	Quizzes     *quiz.Service
 	fileStore   upload.Store
@@ -135,6 +137,11 @@ func (c *Container) buildLearning() {
 	c.Uploads = upload.NewService(upload.Deps{
 		Repo: upload.NewRepository(c.DB), Store: c.fileStore, Settings: c.Settings, Limiter: c.Cache, Clock: c.Clock,
 	})
+	c.Grading = grading.NewService(grading.Deps{
+		Repo: grading.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic, Settings: c.Settings,
+		Audit: c.Audit, Jobs: c.Jobs, Letterheads: letterheads{settings: c.Settings, uploads: c.Uploads, logger: c.Logger},
+		Clock: c.Clock,
+	})
 	c.Materials = material.NewService(material.Deps{
 		Repo: material.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads, Clock: c.Clock,
 	})
@@ -143,11 +150,11 @@ func (c *Container) buildLearning() {
 		Settings: c.Settings, Clock: c.Clock,
 	})
 	c.Attendance = attendance.NewService(attendance.Deps{
-		Repo: attendance.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Meetings: c.Materials,
+		Repo: attendance.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Meetings: c.Materials, Locks: c.Grading,
 		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
 	})
 	c.Assignments = assignment.NewService(assignment.Deps{
-		Repo: assignment.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads,
+		Repo: assignment.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Uploads: c.Uploads, Locks: c.Grading,
 		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
 	})
 	c.Uploads.RegisterAccess(upload.PurposeMaterial, c.Materials.FileAccess)
@@ -162,7 +169,7 @@ func (c *Container) buildAssessment() {
 	})
 	c.Quizzes = quiz.NewService(quiz.Deps{
 		Repo: quiz.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Questions: c.Questions,
-		Settings: c.Settings, Limiter: c.Cache, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock,
+		Settings: c.Settings, Limiter: c.Cache, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock, Locks: c.Grading,
 	})
 	c.Uploads.RegisterAccess(upload.PurposeQuestion, anyAccess(c.Questions.StaffFileAccess, c.Quizzes.AttemptFileAccess))
 }

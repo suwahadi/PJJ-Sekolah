@@ -173,3 +173,41 @@ func reencodeImage(s *spooled, opts imageOptions) ([]byte, error) {
 	}
 	return encoded, nil
 }
+
+const (
+	RenderJPEG = "jpeg"
+	RenderPNG  = "png"
+)
+
+func renderImage(data []byte, maxPixels int, format string) ([]byte, error) {
+	startVips()
+	image, err := vips.NewImageFromBuffer(data)
+	if err != nil {
+		return nil, errImageInvalid
+	}
+	defer image.Close()
+	if image.Width()*image.Height() > config.MaxImagePixels {
+		return nil, errImageInvalid
+	}
+	if image.Width() > maxPixels || image.Height() > maxPixels {
+		if err := image.Thumbnail(maxPixels, maxPixels, vips.InterestingNone); err != nil {
+			return nil, errImageInvalid
+		}
+	}
+	var encoded []byte
+	switch format {
+	case RenderPNG:
+		encoded, _, err = image.ExportPng(&vips.PngExportParams{StripMetadata: true, Compression: 6})
+	default:
+		if image.HasAlpha() {
+			if err := image.Flatten(&vips.Color{R: 255, G: 255, B: 255}); err != nil {
+				return nil, errImageInvalid
+			}
+		}
+		encoded, _, err = image.ExportJpeg(&vips.JpegExportParams{Quality: config.RenderJPEGQuality, StripMetadata: true})
+	}
+	if err != nil {
+		return nil, errImageInvalid
+	}
+	return encoded, nil
+}

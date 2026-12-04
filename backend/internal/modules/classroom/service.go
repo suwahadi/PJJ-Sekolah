@@ -266,3 +266,19 @@ func (s *Service) StudentIDs(ctx context.Context, classroomID uuid.UUID) ([]uuid
 func (s *Service) TeachesSubject(ctx context.Context, teacherID, subjectID uuid.UUID) (bool, error) {
 	return s.repo.TeachesSubject(ctx, teacherID, subjectID)
 }
+
+func (s *Service) SetWeights(ctx context.Context, id uuid.UUID, weights setting.Weights) (Assignment, error) {
+	if !weights.Valid() {
+		var fields fault.Fields
+		fields.Add("grade_weights", codeWeights)
+		return Assignment{}, fields.Err()
+	}
+	if err := s.repo.SetWeights(ctx, id, weights, s.clock.Now()); err != nil {
+		return Assignment{}, err
+	}
+	return s.repo.Get(ctx, id)
+}
+
+func (s *Service) Roster(ctx context.Context, classroomID uuid.UUID) ([]Member, error) {
+	return s.repo.Students(ctx, classroomID)
+}

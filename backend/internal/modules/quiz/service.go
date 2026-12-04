@@ -40,11 +40,16 @@ type Limiter interface {
 	Hit(ctx context.Context, key string, limit int64, window time.Duration) (cache.Decision, error)
 }
 
+type Locks interface {
+	Writable(ctx context.Context, actor access.Actor, classroomID uuid.UUID) error
+}
+
 type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
 type Deps struct {
+	Locks      Locks
 	Repo       *Repository
 	DB         *database.DB
 	Classrooms Classrooms
@@ -57,6 +62,7 @@ type Deps struct {
 }
 
 type Service struct {
+	locks      Locks
 	repo       *Repository
 	db         *database.DB
 	classrooms Classrooms
@@ -70,7 +76,8 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, questions: d.Questions, settings: d.Settings, limiter: d.Limiter,
+		locks: d.Locks,
+		repo:  d.Repo, db: d.DB, classrooms: d.Classrooms, questions: d.Questions, settings: d.Settings, limiter: d.Limiter,
 		audit: d.Audit, jobs: d.Jobs, clock: d.Clock,
 	}
 }

@@ -14,6 +14,8 @@ const (
 	auditEntityClass      = "class"
 	auditEntityEnrollment = "enrollment"
 	auditActionActivate   = "academic.semester_activate"
+	auditActionLock       = "academic.grades_lock"
+	auditActionUnlock     = "academic.grades_unlock"
 	auditActionHomeroom   = "academic.homeroom_assign"
 	auditActionEnroll     = "academic.student_enroll"
 	codeDateRange         = "academic.date_range_invalid"
@@ -26,6 +28,7 @@ const (
 
 var (
 	errNoActiveSemester = fault.New(fault.NotFound, "academic.no_active_semester")
+	errGradesLocked     = fault.New(fault.Conflict, "academic.grades_already_locked")
 	errNameTaken        = fault.New(fault.Conflict, "academic.name_taken")
 	errCodeTaken        = fault.New(fault.Conflict, "academic.code_taken")
 	errTermTaken        = fault.New(fault.Conflict, "academic.term_taken")

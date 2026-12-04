@@ -14,6 +14,7 @@ import (
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
 	"pjj/internal/modules/classroom"
+	"pjj/internal/modules/grading"
 	"pjj/internal/modules/material"
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/quiz"
@@ -71,6 +72,7 @@ func (c *Container) routables() []routable {
 		assignment.NewHandler(c.Assignments, c.Clock),
 		questionbank.NewHandler(c.Questions),
 		quiz.NewHandler(c.Quizzes, c.Clock),
+		grading.NewHandler(c.Grading),
 	}
 }
 

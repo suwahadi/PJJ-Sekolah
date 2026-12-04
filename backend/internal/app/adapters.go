@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/google/uuid"
 
@@ -11,7 +12,9 @@ import (
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/fault"
+	"pjj/internal/platform/i18n"
 	"pjj/internal/platform/mailer"
+	"pjj/internal/platform/pdf"
 	"pjj/internal/platform/storage"
 )
 
@@ -111,4 +114,37 @@ func anyAccess(checks ...upload.AccessCheck) upload.AccessCheck {
 		}
 		return false, nil
 	}
+}
+
+type letterheads struct {
+	settings *setting.Service
+	uploads  *upload.Service
+	logger   *slog.Logger
+}
+
+func (l letterheads) Letterhead(ctx context.Context) pdf.Letterhead {
+	name := l.settings.String(ctx, setting.KeySchoolName)
+	if name == "" {
+		name = l.settings.String(ctx, setting.KeyAppName)
+	}
+	head := pdf.Letterhead{Lines: []string{name}}
+	if address := l.settings.String(ctx, setting.KeySchoolAddress); address != "" {
+		head.Lines = append(head.Lines, address)
+	}
+	if npsn := l.settings.String(ctx, setting.KeySchoolNPSN); npsn != "" {
+		head.Lines = append(head.Lines, i18n.T("report.npsn", map[string]any{"npsn": npsn}))
+	}
+	raw := l.settings.String(ctx, setting.KeySchoolLetterhead)
+	if raw == "" {
+		raw = l.settings.String(ctx, setting.KeyLogo)
+	}
+	if id, err := uuid.Parse(raw); err == nil {
+		logo, err := l.uploads.Render(ctx, id, config.LetterheadPixels, upload.RenderJPEG)
+		if err != nil {
+			l.logger.WarnContext(ctx, "letterhead image unavailable", "error", err)
+		} else {
+			head.Logo = logo
+		}
+	}
+	return head
 }

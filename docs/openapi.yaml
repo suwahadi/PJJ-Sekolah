@@ -25,6 +25,7 @@ tags:
   - name: quizzes
   - name: attempts
   - name: proctoring
+  - name: grading
 
 paths:
   /healthz:
@@ -3068,6 +3069,239 @@ paths:
         '422':
           $ref: '#/components/responses/Error'
 
+  /classrooms/{id}/grades:
+    get:
+      tags:
+      - grading
+      operationId: getClassroomGrades
+      description: Final grade = weighted average of the assignment average, the quiz average and the attendance percentage,
+        using the classroom weights. A published assignment counts once it is graded, or as 0 once its deadline passes without
+        a submission; submitted but ungraded work is left out. A published quiz counts the best submitted attempt, or 0 once
+        it closes without one. Attendance is present sessions divided by finalized sessions. Components without any counted
+        item are left out and the remaining weights are rescaled. While the semester is locked the stored snapshot is returned.
+        Students only receive their own row.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GradeRecap'
+        '404':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/grades/export:
+    get:
+      tags:
+      - grading
+      operationId: exportClassroomGrades
+      description: PDF exports carry the school letterhead and the principal signature block.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - xlsx
+          - pdf
+          default: xlsx
+      responses:
+        '200':
+          description: Grade recap file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /classrooms/{id}/grade-weights:
+    put:
+      tags:
+      - grading
+      operationId: updateGradeWeights
+      description: Audited. Weights must be non-negative integers that sum to 100. Blocked for teachers while the semester is
+        locked.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Weights'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Weights'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '423':
+          $ref: '#/components/responses/Error'
+  /classes/{id}/ledger:
+    get:
+      tags:
+      - grading
+      operationId: getClassLedger
+      description: Final grades of every subject for one class. Available to admins and the homeroom teacher.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: semester_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Defaults to the active semester
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Ledger'
+        '404':
+          $ref: '#/components/responses/Error'
+  /classes/{id}/ledger/export:
+    get:
+      tags:
+      - grading
+      operationId: exportClassLedger
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - name: semester_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Defaults to the active semester
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - xlsx
+          - pdf
+          default: xlsx
+      responses:
+        '200':
+          description: Ledger file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /admin/semesters/{id}/grade-lock:
+    post:
+      tags:
+      - grading
+      operationId: lockSemesterGrades
+      description: Audited. Stores a final grade snapshot for every classroom of the semester. Afterwards only admins can change
+        grades, attendance or weights; each admin correction refreshes the snapshot in the background.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Semester'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /admin/semesters/{id}/grade-unlock:
+    post:
+      tags:
+      - grading
+      operationId: unlockSemesterGrades
+      description: Audited.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Semester'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+
 components:
   securitySchemes:
     session:
@@ -5148,3 +5382,157 @@ components:
                 type: boolean
               count:
                 type: integer
+    StudentGrade:
+      type: object
+      required:
+      - student_id
+      - full_name
+      - nisn
+      - assignment_avg
+      - quiz_avg
+      - attendance_pct
+      - assignment_count
+      - quiz_count
+      - attendance_count
+      - final_score
+      - passed
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        nisn:
+          type:
+          - string
+          - 'null'
+        assignment_avg:
+          type:
+          - number
+          - 'null'
+        quiz_avg:
+          type:
+          - number
+          - 'null'
+        attendance_pct:
+          type:
+          - number
+          - 'null'
+        assignment_count:
+          type: integer
+        quiz_count:
+          type: integer
+        attendance_count:
+          type: integer
+        final_score:
+          type: number
+        passed:
+          type: boolean
+    GradeRecap:
+      type: object
+      required:
+      - classroom_id
+      - weights
+      - threshold_label
+      - threshold
+      - locked_at
+      - computed_at
+      - students
+      properties:
+        classroom_id:
+          type: string
+          format: uuid
+        weights:
+          $ref: '#/components/schemas/Weights'
+        threshold_label:
+          type: string
+        threshold:
+          type: integer
+        locked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        computed_at:
+          type: string
+          format: date-time
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentGrade'
+    Ledger:
+      type: object
+      required:
+      - class_id
+      - class_name
+      - semester_id
+      - threshold_label
+      - threshold
+      - locked_at
+      - subjects
+      - rows
+      properties:
+        class_id:
+          type: string
+          format: uuid
+        class_name:
+          type: string
+        semester_id:
+          type: string
+          format: uuid
+        threshold_label:
+          type: string
+        threshold:
+          type: integer
+        locked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        subjects:
+          type: array
+          items:
+            type: object
+            required:
+            - classroom_id
+            - code
+            - name
+            properties:
+              classroom_id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              name:
+                type: string
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+            - student_id
+            - full_name
+            - nisn
+            - scores
+            - average
+            properties:
+              student_id:
+                type: string
+                format: uuid
+              full_name:
+                type: string
+              nisn:
+                type:
+                - string
+                - 'null'
+              scores:
+                type: array
+                items:
+                  type:
+                  - number
+                  - 'null'
+                description: One entry per subject, in subject order
+              average:
+                type:
+                - number
+                - 'null'
