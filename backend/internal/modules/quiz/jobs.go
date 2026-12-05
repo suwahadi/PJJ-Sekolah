@@ -5,6 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+
+	"pjj/internal/platform/config"
 )
 
 type AutoSubmitArgs struct {
@@ -12,6 +14,10 @@ type AutoSubmitArgs struct {
 }
 
 func (AutoSubmitArgs) Kind() string { return "quiz.auto_submit" }
+
+func (AutoSubmitArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: config.QueueCritical}
+}
 
 type AutoSubmitWorker struct {
 	river.WorkerDefaults[AutoSubmitArgs]
@@ -29,6 +35,10 @@ func (w *AutoSubmitWorker) Work(ctx context.Context, job *river.Job[AutoSubmitAr
 type SweepArgs struct{}
 
 func (SweepArgs) Kind() string { return "quiz.sweep_overdue" }
+
+func (SweepArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: config.QueueCritical}
+}
 
 type SweepWorker struct {
 	river.WorkerDefaults[SweepArgs]

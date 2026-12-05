@@ -2,9 +2,12 @@ package grading
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+
+	"pjj/internal/platform/config"
 )
 
 type RefreshArgs struct {
@@ -21,3 +24,5 @@ type RefreshWorker struct {
 func (w *RefreshWorker) Work(ctx context.Context, job *river.Job[RefreshArgs]) error {
 	return w.Service.Refresh(ctx, job.Args.ClassroomID)
 }
+
+func (w *RefreshWorker) Timeout(*river.Job[RefreshArgs]) time.Duration { return config.LongJobTimeout }

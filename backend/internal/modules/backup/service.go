@@ -107,13 +107,14 @@ type Service struct {
 	dir          string
 	migrate      func(ctx context.Context) error
 	certificates func(ctx context.Context) (*time.Time, error)
+	freeSpace    func(dir string) (uint64, error)
 }
 
 func NewService(d Deps) *Service {
 	return &Service{
 		repo: d.Repo, db: d.DB, database: d.Database, objects: d.Objects, keys: d.Keys, settings: d.Settings, cache: d.Cache,
 		passwords: d.Passwords, admins: d.Admins, notifier: d.Notifier, audit: d.Audit, jobs: d.Jobs, clock: d.Clock,
-		logger: d.Logger, dir: d.Dir, migrate: d.Migrate, certificates: d.Certificates,
+		logger: d.Logger, dir: d.Dir, migrate: d.Migrate, certificates: d.Certificates, freeSpace: diskFree,
 	}
 }
 
@@ -263,7 +264,10 @@ func (s *Service) write(ctx context.Context, b Backup) (finished, error) {
 		return finished{}, err
 	}
 	name := s.fileName(b, s.clock.Now(), s.settings.Location(ctx))
-	partial := filepath.Join(s.dir, "."+b.ID.String()+".partial")
+	if err := s.ensureSpace(ctx); err != nil {
+		return finished{}, err
+	}
+	partial := s.partialPath(b.ID)
 	file, err := os.OpenFile(partial, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return finished{}, failAt(failWrite, err)
@@ -361,7 +365,14 @@ func (s *Service) addDatabase(ctx context.Context, archive *archiveWriter) error
 }
 
 func (s *Service) prune(ctx context.Context) error {
-	expired, err := s.repo.Expired(ctx, s.settings.Int(ctx, setting.KeyBackupRetentionCount))
+	return s.pruneKeeping(ctx, s.settings.Int(ctx, setting.KeyBackupRetentionCount))
+}
+
+func (s *Service) pruneKeeping(ctx context.Context, keep int) error {
+	if _, err := s.repo.DeleteFailedBefore(ctx, s.clock.Now().Add(-config.FailedBackupRetention)); err != nil {
+		return err
+	}
+	expired, err := s.repo.Expired(ctx, keep)
 	if err != nil {
 		return err
 	}

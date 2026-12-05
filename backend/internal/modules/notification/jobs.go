@@ -5,6 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+
+	"pjj/internal/platform/config"
 )
 
 type FanoutArgs struct {
@@ -29,6 +31,10 @@ type PushArgs struct {
 }
 
 func (PushArgs) Kind() string { return "notification.push" }
+
+func (PushArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: config.QueuePush}
+}
 
 type PushWorker struct {
 	river.WorkerDefaults[PushArgs]

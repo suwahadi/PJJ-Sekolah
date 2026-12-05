@@ -18,6 +18,7 @@ import (
 
 	"pjj/internal/platform/cache"
 	"pjj/internal/platform/clock"
+	"pjj/internal/platform/config"
 	"pjj/internal/platform/crypto"
 	"pjj/internal/platform/database"
 )
@@ -67,7 +68,7 @@ func DB(t testing.TB) *database.DB {
 		t.Fatal(err)
 	}
 	parsed.Path = "/" + name
-	db, err := database.Open(ctx, parsed.String())
+	db, err := database.Open(ctx, parsed.String(), config.NoStatementTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}

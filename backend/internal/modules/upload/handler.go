@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"time"
 
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/httpx"
@@ -19,7 +20,15 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
+func extendUploadDeadline(w http.ResponseWriter) {
+	controller := http.NewResponseController(w)
+	deadline := time.Now().Add(config.UploadReadTimeout)
+	_ = controller.SetReadDeadline(deadline)
+	_ = controller.SetWriteDeadline(deadline)
+}
+
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) error {
+	extendUploadDeadline(w)
 	r.Body = http.MaxBytesReader(w, r.Body, config.MaxUploadBodyBytes)
 	reader, err := r.MultipartReader()
 	if err != nil {

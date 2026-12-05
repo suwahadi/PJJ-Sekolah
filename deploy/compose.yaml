@@ -50,7 +50,9 @@ services:
     image: pjj-backend:${APP_IMAGE_TAG:-local}
     command: ["api"]
     restart: unless-stopped
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      GOMEMLIMIT: 800MiB
     volumes:
       - ${BACKUP_HOST_DIR:-/var/backups/pjj}:/var/backups/pjj:ro
     depends_on:
@@ -74,7 +76,9 @@ services:
     image: pjj-backend:${APP_IMAGE_TAG:-local}
     command: ["worker"]
     restart: unless-stopped
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      GOMEMLIMIT: 800MiB
     volumes:
       - ${BACKUP_HOST_DIR:-/var/backups/pjj}:/var/backups/pjj
     depends_on:
@@ -82,6 +86,7 @@ services:
         condition: service_healthy
     stop_grace_period: 40s
     mem_limit: 1g
+    cpus: "1.5"
     logging: *logging
 
   postgres:
@@ -105,6 +110,12 @@ services:
       - max_connections=120
       - -c
       - timezone=UTC
+      - -c
+      - idle_in_transaction_session_timeout=30s
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
     volumes:
       - pg_data:/var/lib/postgresql
     healthcheck:

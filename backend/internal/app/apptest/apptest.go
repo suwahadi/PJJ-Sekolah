@@ -38,6 +38,7 @@ import (
 type Jobs struct {
 	mu        sync.Mutex
 	Inserted  []river.JobArgs
+	ManyErr   error
 	scheduled []*time.Time
 }
 
@@ -51,6 +52,21 @@ func (j *Jobs) Enqueue(_ context.Context, args river.JobArgs, opts *river.Insert
 		at = &scheduled
 	}
 	j.scheduled = append(j.scheduled, at)
+	return nil
+}
+
+func (j *Jobs) EnqueueMany(ctx context.Context, args []river.JobArgs) error {
+	j.mu.Lock()
+	err := j.ManyErr
+	j.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	for _, a := range args {
+		if err := j.Enqueue(ctx, a, nil); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

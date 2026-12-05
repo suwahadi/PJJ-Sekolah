@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/google/uuid"
+
 	"pjj/internal/modules/academic"
 	"pjj/internal/modules/announcement"
 	"pjj/internal/modules/assignment"
@@ -24,6 +26,7 @@ import (
 	"pjj/internal/modules/setting"
 	"pjj/internal/modules/upload"
 	"pjj/internal/modules/user"
+	"pjj/internal/platform/access"
 	"pjj/internal/platform/cache"
 	"pjj/internal/platform/clock"
 	"pjj/internal/platform/config"
@@ -72,8 +75,8 @@ type Container struct {
 	certificates  func(ctx context.Context) (*time.Time, error)
 }
 
-func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
-	db, err := database.Open(ctx, cfg.DatabaseURL)
+func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger, statementTimeout time.Duration) (*Container, error) {
+	db, err := database.Open(ctx, cfg.DatabaseURL, statementTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +133,7 @@ func (c *Container) build() {
 	c.Mailer = mailer.New(mailSource{settings: c.Settings})
 	c.Auth = auth.NewService(auth.Deps{
 		Repo: auth.NewRepository(c.DB), DB: c.DB, Cache: c.Cache, Settings: c.Settings,
-		Hasher: crypto.NewHasher(config.HashConcurrency()), Clock: c.Clock, Audit: c.Audit, Jobs: c.Jobs,
+		Hasher: crypto.NewHasher(config.HashConcurrency(config.MaxArgonMemoryKiB)), Clock: c.Clock, Audit: c.Audit, Jobs: c.Jobs,
 		Sealer: c.Keyring, Logger: c.Logger, PublicOrigin: c.Config.PublicOrigin(),
 	})
 	teachers := &teacherDirectory{}
@@ -189,7 +192,7 @@ func (c *Container) buildNotifications() {
 	}
 	c.Hub = notification.NewHub(c.Cache, c.Logger)
 	c.Notifications = notification.NewService(notification.Deps{
-		Repo: notification.NewRepository(c.DB), Classrooms: c.Classrooms, Settings: c.Settings, Jobs: c.Jobs,
+		Repo: notification.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Settings: c.Settings, Jobs: c.Jobs,
 		Publisher: c.Cache, Sender: c.pushSender, Clock: c.Clock, Logger: c.Logger, Origin: c.Config.PublicOrigin(),
 	})
 }
@@ -234,6 +237,10 @@ func (c *Container) buildLearning() {
 		Settings: c.Settings, Audit: c.Audit, Clock: c.Clock,
 	})
 	c.Branding = setting.NewBranding(c.Settings, c.Uploads, c.Logger)
+	c.Settings.SetFileClaimer(func(ctx context.Context, actor access.Actor, ids []uuid.UUID) error {
+		_, err := c.Uploads.Claim(ctx, actor, upload.PurposeBranding, ids)
+		return err
+	})
 	c.Uploads.RegisterAccess(upload.PurposeMaterial, c.Materials.FileAccess)
 	c.Uploads.RegisterAccess(upload.PurposeAssignment, c.Assignments.AttachmentAccess)
 	c.Uploads.RegisterAccess(upload.PurposeSubmission, c.Assignments.SubmissionAccess)

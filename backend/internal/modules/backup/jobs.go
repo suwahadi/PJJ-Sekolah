@@ -81,3 +81,17 @@ type RemindWorker struct {
 func (w *RemindWorker) Work(ctx context.Context, _ *river.Job[RemindArgs]) error {
 	return w.Service.Remind(ctx)
 }
+
+type RecoverArgs struct{}
+
+func (RecoverArgs) Kind() string { return "backup.recover" }
+
+type RecoverWorker struct {
+	river.WorkerDefaults[RecoverArgs]
+	Service *Service
+}
+
+func (w *RecoverWorker) Work(ctx context.Context, _ *river.Job[RecoverArgs]) error {
+	_, err := w.Service.Recover(ctx)
+	return err
+}

@@ -99,6 +99,18 @@ func (q *Queries) DeleteBackup(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const deleteFailedBackupsBefore = `-- name: DeleteFailedBackupsBefore :execrows
+DELETE FROM backups WHERE status = 'failed' AND created_at < $1::timestamptz
+`
+
+func (q *Queries) DeleteFailedBackupsBefore(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFailedBackupsBefore, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const expiredBackups = `-- name: ExpiredBackups :many
 SELECT id, kind, status, include_files, scheduled_for, requested_by, file_name, size_bytes, checksum, object_count, schema_version, app_version, error_code, created_at, started_at, finished_at, downloaded_at, restore_status, restore_requested_by, restore_requested_at, restore_finished_at, restore_error FROM backups WHERE status = 'succeeded' AND restore_status IS DISTINCT FROM 'running'
 ORDER BY created_at DESC, id DESC
@@ -161,6 +173,25 @@ type FailBackupParams struct {
 func (q *Queries) FailBackup(ctx context.Context, arg FailBackupParams) error {
 	_, err := q.db.Exec(ctx, failBackup, arg.ID, arg.ErrorCode, arg.FinishedAt)
 	return err
+}
+
+const failStaleBackups = `-- name: FailStaleBackups :execrows
+UPDATE backups SET status = 'failed', error_code = $1::text, finished_at = $2::timestamptz
+WHERE status = 'running' AND (started_at IS NULL OR started_at < $3::timestamptz)
+`
+
+type FailStaleBackupsParams struct {
+	ErrorCode string
+	Now       time.Time
+	Before    time.Time
+}
+
+func (q *Queries) FailStaleBackups(ctx context.Context, arg FailStaleBackupsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, failStaleBackups, arg.ErrorCode, arg.Now, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const finishBackup = `-- name: FinishBackup :one
@@ -587,6 +618,30 @@ func (q *Queries) RunningAttempts(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const runningBackupIDs = `-- name: RunningBackupIDs :many
+SELECT id FROM backups WHERE status = 'running'
+`
+
+func (q *Queries) RunningBackupIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, runningBackupIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setRestoreStatus = `-- name: SetRestoreStatus :exec
 UPDATE backups SET restore_status = $2, restore_error = $3, restore_finished_at = $4 WHERE id = $1
 `
@@ -610,7 +665,7 @@ func (q *Queries) SetRestoreStatus(ctx context.Context, arg SetRestoreStatusPara
 
 const startBackup = `-- name: StartBackup :one
 UPDATE backups SET status = 'running', started_at = $2, error_code = NULL
-WHERE id = $1 AND status IN ('pending', 'running')
+WHERE id = $1 AND status = 'pending'
 RETURNING id, kind, status, include_files, scheduled_for, requested_by, file_name, size_bytes, checksum, object_count, schema_version, app_version, error_code, created_at, started_at, finished_at, downloaded_at, restore_status, restore_requested_by, restore_requested_at, restore_finished_at, restore_error
 `
 

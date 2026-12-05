@@ -41,6 +41,7 @@ var (
 	errImportColumn      = fault.New(fault.Invalid, "import.column_missing")
 	errImportHasErrors   = fault.New(fault.Conflict, "import.has_errors")
 	errImportProcessed   = fault.New(fault.Conflict, "import.already_processed")
+	errImportInterrupted = fault.New(fault.Conflict, "import.interrupted")
 )
 
 type ImportRow struct {
@@ -281,7 +282,7 @@ func (s *Service) CommitImport(ctx context.Context, id uuid.UUID) (ImportJob, er
 		return ImportJob{}, errImportHasErrors
 	}
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
-		marked, err := s.repo.MarkCommitting(ctx, id)
+		marked, err := s.repo.MarkCommitting(ctx, id, s.clock.Now())
 		if err != nil {
 			return err
 		}
@@ -348,6 +349,10 @@ func (s *Service) RunImport(ctx context.Context, id uuid.UUID) error {
 		return s.repo.MarkFailed(ctx, id, domain.Code)
 	}
 	return err
+}
+
+func (s *Service) RecoverStuckImports(ctx context.Context) (int64, error) {
+	return s.repo.FailStuckImports(ctx, s.clock.Now().Add(-config.StuckImportAfter), errImportInterrupted.Code)
 }
 
 func (s *Service) PurgeImports(ctx context.Context) (int64, error) {

@@ -15,7 +15,7 @@ LIMIT sqlc.arg(row_limit);
 
 -- name: StartBackup :one
 UPDATE backups SET status = 'running', started_at = $2, error_code = NULL
-WHERE id = $1 AND status IN ('pending', 'running')
+WHERE id = $1 AND status = 'pending'
 RETURNING *;
 
 -- name: FinishBackup :one
@@ -37,6 +37,16 @@ OFFSET sqlc.arg(keep)::int;
 
 -- name: FirstSucceededBackupAt :one
 SELECT created_at FROM backups WHERE status = 'succeeded' ORDER BY created_at LIMIT 1;
+
+-- name: FailStaleBackups :execrows
+UPDATE backups SET status = 'failed', error_code = sqlc.arg(error_code)::text, finished_at = sqlc.arg(now)::timestamptz
+WHERE status = 'running' AND (started_at IS NULL OR started_at < sqlc.arg(before)::timestamptz);
+
+-- name: RunningBackupIDs :many
+SELECT id FROM backups WHERE status = 'running';
+
+-- name: DeleteFailedBackupsBefore :execrows
+DELETE FROM backups WHERE status = 'failed' AND created_at < sqlc.arg(before)::timestamptz;
 
 -- name: DeleteBackup :exec
 DELETE FROM backups WHERE id = $1;

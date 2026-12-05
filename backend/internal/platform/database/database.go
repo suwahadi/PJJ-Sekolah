@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -18,14 +20,21 @@ type DB struct {
 	pool *pgxpool.Pool
 }
 
-func Open(ctx context.Context, url string) (*DB, error) {
+func Open(ctx context.Context, url string, statementTimeout time.Duration) (*DB, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
 	}
 	cfg.MaxConns = config.DatabaseMaxConns
 	cfg.MinConns = config.DatabaseMinConns
+	cfg.MaxConnLifetime = config.DatabaseConnLifetime
+	cfg.MaxConnLifetimeJitter = config.DatabaseConnJitter
+	cfg.MaxConnIdleTime = config.DatabaseConnIdleTime
+	cfg.HealthCheckPeriod = config.DatabaseHealthCheck
 	cfg.ConnConfig.RuntimeParams["timezone"] = "UTC"
+	if statementTimeout > 0 {
+		cfg.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(statementTimeout.Milliseconds(), 10)
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)

@@ -32,6 +32,8 @@ type Auditor interface {
 	Record(ctx context.Context, entry audit.Entry) error
 }
 
+type FileClaimer func(ctx context.Context, actor access.Actor, ids []uuid.UUID) error
+
 type snapshot struct {
 	values   map[string]any
 	loadedAt time.Time
@@ -46,9 +48,10 @@ type Service struct {
 	audit   Auditor
 	logger  *slog.Logger
 
-	mu     sync.RWMutex
-	snap   *snapshot
-	checks map[string][]GroupCheck
+	mu         sync.RWMutex
+	snap       *snapshot
+	checks     map[string][]GroupCheck
+	claimFiles FileClaimer
 }
 
 func NewService(repo *Repository, db *database.DB, c *cache.Cache, keyring *crypto.Keyring, clk clock.Clock, auditor Auditor, logger *slog.Logger) *Service {
@@ -60,6 +63,29 @@ func NewService(repo *Repository, db *database.DB, c *cache.Cache, keyring *cryp
 
 func (s *Service) RegisterCheck(group string, check GroupCheck) {
 	s.checks[group] = append(s.checks[group], check)
+}
+
+func (s *Service) SetFileClaimer(claim FileClaimer) {
+	s.claimFiles = claim
+}
+
+func changedFileIDs(keys []string, current, proposed map[string]any) ([]uuid.UUID, error) {
+	var ids []uuid.UUID
+	for _, key := range keys {
+		if definitions[key].Kind != KindFile {
+			continue
+		}
+		value, _ := proposed[key].(string)
+		if value == "" || value == current[key] {
+			continue
+		}
+		id, err := uuid.Parse(value)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 func (s *Service) Listen(ctx context.Context) {
@@ -313,7 +339,16 @@ func (s *Service) UpdateGroup(ctx context.Context, actor access.Actor, group str
 		}
 	}
 	slices.Sort(changedKeys)
-	err := s.db.InTx(ctx, func(ctx context.Context) error {
+	fileIDs, err := changedFileIDs(changedKeys, current, proposed)
+	if err != nil {
+		return err
+	}
+	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		if len(fileIDs) > 0 && s.claimFiles != nil {
+			if err := s.claimFiles(ctx, actor, fileIDs); err != nil {
+				return err
+			}
+		}
 		for _, key := range changedKeys {
 			if err := s.persist(ctx, actor, key, current[key], proposed[key], secrets); err != nil {
 				return err

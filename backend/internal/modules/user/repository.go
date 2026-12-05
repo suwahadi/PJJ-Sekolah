@@ -128,9 +128,13 @@ func (r *Repository) Import(ctx context.Context, id uuid.UUID) (ImportJob, error
 	return importFromRow(row)
 }
 
-func (r *Repository) MarkCommitting(ctx context.Context, id uuid.UUID) (bool, error) {
-	affected, err := r.db.Q(ctx).MarkImportCommitting(ctx, id)
+func (r *Repository) MarkCommitting(ctx context.Context, id uuid.UUID, at time.Time) (bool, error) {
+	affected, err := r.db.Q(ctx).MarkImportCommitting(ctx, query.MarkImportCommittingParams{ID: id, CommittingAt: &at})
 	return affected > 0, err
+}
+
+func (r *Repository) FailStuckImports(ctx context.Context, before time.Time, code string) (int64, error) {
+	return r.db.Q(ctx).FailStuckImports(ctx, query.FailStuckImportsParams{FailureCode: &code, Before: before})
 }
 
 func (r *Repository) MarkCommitted(ctx context.Context, id uuid.UUID, at time.Time) error {

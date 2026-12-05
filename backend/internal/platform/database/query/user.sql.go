@@ -27,7 +27,7 @@ func (q *Queries) CountAdmins(ctx context.Context) (int64, error) {
 const createImportJob = `-- name: CreateImportJob :one
 INSERT INTO import_jobs (entity, status, file_name, total_rows, valid_rows, row_errors, created_by)
 VALUES ($1, 'previewed', $2, $3, $4, $5, $6)
-RETURNING id, entity, status, file_name, total_rows, valid_rows, row_errors, failure_code, created_by, created_at, committed_at
+RETURNING id, entity, status, file_name, total_rows, valid_rows, row_errors, failure_code, created_by, created_at, committed_at, committing_at
 `
 
 type CreateImportJobParams struct {
@@ -61,6 +61,7 @@ func (q *Queries) CreateImportJob(ctx context.Context, arg CreateImportJobParams
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.CommittedAt,
+		&i.CommittingAt,
 	)
 	return i, err
 }
@@ -128,8 +129,26 @@ func (q *Queries) DeleteImportJobsBefore(ctx context.Context, createdAt time.Tim
 	return result.RowsAffected(), nil
 }
 
+const failStuckImports = `-- name: FailStuckImports :execrows
+UPDATE import_jobs SET status = 'failed', failure_code = $1
+WHERE status = 'committing' AND (committing_at IS NULL OR committing_at < $2::timestamptz)
+`
+
+type FailStuckImportsParams struct {
+	FailureCode *string
+	Before      time.Time
+}
+
+func (q *Queries) FailStuckImports(ctx context.Context, arg FailStuckImportsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, failStuckImports, arg.FailureCode, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getImportJob = `-- name: GetImportJob :one
-SELECT id, entity, status, file_name, total_rows, valid_rows, row_errors, failure_code, created_by, created_at, committed_at FROM import_jobs WHERE id = $1
+SELECT id, entity, status, file_name, total_rows, valid_rows, row_errors, failure_code, created_by, created_at, committed_at, committing_at FROM import_jobs WHERE id = $1
 `
 
 func (q *Queries) GetImportJob(ctx context.Context, id uuid.UUID) (ImportJob, error) {
@@ -147,6 +166,7 @@ func (q *Queries) GetImportJob(ctx context.Context, id uuid.UUID) (ImportJob, er
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.CommittedAt,
+		&i.CommittingAt,
 	)
 	return i, err
 }
@@ -388,11 +408,16 @@ func (q *Queries) MarkImportCommitted(ctx context.Context, arg MarkImportCommitt
 }
 
 const markImportCommitting = `-- name: MarkImportCommitting :execrows
-UPDATE import_jobs SET status = 'committing' WHERE id = $1 AND status = 'previewed'
+UPDATE import_jobs SET status = 'committing', committing_at = $2 WHERE id = $1 AND status = 'previewed'
 `
 
-func (q *Queries) MarkImportCommitting(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, markImportCommitting, id)
+type MarkImportCommittingParams struct {
+	ID           uuid.UUID
+	CommittingAt *time.Time
+}
+
+func (q *Queries) MarkImportCommitting(ctx context.Context, arg MarkImportCommittingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markImportCommitting, arg.ID, arg.CommittingAt)
 	if err != nil {
 		return 0, err
 	}

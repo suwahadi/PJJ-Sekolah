@@ -2,6 +2,7 @@ package upload
 
 import (
 	"archive/zip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -145,28 +146,44 @@ type imageOptions struct {
 	quality   int
 }
 
-func reencodeImage(s *spooled, opts imageOptions) ([]byte, error) {
+var encodeSlots = make(chan struct{}, config.ImageEncodeSlots)
+
+func acquireEncodeSlot(ctx context.Context) (func(), error) {
+	select {
+	case encodeSlots <- struct{}{}:
+		return func() { <-encodeSlots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func imageWithinLimit(name string) error {
+	header, err := vips.LoadImageFromFile(name, vips.NewImportParams())
+	if err != nil {
+		return errImageInvalid
+	}
+	defer header.Close()
+	if header.Width()*header.Height() > config.MaxImagePixels {
+		return errImageInvalid
+	}
+	return nil
+}
+
+func reencodeImage(ctx context.Context, s *spooled, opts imageOptions) ([]byte, error) {
 	startVips()
-	data, err := io.ReadAll(s.file)
+	release, err := acquireEncodeSlot(ctx)
 	if err != nil {
 		return nil, err
 	}
-	image, err := vips.NewImageFromBuffer(data)
+	defer release()
+	if err := imageWithinLimit(s.file.Name()); err != nil {
+		return nil, err
+	}
+	image, err := vips.NewThumbnailWithSizeFromFile(s.file.Name(), opts.maxPixels, opts.maxPixels, vips.InterestingNone, vips.SizeDown)
 	if err != nil {
 		return nil, errImageInvalid
 	}
 	defer image.Close()
-	if image.Width()*image.Height() > config.MaxImagePixels {
-		return nil, errImageInvalid
-	}
-	if err := image.AutoRotate(); err != nil {
-		return nil, errImageInvalid
-	}
-	if image.Width() > opts.maxPixels || image.Height() > opts.maxPixels {
-		if err := image.Thumbnail(opts.maxPixels, opts.maxPixels, vips.InterestingNone); err != nil {
-			return nil, errImageInvalid
-		}
-	}
 	encoded, _, err := image.ExportWebp(&vips.WebpExportParams{Quality: opts.quality, StripMetadata: true})
 	if err != nil {
 		return nil, errImageInvalid

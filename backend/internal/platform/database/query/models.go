@@ -220,17 +220,19 @@ type ExamEvent struct {
 }
 
 type File struct {
-	ID           uuid.UUID
-	ObjectKey    string
-	OriginalName string
-	Extension    string
-	Mime         string
-	Size         int64
-	Sha256       string
-	OwnerID      uuid.UUID
-	Purpose      string
-	AttachedAt   *time.Time
-	CreatedAt    time.Time
+	ID            uuid.UUID
+	ObjectKey     string
+	OriginalName  string
+	Extension     string
+	Mime          string
+	Size          int64
+	Sha256        string
+	OwnerID       uuid.UUID
+	Purpose       string
+	AttachedAt    *time.Time
+	CreatedAt     time.Time
+	LastClaimedAt *time.Time
+	PurgingAt     *time.Time
 }
 
 type FinalGrade struct {
@@ -252,17 +254,18 @@ type FinalGrade struct {
 }
 
 type ImportJob struct {
-	ID          uuid.UUID
-	Entity      string
-	Status      string
-	FileName    string
-	TotalRows   int32
-	ValidRows   json.RawMessage
-	RowErrors   json.RawMessage
-	FailureCode *string
-	CreatedBy   uuid.UUID
-	CreatedAt   time.Time
-	CommittedAt *time.Time
+	ID           uuid.UUID
+	Entity       string
+	Status       string
+	FileName     string
+	TotalRows    int32
+	ValidRows    json.RawMessage
+	RowErrors    json.RawMessage
+	FailureCode  *string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	CommittedAt  *time.Time
+	CommittingAt *time.Time
 }
 
 type Major struct {

@@ -49,6 +49,10 @@ func (r *Repository) EnsurePartition(ctx context.Context, monthStart time.Time) 
 	return r.db.Q(ctx).EnsureAuditPartition(ctx, monthStart)
 }
 
+func (r *Repository) DropPartitionsBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	return r.db.Q(ctx).DropAuditPartitionsBefore(ctx, cutoff)
+}
+
 func (r *Repository) DeleteBefore(ctx context.Context, cutoff time.Time) (int64, error) {
 	return r.db.Q(ctx).DeleteAuditLogsBefore(ctx, cutoff)
 }

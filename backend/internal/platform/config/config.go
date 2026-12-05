@@ -32,7 +32,6 @@ const (
 	SessionTokenBytes          = 32
 	CSRFTokenBytes             = 32
 	SessionTouchInterval       = time.Minute
-	SessionRevokedMarkerSlack  = 5 * time.Minute
 	SettingsChannel            = "settings:changed"
 	NotificationChannel        = "notifications:created"
 	RestoreChannel             = "system:restored"
@@ -43,8 +42,12 @@ const (
 	PresignTTL                 = 5 * time.Minute
 	DatabaseMaxConns           = 40
 	DatabaseMinConns           = 4
+	DatabaseConnLifetime       = 30 * time.Minute
+	DatabaseConnJitter         = 5 * time.Minute
+	DatabaseConnIdleTime       = 5 * time.Minute
+	DatabaseHealthCheck        = 30 * time.Second
+	NoStatementTimeout         = time.Duration(0)
 	SSEHeartbeat               = 25 * time.Second
-	StreamSessionCheckInterval = 2 * time.Minute
 	ServerTimeSyncPeriod       = 30 * time.Second
 	MaxIdempotencyKeyLen       = 128
 	TemporaryPasswordLen       = 8
@@ -63,6 +66,23 @@ const (
 	OrphanFileTTL              = 24 * time.Hour
 	MaxUploadBodyBytes         = 210 << 20
 	OrphanFileBatch            = 200
+	OrphanClaimGrace           = OrphanFileTTL - time.Hour
+	FilePurgeBudget            = 5 * time.Minute
+	StalePurgingAfter          = time.Hour
+	UploadReadTimeout          = 15 * time.Minute
+	ImageEncodeSlots           = 2
+	HashMemoryBudgetKiB        = 256 << 10
+	MaxArgonMemoryKiB          = 64 << 10
+	QueueCritical              = "critical"
+	QueuePush                  = "push"
+	CriticalConcurrency        = 10
+	PushConcurrency            = 10
+	LongJobTimeout             = 15 * time.Minute
+	StuckImportAfter           = 2 * LongJobTimeout
+	APIStatementTimeout        = 15 * time.Second
+	WorkerStatementTimeout     = 15 * time.Minute
+	BackupSpaceFactor          = 1.2
+	FailedBackupRetention      = 90 * 24 * time.Hour
 	MaxImagePixels             = 50_000_000
 	MimeSniffBytes             = 64 << 10
 	MaxFileNameLen             = 120
@@ -124,7 +144,6 @@ const (
 	PSQLBinary                 = "psql"
 	CertificateProbeAddr       = "caddy:443"
 	CertificateProbeTimeout    = 3 * time.Second
-	ExternalEndpointTimeout    = 10 * time.Second
 	BrandingIconPrefix         = "/branding/icons/"
 	BrandingIconSuffix         = ".png"
 	IconContentType            = "image/png"
@@ -134,12 +153,19 @@ const (
 	ManifestDisplay            = "standalone"
 	ManifestBackground         = "#f6f3ea"
 	ManifestIconPurpose        = "any"
+	SessionRevokedMarkerSlack  = 5 * time.Minute
+	StreamSessionCheckInterval = 2 * time.Minute
+	ExternalEndpointTimeout    = 10 * time.Second
 )
 
 var PWAIconSizes = []int{192, 512}
 
-func HashConcurrency() int {
-	return max(2, runtime.NumCPU())
+func HashConcurrency(memoryKiB int) int {
+	slots := runtime.GOMAXPROCS(0)
+	if memoryKiB > 0 {
+		slots = min(slots, HashMemoryBudgetKiB/memoryKiB)
+	}
+	return max(1, slots)
 }
 
 type S3 struct {
