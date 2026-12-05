@@ -163,7 +163,7 @@ func (s *Service) Upload(ctx context.Context, actor access.Actor, purpose, fileN
 	var content io.Reader = spooledFile.file
 	size := spooledFile.size
 	if kind.category == categoryImage {
-		encoded, err := reencodeImage(spooledFile, imageOptions{
+		encoded, err := reencodeImage(ctx, spooledFile, imageOptions{
 			maxPixels: s.settings.Int(ctx, setting.KeyImageMaxPx),
 			quality:   s.settings.Int(ctx, setting.KeyImageQuality),
 		})
