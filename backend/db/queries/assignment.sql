@@ -95,3 +95,17 @@ ORDER BY x.sha256, s.student_id;
 
 -- name: SubmissionsForFile :many
 SELECT s.* FROM submission_files x JOIN submissions s ON s.id = x.submission_id WHERE x.file_id = $1;
+
+-- name: DeleteExpiredSubmissionFiles :execrows
+DELETE FROM submission_files
+WHERE (submission_id, file_id) IN (
+    SELECT x.submission_id, x.file_id
+    FROM submission_files x
+    JOIN submissions s ON s.id = x.submission_id
+    JOIN assignments a ON a.id = s.assignment_id
+    JOIN classrooms c ON c.id = a.classroom_id
+    JOIN semesters m ON m.id = c.semester_id
+    JOIN academic_years y ON y.id = m.academic_year_id
+    WHERE m.grades_locked_at IS NOT NULL AND y.ends_on < sqlc.arg(ended_before)::date
+    LIMIT sqlc.arg(batch)
+);
