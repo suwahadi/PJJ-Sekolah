@@ -134,8 +134,13 @@ func optionalSubmission(row query.Submission, err error) (*Submission, error) {
 	return &submission, nil
 }
 
-func (r *Repository) Retire(ctx context.Context, assignmentID, studentID uuid.UUID) error {
-	return r.db.Q(ctx).RetireCurrentSubmission(ctx, query.RetireCurrentSubmissionParams{AssignmentID: assignmentID, StudentID: studentID})
+func (r *Repository) Retire(ctx context.Context, assignmentID, studentID uuid.UUID) (bool, error) {
+	affected, err := r.db.Q(ctx).RetireCurrentSubmission(ctx, query.RetireCurrentSubmissionParams{AssignmentID: assignmentID, StudentID: studentID})
+	return affected > 0, err
+}
+
+func (r *Repository) LockSlot(ctx context.Context, assignmentID, studentID uuid.UUID) error {
+	return r.db.Q(ctx).LockSubmissionSlot(ctx, query.LockSubmissionSlotParams{AssignmentID: assignmentID, StudentID: studentID})
 }
 
 func (r *Repository) CreateSubmission(ctx context.Context, params query.CreateSubmissionParams, files []upload.File) (Submission, error) {

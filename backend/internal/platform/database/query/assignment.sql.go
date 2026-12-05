@@ -664,8 +664,22 @@ func (q *Queries) ListSubmissionFiles(ctx context.Context, submissionID uuid.UUI
 	return items, nil
 }
 
-const retireCurrentSubmission = `-- name: RetireCurrentSubmission :exec
-UPDATE submissions SET is_current = false WHERE assignment_id = $1 AND student_id = $2 AND is_current
+const lockSubmissionSlot = `-- name: LockSubmissionSlot :exec
+SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text || ':' || $2::uuid::text, 0))
+`
+
+type LockSubmissionSlotParams struct {
+	AssignmentID uuid.UUID
+	StudentID    uuid.UUID
+}
+
+func (q *Queries) LockSubmissionSlot(ctx context.Context, arg LockSubmissionSlotParams) error {
+	_, err := q.db.Exec(ctx, lockSubmissionSlot, arg.AssignmentID, arg.StudentID)
+	return err
+}
+
+const retireCurrentSubmission = `-- name: RetireCurrentSubmission :execrows
+UPDATE submissions SET is_current = false WHERE assignment_id = $1 AND student_id = $2 AND is_current AND graded_at IS NULL
 `
 
 type RetireCurrentSubmissionParams struct {
@@ -673,9 +687,12 @@ type RetireCurrentSubmissionParams struct {
 	StudentID    uuid.UUID
 }
 
-func (q *Queries) RetireCurrentSubmission(ctx context.Context, arg RetireCurrentSubmissionParams) error {
-	_, err := q.db.Exec(ctx, retireCurrentSubmission, arg.AssignmentID, arg.StudentID)
-	return err
+func (q *Queries) RetireCurrentSubmission(ctx context.Context, arg RetireCurrentSubmissionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, retireCurrentSubmission, arg.AssignmentID, arg.StudentID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const submissionsForFile = `-- name: SubmissionsForFile :many

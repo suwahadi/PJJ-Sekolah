@@ -366,6 +366,20 @@ func (s *Service) Submit(ctx context.Context, actor access.Actor, id uuid.UUID, 
 	late := now.After(item.DueAt)
 	var created Submission
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		if err := s.repo.LockSlot(ctx, id, actor.UserID); err != nil {
+			return err
+		}
+		replay, err := s.repo.ByIdempotencyKey(ctx, actor.UserID, in.IdempotencyKey)
+		if err != nil {
+			return err
+		}
+		if replay != nil {
+			if replay.AssignmentID != id {
+				return errKeyReused
+			}
+			created, err = s.withFiles(ctx, *replay)
+			return err
+		}
 		current, err := s.repo.Current(ctx, id, actor.UserID)
 		if err != nil {
 			return err
@@ -386,8 +400,12 @@ func (s *Service) Submit(ctx context.Context, actor access.Actor, id uuid.UUID, 
 		version := 1
 		if current != nil {
 			version = current.Version + 1
-			if err := s.repo.Retire(ctx, id, actor.UserID); err != nil {
+			retired, err := s.repo.Retire(ctx, id, actor.UserID)
+			if err != nil {
 				return err
+			}
+			if !retired {
+				return errAlreadyGraded
 			}
 		}
 		created, err = s.repo.CreateSubmission(ctx, query.CreateSubmissionParams{
@@ -396,6 +414,14 @@ func (s *Service) Submit(ctx context.Context, actor access.Actor, id uuid.UUID, 
 		}, files)
 		return err
 	})
+	if fault.HasCode(err, fault.ErrConflict.Code) {
+		if replay, findErr := s.repo.ByIdempotencyKey(ctx, actor.UserID, in.IdempotencyKey); findErr == nil && replay != nil {
+			if replay.AssignmentID != id {
+				return Submission{}, errKeyReused
+			}
+			return s.withFiles(ctx, *replay)
+		}
+	}
 	return created, err
 }
 
