@@ -18,6 +18,21 @@ export function Loading({ label = t("app.loading") }: { label?: string }) {
   );
 }
 
+export function ListSkeleton({ rows, rowClassName }: { rows: number; rowClassName: string }) {
+  return (
+    <div role="status" className="flex flex-col gap-3">
+      <span className="sr-only">{t("app.loading")}</span>
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className={`animate-pulse rounded-xl bg-subtle ${rowClassName}`}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <Alert

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import { t } from "../../../shared/lib/i18n";
-import { QueryView } from "../../../shared/ui/feedback";
+import { ListSkeleton, QueryView } from "../../../shared/ui/feedback";
 import { Card, CardTitle } from "../../../shared/ui/surface";
 import { useAnnouncementFeed } from "../../announcement/api/announcements";
 import { AnnouncementCard } from "../../announcement/components/announcement-card";
@@ -29,7 +29,10 @@ export function LatestNotificationsCard() {
       <CardTitle icon="bell" action={<MoreLink to="/notifications" label={t("ui.see_all")} />}>
         {t("home.latest")}
       </CardTitle>
-      <QueryView query={{ ...feed, data: feed.data?.pages[0]?.data }}>
+      <QueryView
+        query={{ ...feed, data: feed.data?.pages[0]?.data }}
+        loading={<ListSkeleton rows={3} rowClassName="h-32" />}
+      >
         {(items) =>
           items.length === 0 ? (
             <p className="text-[15px] text-muted">{t("notification.empty")}</p>
@@ -50,7 +53,10 @@ export function LatestAnnouncementsCard() {
         <h2 className="text-lg font-extrabold">{t("nav.announcements")}</h2>
         <MoreLink to="/announcements" label={t("ui.see_all")} />
       </div>
-      <QueryView query={{ ...feed, data: feed.data?.pages[0]?.data }}>
+      <QueryView
+        query={{ ...feed, data: feed.data?.pages[0]?.data }}
+        loading={<ListSkeleton rows={3} rowClassName="h-32" />}
+      >
         {(items) =>
           items.length === 0 ? (
             <p className="text-[15px] text-muted">{t("announcement.empty")}</p>

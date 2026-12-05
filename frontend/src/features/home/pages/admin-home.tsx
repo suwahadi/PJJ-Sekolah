@@ -5,7 +5,7 @@ import { formatDateTime, formatNumber } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { serverNow } from "../../../shared/lib/server-clock";
 import { ButtonLink } from "../../../shared/ui/button";
-import { QueryView } from "../../../shared/ui/feedback";
+import { Loading, QueryView } from "../../../shared/ui/feedback";
 import { Alert, Card, CardTitle, Stat } from "../../../shared/ui/surface";
 import { useSystemStatus } from "../../backup/api/backups";
 import { useReportDashboard } from "../../report/api/reports";
@@ -95,9 +95,8 @@ function reminderDays(groups: SettingGroup[] | undefined): number | null {
   return typeof item?.value === "number" ? item.value : null;
 }
 
-function SystemAlerts({ status }: { status: SystemStatus }) {
-  const settings = useSettingGroups();
-  const days = reminderDays(settings.data);
+function SystemAlerts({ status, groups }: { status: SystemStatus; groups: SettingGroup[] | undefined }) {
+  const days = reminderDays(groups);
   const alerts: string[] = [];
   if (status.maintenance_mode) {
     alerts.push(t("system.maintenance_on"));
@@ -136,10 +135,19 @@ function SystemAlerts({ status }: { status: SystemStatus }) {
 export default function AdminHome() {
   const dashboard = useReportDashboard();
   const status = useSystemStatus();
+  const settings = useSettingGroups();
+  if (status.isPending || settings.isPending) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Greeting />
+        <Loading />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-6">
       <Greeting />
-      {status.data && <SystemAlerts status={status.data} />}
+      {status.data && <SystemAlerts status={status.data} groups={settings.data} />}
       <div className="flex flex-wrap gap-2.5">
         <ButtonLink to="/admin/users" icon="users">
           {t("nav.users")}
