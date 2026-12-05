@@ -1,10 +1,12 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 
 import { cn } from "../lib/cn";
 import { t } from "../lib/i18n";
 import { Button } from "./button";
+import { errorMessage } from "../lib/errors";
 import { Icon, type IconName } from "./icon";
+import { Alert } from "./surface";
 
 export interface Crumb {
   label: string;
@@ -49,7 +51,7 @@ export function PageHeader({
         )}
         {eyebrow && <div className="text-sm font-semibold text-muted">{eyebrow}</div>}
         <h1 className="text-2xl font-extrabold tracking-tight md:text-[32px]">{title}</h1>
-        {description && <p className="max-w-2xl text-[15px] leading-relaxed text-muted">{description}</p>}
+        {description && <p className="max-w-2xl text-base leading-relaxed text-muted">{description}</p>}
         {meta && <div className="flex flex-wrap gap-2 text-sm font-semibold text-soft">{meta}</div>}
       </div>
       {actions && (
@@ -119,6 +121,7 @@ export function Dialog({
   footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) {
@@ -134,11 +137,11 @@ export function Dialog({
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="dialog-title"
-      className="m-auto w-[min(560px,calc(100vw-24px))] rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/40"
+      aria-labelledby={titleId}
+      className="m-auto max-h-[calc(100dvh-24px)] w-[min(560px,calc(100vw-24px))] flex-col rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/40 open:flex"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <h2 id="dialog-title" className="text-lg font-extrabold">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <h2 id={titleId} className="text-lg font-extrabold">
           {title}
         </h2>
         <Button
@@ -151,9 +154,11 @@ export function Dialog({
           <Icon name="x" />
         </Button>
       </div>
-      <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
       {footer && (
-        <div className="flex gap-2.5 border-t border-line px-5 py-4 [&>*]:min-w-0 [&>*]:flex-1">{footer}</div>
+        <div className="flex shrink-0 gap-2.5 border-t border-line px-5 py-4 [&>*]:min-w-0 [&>*]:flex-1">
+          {footer}
+        </div>
       )}
     </dialog>
   );
@@ -166,6 +171,7 @@ export function ConfirmDialog({
   confirmLabel,
   danger,
   pending,
+  error,
   onConfirm,
   onClose,
 }: {
@@ -175,24 +181,36 @@ export function ConfirmDialog({
   confirmLabel: string;
   danger?: boolean;
   pending?: boolean;
+  error?: unknown;
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const close = () => {
+    setDismissed(error ?? null);
+    onClose();
+  };
+  const visibleError = Boolean(error) && error !== dismissed;
   return (
     <Dialog
       open={open}
       title={title}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
-          <Button onClick={onClose}>{t("ui.cancel")}</Button>
+          <Button onClick={close} disabled={pending}>
+            {t("ui.cancel")}
+          </Button>
           <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={pending}>
-            {confirmLabel}
+            {pending ? t("ui.processing") : confirmLabel}
           </Button>
         </>
       }
     >
-      <div className="text-[15px] leading-relaxed text-soft">{message}</div>
+      <div className="flex flex-col gap-3 text-base leading-relaxed text-soft">
+        <div>{message}</div>
+        {visibleError && <Alert tone="danger">{errorMessage(error)}</Alert>}
+      </div>
     </Dialog>
   );
 }

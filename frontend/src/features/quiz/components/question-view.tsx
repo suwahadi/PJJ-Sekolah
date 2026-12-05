@@ -92,7 +92,7 @@ export function QuestionView({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <label htmlFor={`essay-${item.id}`} className="text-[15px] font-semibold text-soft">
+          <label htmlFor={`essay-${item.id}`} className="text-base font-semibold text-soft">
             {t("quiz.essay_label")}
           </label>
           <textarea

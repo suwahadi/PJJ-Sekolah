@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { errorMessage } from "../../../shared/lib/errors";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { QueryView } from "../../../shared/ui/feedback";
@@ -26,10 +25,11 @@ function ManageActions({ id }: { id: string }) {
       <ConfirmDialog
         open={confirming}
         title={t("announcement.delete_title")}
-        message={remove.isError ? errorMessage(remove.error) : t("announcement.delete_confirm")}
+        message={t("announcement.delete_confirm")}
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() =>
           remove.mutate(id, { onSuccess: () => void navigate("/announcements", { replace: true }) })
         }

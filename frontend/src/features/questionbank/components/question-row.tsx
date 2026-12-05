@@ -6,7 +6,7 @@ import { difficultyLabel, difficultyTone, typeLabel } from "./labels";
 export function QuestionSummary({ question }: { question: Question }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <p className="line-clamp-3 text-[15px] leading-relaxed whitespace-pre-line">{question.body}</p>
+      <p className="line-clamp-3 text-base leading-relaxed whitespace-pre-line">{question.body}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone="brand">{t(typeLabel[question.type])}</Badge>
         <Badge tone={difficultyTone[question.difficulty]}>{t(difficultyLabel[question.difficulty])}</Badge>

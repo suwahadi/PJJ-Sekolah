@@ -59,28 +59,32 @@ function AttemptRow({
             : ""}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {attempt.score !== null && <Badge tone="brand">{formatNumber(attempt.score, 1)}</Badge>}
-        {attempt.needs_review && <Badge tone="warn">{t("quiz.needs_review_short")}</Badge>}
-        <Badge tone={statusTone[attempt.status]}>{t(`quiz.attempt_status_${attempt.status}`)}</Badge>
-        {attempt.status === "locked" && (
-          <Button size="sm" variant="accent" icon="unlock" onClick={() => onAction("unlock")}>
-            {t("quiz.unlock")}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          {attempt.score !== null && <Badge tone="brand">{formatNumber(attempt.score, 1)}</Badge>}
+          {attempt.needs_review && <Badge tone="warn">{t("quiz.needs_review_short")}</Badge>}
+          <Badge tone={statusTone[attempt.status]}>{t(`quiz.attempt_status_${attempt.status}`)}</Badge>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {attempt.status === "locked" && (
+            <Button size="sm" variant="accent" icon="unlock" onClick={() => onAction("unlock")}>
+              {t("quiz.unlock")}
+            </Button>
+          )}
+          {attempt.status === "in_progress" && (
+            <Button size="sm" icon="clock" onClick={() => onAction("extend")}>
+              {t("quiz.extend")}
+            </Button>
+          )}
+          {attempt.status !== "void" && (
+            <Button size="sm" variant="ghost" icon="refresh" onClick={() => onAction("reset")}>
+              {t("quiz.reset")}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" icon="list" onClick={onTimeline}>
+            {t("quiz.timeline")}
           </Button>
-        )}
-        {attempt.status === "in_progress" && (
-          <Button size="sm" icon="clock" onClick={() => onAction("extend")}>
-            {t("quiz.extend")}
-          </Button>
-        )}
-        {attempt.status !== "void" && (
-          <Button size="sm" variant="ghost" icon="refresh" onClick={() => onAction("reset")}>
-            {t("quiz.reset")}
-          </Button>
-        )}
-        <Button size="sm" variant="ghost" icon="list" onClick={onTimeline}>
-          {t("quiz.timeline")}
-        </Button>
+        </div>
       </div>
     </li>
   );
@@ -118,7 +122,7 @@ function Monitor({ quiz }: { quiz: Quiz }) {
           {t("quiz.monitor_title")}
         </CardTitle>
         {sorted.length === 0 ? (
-          <p className="text-[15px] text-muted">{t("quiz.no_attempts_yet")}</p>
+          <p className="text-base text-muted">{t("quiz.no_attempts_yet")}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {sorted.map((attempt) => (
@@ -155,7 +159,7 @@ function EssayCard({ quizId, answer }: { quizId: string; answer: EssayAnswer }) 
         <span className="text-sm text-muted">{t("quiz.max_points", { max: answer.max_points })}</span>
       </div>
       <p className="text-sm font-semibold text-soft whitespace-pre-line">{answer.question}</p>
-      <p className="rounded-xl bg-subtle p-4 text-[15px] leading-relaxed whitespace-pre-line">
+      <p className="rounded-xl bg-subtle p-4 text-base leading-relaxed whitespace-pre-line">
         {answer.essay_text}
       </p>
       <form
@@ -212,7 +216,7 @@ function Analysis({ quiz }: { quiz: Quiz }) {
             <p className="text-sm text-muted">{t("quiz.analysis_intro")}</p>
             {items.map((stat, index) => (
               <Card key={stat.question_id} className="flex flex-col gap-3 p-5">
-                <p className="text-[15px] leading-relaxed whitespace-pre-line">
+                <p className="text-base leading-relaxed whitespace-pre-line">
                   <span className="mr-2 font-extrabold text-brand-text">{index + 1}.</span>
                   {stat.body}
                 </p>
@@ -285,7 +289,7 @@ export function QuizTeacherView({ quiz }: { quiz: Quiz }) {
     <div className="flex flex-col gap-6">
       <Card className="flex flex-wrap items-center gap-3 p-5">
         <QuizPhaseBadge quiz={quiz} />
-        <span className="text-[15px] text-muted">
+        <span className="text-base text-muted">
           {t("quiz.attempt_count", { count: quiz.attempt_count ?? 0 })}
         </span>
         <div className="ml-auto flex gap-2">
@@ -315,6 +319,7 @@ export function QuizTeacherView({ quiz }: { quiz: Quiz }) {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() =>
           remove.mutate(quiz.id, {
             onSuccess: () => void navigate(`/classrooms/${quiz.classroom_id}/quizzes`, { replace: true }),

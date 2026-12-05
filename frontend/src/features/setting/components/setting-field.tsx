@@ -40,7 +40,7 @@ function FileSetting({
   const upload = useUpload("branding");
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[15px] font-semibold text-soft">{settingLabel(item.key)}</span>
+      <span className="text-base font-semibold text-soft">{settingLabel(item.key)}</span>
       <div className="flex flex-wrap items-center gap-3">
         {value ? (
           <img
@@ -63,6 +63,7 @@ function FileSetting({
             disabled={upload.isPending}
             onChange={(event) => {
               const file = event.target.files?.[0];
+              event.target.value = "";
               if (file) {
                 upload.mutate(file, { onSuccess: (saved) => onChange(saved.id) });
               }
@@ -107,7 +108,7 @@ function WeightsSetting({
   );
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-[15px] font-semibold text-soft">{settingLabel(item.key)}</legend>
+      <legend className="mb-1 text-base font-semibold text-soft">{settingLabel(item.key)}</legend>
       <div className="grid grid-cols-3 gap-3">
         {field("assignment", t("grade.assignments"))}
         {field("quiz", t("grade.quizzes"))}
@@ -209,7 +210,6 @@ export function SettingField({
         <SelectField
           label={label}
           hint={hint}
-          keepHint
           value={typeof value === "string" ? value : ""}
           disabled={item.read_only}
           onChange={(event) => onChange(event.target.value)}
@@ -227,7 +227,7 @@ export function SettingField({
       const selected = Array.isArray(value) ? (value as string[]) : [];
       return (
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-[15px] font-semibold text-soft">{label}</legend>
+          <legend className="mb-1 text-base font-semibold text-soft">{label}</legend>
           <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
             {(item.options ?? []).map((option) => (
               <CheckboxField

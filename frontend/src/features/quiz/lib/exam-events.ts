@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, api } from "../../../shared/api/client";
+import { ApiError, NetworkError, request } from "../../../shared/api/client";
 import type { ExamEventResult, ExamEventType } from "../../../shared/api/types";
 import { EVENT_STORE, allRecords, deleteRecord, putRecord } from "../../../shared/lib/idb";
 
@@ -11,28 +11,36 @@ interface PendingEvent {
   meta: Meta;
 }
 
+function isRetryable(error: unknown): boolean {
+  return (
+    error instanceof NetworkError ||
+    (error instanceof ApiError && (error.status === 408 || error.status === 429 || error.status >= 500))
+  );
+}
+
 export async function reportExamEvent(
   attemptId: string,
   type: ExamEventType,
   meta: Meta = {},
+  keepalive = false,
 ): Promise<ExamEventResult | null> {
   const pending: PendingEvent = { key: crypto.randomUUID(), attemptId, type, meta };
   try {
-    return await send(pending);
+    return await send(pending, keepalive);
   } catch (error) {
-    if (error instanceof NetworkError || (error instanceof ApiError && error.status >= 500)) {
-      await putRecord(EVENT_STORE, { ...pending, meta: { ...meta, queued: true } });
-      return null;
+    if (isRetryable(error)) {
+      await putRecord(EVENT_STORE, { ...pending, meta: { ...meta, queued: true } }).catch(() => undefined);
     }
-    throw error;
+    return null;
   }
 }
 
-function send(event: PendingEvent): Promise<ExamEventResult> {
-  return api.post<ExamEventResult>(`/attempts/${event.attemptId}/events`, {
-    type: event.type,
-    meta: event.meta,
+async function send(event: PendingEvent, keepalive = false): Promise<ExamEventResult> {
+  const response = await request<ExamEventResult>("POST", `/attempts/${event.attemptId}/events`, {
+    body: { type: event.type, meta: event.meta },
+    keepalive,
   });
+  return response.data;
 }
 
 export async function flushExamEvents(): Promise<void> {
@@ -41,7 +49,7 @@ export async function flushExamEvents(): Promise<void> {
       await send(event);
       await deleteRecord(EVENT_STORE, event.key);
     } catch (error) {
-      if (error instanceof NetworkError) {
+      if (isRetryable(error)) {
         return;
       }
       await deleteRecord(EVENT_STORE, event.key);

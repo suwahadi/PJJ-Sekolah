@@ -1,9 +1,10 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useBlocker } from "react-router";
 
 import { errorMessage } from "../lib/errors";
 import { fromDateTimeInput, toDateTimeInput } from "../lib/format";
 import { t } from "../lib/i18n";
-import { Button } from "./button";
+import { Button, IconButton } from "./button";
 import { TextField } from "./field";
 import { ConfirmDialog } from "./layout";
 import { Alert, Card } from "./surface";
@@ -24,12 +25,43 @@ export function FormCard({
   children: ReactNode;
 }) {
   const [dirty, setDirty] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const bypass = useRef(false);
+  const guarding = dirty && !(submitted && !error);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      guarding && !bypass.current && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (!guarding) {
+      return undefined;
+    }
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [guarding]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setSubmitted(true);
     onSubmit();
   };
-  const cancel = () => (dirty ? setDiscarding(true) : onCancel());
+  const cancel = () => (guarding ? setDiscarding(true) : onCancel());
+  const blocked = blocker.state === "blocked";
+  const discard = () => {
+    bypass.current = true;
+    if (blocked) {
+      blocker.proceed();
+    } else {
+      onCancel();
+    }
+  };
+  const keep = () => {
+    if (blocked) {
+      blocker.reset();
+    }
+    setDiscarding(false);
+  };
   return (
     <Card className="p-5 md:p-7">
       <form onSubmit={submit} onChange={() => setDirty(true)} className="flex flex-col gap-5" noValidate>
@@ -45,13 +77,13 @@ export function FormCard({
         </div>
       </form>
       <ConfirmDialog
-        open={discarding}
+        open={discarding || blocked}
         title={t("ui.discard_title")}
         message={t("ui.discard_body")}
         confirmLabel={t("ui.discard")}
         danger
-        onConfirm={onCancel}
-        onClose={() => setDiscarding(false)}
+        onConfirm={discard}
+        onClose={keep}
       />
     </Card>
   );
@@ -82,15 +114,26 @@ export function DateTimeField({
   required?: boolean;
 }) {
   return (
-    <TextField
-      type="datetime-local"
-      label={label}
-      value={toDateTimeInput(value)}
-      onChange={(event) => onChange(fromDateTimeInput(event.target.value))}
-      error={error}
-      hint={hint}
-      required={required}
-    />
+    <div className="flex items-start gap-2">
+      <TextField
+        type="datetime-local"
+        label={label}
+        value={toDateTimeInput(value)}
+        onChange={(event) => onChange(fromDateTimeInput(event.target.value))}
+        error={error}
+        hint={hint}
+        required={required}
+        wrapperClassName="min-w-0 flex-1"
+      />
+      {!required && value && (
+        <IconButton
+          icon="x"
+          label={t("ui.clear_date", { label })}
+          className="mt-[30px] size-12"
+          onClick={() => onChange("")}
+        />
+      )}
+    </div>
   );
 }
 

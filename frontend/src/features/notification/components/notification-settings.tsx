@@ -88,7 +88,7 @@ export function NotificationSettings() {
           <div className="flex flex-col gap-4">
             <PushToggle preferences={data} />
             <fieldset className="flex flex-col">
-              <legend className="mb-1 text-[15px] font-semibold text-soft">
+              <legend className="mb-1 text-base font-semibold text-soft">
                 {t("notification.topics_legend")}
               </legend>
               {data.available.map((topic) => (

@@ -155,7 +155,7 @@ export function AppShell() {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 py-3 text-brand-on lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-brand-on lg:hidden">
           <SchoolMark compact />
           <NotificationBell variant="top" />
         </header>
@@ -178,7 +178,7 @@ export function AppShell() {
         </main>
         <nav
           aria-label={t("nav.main")}
-          className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface px-1.5 pt-1 pb-[max(8px,env(safe-area-inset-bottom))] lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pt-1 pr-[max(6px,env(safe-area-inset-right))] pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] lg:hidden"
         >
           {mobileItems.map((item) => (
             <BottomLink key={item.to} item={item} />

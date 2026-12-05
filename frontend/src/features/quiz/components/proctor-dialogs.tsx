@@ -70,7 +70,7 @@ export function ProctorDialog({
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-[15px] text-muted">{t(actionHint[action])}</p>
+        <p className="text-base text-muted">{t(actionHint[action])}</p>
         <TextAreaField
           label={t("quiz.reason_label")}
           value={reason}
@@ -111,7 +111,7 @@ export function TimelineDialog({ attempt, onClose }: { attempt: Attempt; onClose
                 <span className="w-16 text-sm font-semibold tabular-nums text-muted">
                   {formatTime(entry.at)}
                 </span>
-                <span className="flex-1 text-[15px]">{t(timelineLabel(entry.type))}</span>
+                <span className="flex-1 text-base">{t(timelineLabel(entry.type))}</span>
                 {entry.counted && <Badge tone="danger">{t("quiz.violation")}</Badge>}
               </li>
             ))}

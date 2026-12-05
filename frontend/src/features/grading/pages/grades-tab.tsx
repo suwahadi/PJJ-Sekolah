@@ -18,7 +18,7 @@ function TeacherGrades({ classroomId, recap }: { classroomId: string; recap: Gra
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-wrap items-center gap-3 p-4">
-        <div className="min-w-0 flex-1 text-[15px]">
+        <div className="min-w-0 flex-1 text-base">
           <p className="font-bold">
             {t("grade.weights_summary", {
               assignment: recap.weights.assignment,

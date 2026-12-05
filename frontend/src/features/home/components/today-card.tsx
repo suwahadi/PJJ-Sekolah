@@ -12,7 +12,7 @@ export function TodayCard({ showClass }: { showClass: boolean }) {
       <QueryView query={today} loading={<ListSkeleton rows={2} rowClassName="h-24" />}>
         {(items) =>
           items.length === 0 ? (
-            <p className="text-[15px] text-muted">{t("schedule.none_today")}</p>
+            <p className="text-base text-muted">{t("schedule.none_today")}</p>
           ) : (
             <TodayList items={items} showClass={showClass} />
           )

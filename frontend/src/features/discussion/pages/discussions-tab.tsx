@@ -56,7 +56,12 @@ function NewThread({ classroomId }: { classroomId: string }) {
   };
   return (
     <>
-      <Button variant="primary" icon="plus" onClick={() => setOpen(true)} className="self-start">
+      <Button
+        variant="primary"
+        icon="plus"
+        onClick={() => setOpen(true)}
+        className="w-full sm:w-auto sm:self-start"
+      >
         {t("discussion.new")}
       </Button>
       <Dialog open={open} title={t("discussion.new")} onClose={() => setOpen(false)}>
@@ -80,13 +85,16 @@ function NewThread({ classroomId }: { classroomId: string }) {
           {create.isError && !fieldError(create.error, "title") && !fieldError(create.error, "body") && (
             <Alert tone="danger">{errorMessage(create.error)}</Alert>
           )}
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={create.isPending || !title.trim() || !body.trim()}
-          >
-            {t("discussion.post")}
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Button onClick={() => setOpen(false)}>{t("ui.cancel")}</Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={create.isPending || !title.trim() || !body.trim()}
+            >
+              {t("discussion.post")}
+            </Button>
+          </div>
         </form>
       </Dialog>
     </>

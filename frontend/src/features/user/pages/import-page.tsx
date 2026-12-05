@@ -41,7 +41,7 @@ function Preview({ job, kind, onRestart }: { job: ImportJob; kind: AccountKind; 
           <p className="text-sm text-muted">{t("import.errors_hint")}</p>
           <ul className="flex flex-col divide-y divide-line">
             {job.errors.map((issue) => (
-              <li key={`${issue.line}-${issue.field}-${issue.code}`} className="flex gap-3 py-2 text-[15px]">
+              <li key={`${issue.line}-${issue.field}-${issue.code}`} className="flex gap-3 py-2 text-base">
                 <span className="w-20 shrink-0 font-bold text-danger">
                   {t("import.line", { line: issue.line })}
                 </span>
@@ -58,7 +58,7 @@ function Preview({ job, kind, onRestart }: { job: ImportJob; kind: AccountKind; 
           <CardTitle icon="list">{t("import.sample_title")}</CardTitle>
           <ul className="flex flex-col divide-y divide-line">
             {job.sample.map((row) => (
-              <li key={row.line} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[15px]">
+              <li key={row.line} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-base">
                 <span className="w-24 shrink-0 font-mono text-sm text-muted">{row.identifier}</span>
                 <span className="min-w-0 flex-1 font-semibold">{row.full_name}</span>
                 {row.class_name && <Badge tone="brand">{row.class_name}</Badge>}
@@ -128,7 +128,7 @@ export default function ImportPage() {
         />
       ) : (
         <Card className="flex flex-col gap-5 p-5 md:p-7">
-          <ol className="flex flex-col gap-4 text-[15px]">
+          <ol className="flex flex-col gap-4 text-base">
             <li className="flex flex-col gap-2">
               <p className="font-bold">{t("import.step_template")}</p>
               <div className="flex flex-wrap gap-2">
@@ -158,7 +158,10 @@ export default function ImportPage() {
                   accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                   className="sr-only"
                   disabled={upload.isPending}
-                  onChange={(event) => choose(event.target.files?.[0])}
+                  onChange={(event) => {
+                    choose(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
                 />
               </label>
             </li>

@@ -33,7 +33,7 @@ export function AuthLayout({
       </div>
       <main className="flex-1 rounded-t-3xl bg-surface px-5 pt-7 pb-10 md:w-full md:max-w-md md:flex-none md:rounded-3xl md:px-8 md:py-8">
         <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
-        {intro && <p className="mt-2 text-[15px] leading-relaxed text-soft">{intro}</p>}
+        {intro && <p className="mt-2 text-base leading-relaxed text-soft">{intro}</p>}
         <div className="mt-6">{children}</div>
       </main>
     </div>

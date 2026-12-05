@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../../shared/api/client";
+import { invalidateClassroomScope } from "../../../shared/api/invalidate";
 import type {
   Attempt,
   AttemptTimeline,
@@ -127,6 +128,7 @@ export function useScoreEssay(quizId: string) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: quizKeys.essays(quizId) });
       void client.invalidateQueries({ queryKey: quizKeys.attempts(quizId) });
+      void invalidateClassroomScope(client, "grades");
     },
   });
 }

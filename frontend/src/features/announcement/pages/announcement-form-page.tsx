@@ -124,9 +124,7 @@ function AnnouncementForm({ announcement }: { announcement?: Announcement }) {
           )}
           {needsTargets && (
             <fieldset className="flex flex-col gap-1">
-              <legend className="mb-1 text-[15px] font-semibold text-soft">
-                {t("announcement.targets")}
-              </legend>
+              <legend className="mb-1 text-base font-semibold text-soft">{t("announcement.targets")}</legend>
               {fieldError(error, "target_ids") && (
                 <p className="text-sm font-semibold text-danger">{fieldError(error, "target_ids")}</p>
               )}

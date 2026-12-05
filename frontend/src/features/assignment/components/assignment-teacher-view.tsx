@@ -122,7 +122,7 @@ function GradeDialog({
           )}
         </div>
       ) : (
-        <p className="text-[15px] text-muted">{t("assignment.not_submitted")}</p>
+        <p className="text-base text-muted">{t("assignment.not_submitted")}</p>
       )}
     </Dialog>
   );
@@ -182,7 +182,6 @@ export function AssignmentTeacherView({ assignment }: { assignment: Assignment }
             {t("ui.delete")}
           </Button>
         </div>
-        {remove.isError && <Alert tone="danger">{errorMessage(remove.error)}</Alert>}
       </Card>
       <QueryView query={roster}>
         {(entries) => {
@@ -245,6 +244,7 @@ export function AssignmentTeacherView({ assignment }: { assignment: Assignment }
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() =>
           remove.mutate(assignment.id, {
             onSuccess: () =>

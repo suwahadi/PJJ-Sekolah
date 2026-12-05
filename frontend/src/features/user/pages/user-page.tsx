@@ -163,7 +163,7 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
   return (
     <Card className="flex flex-col gap-4 p-5">
       <CardTitle icon="settings">{t("users.actions")}</CardTitle>
-      <dl className="grid gap-2 text-[15px]">
+      <dl className="grid gap-2 text-base">
         <div className="flex justify-between gap-3">
           <dt className="text-muted">{t("users.status")}</dt>
           <dd>
@@ -211,11 +211,10 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
       <ConfirmDialog
         open={dialog === "logout"}
         title={t("users.logout_all")}
-        message={
-          logout.isError ? errorMessage(logout.error) : t("users.logout_body", { name: account.full_name })
-        }
+        message={t("users.logout_body", { name: account.full_name })}
         confirmLabel={t("users.logout_all")}
         pending={logout.isPending}
+        error={logout.error}
         onConfirm={() => logout.mutate(account.id, { onSuccess: () => setDialog(null) })}
         onClose={close}
       />
@@ -232,6 +231,7 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
         }
         confirmLabel={account.is_active ? t("users.deactivate") : t("users.activate")}
         pending={status.isPending}
+        error={status.error}
         onConfirm={() => status.mutate({ id: account.id, active: !account.is_active }, { onSuccess: close })}
         onClose={close}
       />

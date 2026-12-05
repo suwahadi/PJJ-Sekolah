@@ -175,7 +175,7 @@ export function UnlockGradesDialog({ semester, onClose }: { semester: Semester; 
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-[15px] text-soft">{t("academic.unlock_body")}</p>
+        <p className="text-base text-soft">{t("academic.unlock_body")}</p>
         <TextAreaField
           label={t("academic.unlock_reason")}
           value={reason}

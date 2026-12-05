@@ -1,4 +1,5 @@
 import type { TodaySchedule } from "../../../shared/api/types";
+import { useMinuteTick } from "../../../shared/hooks/use-minute-tick";
 import { formatTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { serverNow } from "../../../shared/lib/server-clock";
@@ -15,6 +16,7 @@ function phase(item: TodaySchedule): "live" | "later" | "done" {
 }
 
 export function TodayList({ items, showClass }: { items: TodaySchedule[]; showClass: boolean }) {
+  useMinuteTick();
   const sorted = [...items].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   return (
     <ul className="flex flex-col gap-3">

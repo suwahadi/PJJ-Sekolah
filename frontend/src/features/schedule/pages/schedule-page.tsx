@@ -67,7 +67,7 @@ export default function SchedulePage() {
         <QueryView query={today}>
           {(items) =>
             items.length === 0 ? (
-              <p className="text-[15px] text-muted">{t("schedule.none_today")}</p>
+              <p className="text-base text-muted">{t("schedule.none_today")}</p>
             ) : (
               <TodayList items={items} showClass={showClass} />
             )

@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
-import { EmptyState, Loading } from "../../../shared/ui/feedback";
+import { EmptyState, ErrorState, Loading } from "../../../shared/ui/feedback";
 import { FilterBar } from "../../../shared/ui/filter-bar";
 import { SelectField, TextField } from "../../../shared/ui/field";
 import { Icon } from "../../../shared/ui/icon";
@@ -36,7 +36,6 @@ export default function UsersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("nav.users")}
-        description={t("users.page_intro")}
         actions={
           <>
             <ButtonLink to={`/admin/imports/${kind}`} icon="upload">
@@ -101,6 +100,8 @@ export default function UsersPage() {
       </FilterBar>
       {accounts.isPending ? (
         <Loading />
+      ) : accounts.isError ? (
+        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState icon="users" title={t("users.empty")} />
       ) : (
@@ -122,12 +123,14 @@ export default function UsersPage() {
                         ? t("member.last_login", { time: formatDateTime(account.last_login_at) })
                         : t("member.never_login")}
                     </p>
-                  </div>
-                  <div className="hidden flex-wrap justify-end gap-1.5 sm:flex">
-                    {account.must_change_password && (
-                      <Badge tone="warn">{t("homeroom.initial_password")}</Badge>
+                    {(account.must_change_password || !account.is_active) && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {account.must_change_password && (
+                          <Badge tone="warn">{t("homeroom.initial_password")}</Badge>
+                        )}
+                        {!account.is_active && <Badge tone="neutral">{t("homeroom.inactive")}</Badge>}
+                      </div>
                     )}
-                    {!account.is_active && <Badge tone="neutral">{t("homeroom.inactive")}</Badge>}
                   </div>
                   <Icon name="right" className="size-5 text-muted" />
                 </Link>

@@ -2,13 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import type { Meeting } from "../../../shared/api/types";
-import { errorMessage } from "../../../shared/lib/errors";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
 import { QueryView } from "../../../shared/ui/feedback";
 import { ConfirmDialog } from "../../../shared/ui/layout";
-import { Alert, Card, CardTitle } from "../../../shared/ui/surface";
+import { Card, CardTitle } from "../../../shared/ui/surface";
 import { AttendanceManager } from "../../attendance/components/attendance-manager";
 import { useDeleteMeeting, useMeetingViews } from "../api/meetings";
 import { MeetingState } from "./meeting-state";
@@ -24,13 +23,13 @@ function Views({ meetingId }: { meetingId: string }) {
           const unseen = items.filter((item) => item.view_count === 0);
           return (
             <div className="flex flex-col gap-3">
-              <p className="text-[15px] font-semibold">
+              <p className="text-base font-semibold">
                 {t("meeting.views_summary", { seen: seen.length, total: items.length })}
               </p>
               {unseen.length > 0 && (
                 <div>
                   <p className="mb-1.5 text-sm font-semibold text-muted">{t("meeting.not_seen")}</p>
-                  <p className="text-[15px] leading-relaxed">
+                  <p className="text-base leading-relaxed">
                     {unseen.map((item) => item.full_name).join(", ")}
                   </p>
                 </div>
@@ -42,7 +41,7 @@ function Views({ meetingId }: { meetingId: string }) {
                       key={item.student_id}
                       className="flex flex-wrap items-baseline justify-between gap-2 py-2"
                     >
-                      <span className="text-[15px] font-semibold">{item.full_name}</span>
+                      <span className="text-base font-semibold">{item.full_name}</span>
                       <span className="text-sm text-muted">
                         {item.last_viewed_at ? formatDateTime(item.last_viewed_at) : ""}
                       </span>
@@ -76,7 +75,6 @@ export function MeetingTeacherPanel({ meeting }: { meeting: Meeting }) {
             {t("ui.delete")}
           </Button>
         </div>
-        {remove.isError && <Alert tone="danger">{errorMessage(remove.error)}</Alert>}
       </Card>
       <AttendanceManager meetingId={meeting.id} />
       <Views meetingId={meeting.id} />
@@ -87,6 +85,7 @@ export function MeetingTeacherPanel({ meeting }: { meeting: Meeting }) {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() =>
           remove.mutate(meeting.id, {
             onSuccess: () => void navigate(`/classrooms/${meeting.classroom_id}`, { replace: true }),

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, api } from "../../../shared/api/client";
+import { invalidateClassroomScope } from "../../../shared/api/invalidate";
 import type {
   AttendanceChange,
   AttendanceRecord,
@@ -11,6 +12,8 @@ import type {
 export const attendanceKeys = {
   meeting: (meetingId: string) => ["meetings", meetingId, "attendance"] as const,
 };
+
+const NO_SESSION_POLL_MS = 60_000;
 
 export function useMeetingAttendance(meetingId: string) {
   return useQuery({
@@ -25,6 +28,7 @@ export function useMeetingAttendance(meetingId: string) {
         throw error;
       }
     },
+    refetchInterval: (query) => (query.state.data ? false : NO_SESSION_POLL_MS),
   });
 }
 
@@ -50,7 +54,10 @@ export function useCloseAttendance(meetingId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (sessionId: string) => api.post<AttendanceSession>(`/attendance-sessions/${sessionId}/close`),
-    onSuccess: () => client.invalidateQueries({ queryKey: attendanceKeys.meeting(meetingId) }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: attendanceKeys.meeting(meetingId) });
+      void invalidateClassroomScope(client, "grades");
+    },
   });
 }
 
@@ -62,6 +69,18 @@ export function useSetAttendance(meetingId: string) {
         `/attendance-sessions/${input.sessionId}/students/${input.studentId}`,
         input.change,
       ),
-    onSuccess: () => client.invalidateQueries({ queryKey: attendanceKeys.meeting(meetingId) }),
+    onSuccess: (record, input) => {
+      client.setQueryData<AttendanceView | null>(attendanceKeys.meeting(meetingId), (view) =>
+        view?.roster
+          ? {
+              ...view,
+              roster: view.roster.map((entry) =>
+                entry.student_id === input.studentId ? { ...entry, record } : entry,
+              ),
+            }
+          : view,
+      );
+      void invalidateClassroomScope(client, "grades");
+    },
   });
 }

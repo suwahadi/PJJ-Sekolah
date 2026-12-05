@@ -63,7 +63,7 @@ export default function MeetingPage() {
                   </Card>
                 )}
               </div>
-              <aside className="flex flex-col gap-6">
+              <aside className="order-first flex flex-col gap-6 lg:order-none">
                 {!room ? (
                   <Loading />
                 ) : room.can_manage ? (

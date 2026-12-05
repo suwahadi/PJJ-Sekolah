@@ -140,6 +140,7 @@ function QuestionList({ subjectId, filter }: { subjectId: string; filter: Questi
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() => target?.id && remove.mutate(target.id, { onSuccess: () => setTarget(null) })}
         onClose={() => setTarget(null)}
       />
@@ -157,7 +158,6 @@ export default function QuestionBankPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("nav.question_bank")}
-        description={t("question.page_intro")}
         actions={
           subjectId ? (
             <>

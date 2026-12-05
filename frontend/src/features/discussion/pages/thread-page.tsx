@@ -39,13 +39,19 @@ function PostItem({ post, threadId }: { post: Post; threadId: string }) {
           {post.pinned && <Badge tone="warn">{t("discussion.pinned")}</Badge>}
           <span className="text-sm text-muted">{formatDateTime(post.created_at)}</span>
         </div>
-        <p className="mt-1.5 text-[15px] leading-relaxed whitespace-pre-line">{post.body}</p>
+        <p className="mt-1.5 text-base leading-relaxed whitespace-pre-line">{post.body}</p>
+        {pin.isError && (
+          <Alert tone="danger" className="mt-2">
+            {errorMessage(pin.error)}
+          </Alert>
+        )}
       </div>
       <div className="flex shrink-0 flex-col gap-1">
         {post.can_pin && (
           <IconButton
             icon="flag"
             label={post.pinned ? t("discussion.unpin") : t("discussion.pin")}
+            disabled={pin.isPending}
             onClick={() => pin.mutate({ id: post.id, pinned: !post.pinned })}
           />
         )}
@@ -60,6 +66,7 @@ function PostItem({ post, threadId }: { post: Post; threadId: string }) {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() => remove.mutate(post.id, { onSuccess: () => setConfirm(false) })}
         onClose={() => setConfirm(false)}
       />
@@ -76,7 +83,7 @@ function Reply({ threadId }: { threadId: string }) {
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <label htmlFor="reply" className="text-[15px] font-semibold text-soft">
+      <label htmlFor="reply" className="text-base font-semibold text-soft">
         {t("discussion.reply_label")}
       </label>
       <textarea
@@ -93,7 +100,7 @@ function Reply({ threadId }: { threadId: string }) {
         variant="primary"
         icon="send"
         disabled={create.isPending || !body.trim()}
-        className="self-end"
+        className="w-full sm:w-auto sm:self-end"
       >
         {t("discussion.send")}
       </Button>
@@ -164,6 +171,7 @@ export default function ThreadPage() {
               confirmLabel={t("ui.delete")}
               danger
               pending={removeThread.isPending}
+              error={removeThread.error}
               onConfirm={() =>
                 removeThread.mutate(data.id, {
                   onSuccess: () => void navigate(`/classrooms/${data.classroom_id}/discussions`),

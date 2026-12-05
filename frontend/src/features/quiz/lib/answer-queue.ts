@@ -45,9 +45,13 @@ export async function queueAnswer(
   return pending;
 }
 
+export interface RejectedAnswer extends PendingAnswer {
+  code: string;
+}
+
 export interface FlushResult {
   sent: number;
-  rejected: PendingAnswer[];
+  rejected: RejectedAnswer[];
   remaining: number;
 }
 
@@ -76,7 +80,7 @@ async function runFlush(send: SendAnswer): Promise<FlushResult> {
         return result;
       }
       await removeIfUnchanged(answer);
-      result.rejected.push(answer);
+      result.rejected.push({ ...answer, code: error instanceof ApiError ? error.code : "common.internal" });
     }
   }
   return result;

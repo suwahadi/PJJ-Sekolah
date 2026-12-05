@@ -13,9 +13,7 @@ export function SubmissionCard({ submission, maxScore }: { submission: Submissio
         {submission.is_late && <Badge tone="warn">{t("assignment.late")}</Badge>}
         {submission.is_current && <Badge tone="brand">{t("assignment.current_version")}</Badge>}
       </div>
-      {submission.text && (
-        <p className="text-[15px] leading-relaxed whitespace-pre-line">{submission.text}</p>
-      )}
+      {submission.text && <p className="text-base leading-relaxed whitespace-pre-line">{submission.text}</p>}
       {submission.files && <FileList files={submission.files} />}
       {submission.score !== null && (
         <div className="rounded-xl bg-ok-bg px-4 py-3 text-ok">
@@ -23,7 +21,7 @@ export function SubmissionCard({ submission, maxScore }: { submission: Submissio
             {t("assignment.score_of", { score: formatNumber(submission.score, 1), max: maxScore })}
           </p>
           {submission.feedback && (
-            <p className="mt-1 text-[15px] whitespace-pre-line text-ink">{submission.feedback}</p>
+            <p className="mt-1 text-base whitespace-pre-line text-ink">{submission.feedback}</p>
           )}
         </div>
       )}

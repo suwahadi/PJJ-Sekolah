@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router";
 
 import type { Quiz } from "../../../shared/api/types";
 import { errorMessage } from "../../../shared/lib/errors";
+import { useRefetchAt } from "../../../shared/hooks/use-refetch-at";
 import { formatDateTime, formatNumber } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
@@ -26,7 +27,7 @@ function Rules({ quiz }: { quiz: Quiz }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {rules.map((rule) => (
-        <li key={rule} className="flex items-start gap-2.5 text-[15px] leading-relaxed">
+        <li key={rule} className="flex items-start gap-2.5 text-base leading-relaxed">
           <Icon name="check" className="mt-0.5 size-4 text-ok" />
           {rule}
         </li>
@@ -42,8 +43,9 @@ function StudentQuiz({ quiz }: { quiz: Quiz }) {
   const phase = quizPhase(quiz);
   const begin = () =>
     start.mutate(undefined, { onSuccess: (view) => void navigate(`/attempts/${view.attempt.id}`) });
-  const label =
-    used === 0 ? t("quiz.start") : used < quiz.max_attempts ? t("quiz.start_again") : t("quiz.resume");
+  const resuming = Boolean(quiz.open_attempt_id);
+  const canStart = resuming || used < quiz.max_attempts;
+  const label = resuming ? t("quiz.resume") : used === 0 ? t("quiz.start") : t("quiz.start_again");
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3">
@@ -64,10 +66,14 @@ function StudentQuiz({ quiz }: { quiz: Quiz }) {
         <CardTitle icon="shield">{t("quiz.rules_title")}</CardTitle>
         <Rules quiz={quiz} />
         {start.isError && <Alert tone="danger">{errorMessage(start.error)}</Alert>}
-        {phase === "open" ? (
+        {phase === "open" && !canStart ? (
+          <Alert tone="info">{t("quiz.attempts_exhausted")}</Alert>
+        ) : phase === "open" ? (
           <Button
             variant="primary"
-            onClick={begin}
+            onClick={() =>
+              quiz.open_attempt_id ? void navigate(`/attempts/${quiz.open_attempt_id}`) : begin()
+            }
             disabled={start.isPending}
             className="w-full sm:w-auto sm:self-start"
           >
@@ -88,6 +94,7 @@ function StudentQuiz({ quiz }: { quiz: Quiz }) {
 export default function QuizPage() {
   const { quizId = "" } = useParams();
   const quiz = useQuiz(quizId);
+  useRefetchAt([quiz.data?.opens_at, quiz.data?.closes_at], quiz.refetch);
   const classroom = useClassroom(quiz.data?.classroom_id ?? "");
   return (
     <QueryView query={quiz}>
@@ -123,7 +130,7 @@ export default function QuizPage() {
             />
             {data.instructions && (
               <Card className="p-5 md:p-6">
-                <p className="text-[16px] leading-relaxed whitespace-pre-line">{data.instructions}</p>
+                <p className="text-base leading-relaxed whitespace-pre-line">{data.instructions}</p>
               </Card>
             )}
             {!room ? (

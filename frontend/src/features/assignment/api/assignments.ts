@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, query } from "../../../shared/api/client";
+import { invalidateClassroomScope } from "../../../shared/api/invalidate";
 import type {
   Assignment,
   AssignmentRequest,
@@ -56,6 +57,7 @@ export function useSubmitAssignment(id: string) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: assignmentKeys.detail(id) });
       void client.invalidateQueries({ queryKey: assignmentKeys.history(id) });
+      void invalidateClassroomScope(client, "assignments");
     },
   });
 }
@@ -107,6 +109,7 @@ export function useGradeSubmission(assignmentId: string) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: assignmentKeys.roster(assignmentId) });
       void client.invalidateQueries({ queryKey: ["assignments", assignmentId, "history"] });
+      void invalidateClassroomScope(client, "grades");
     },
   });
 }

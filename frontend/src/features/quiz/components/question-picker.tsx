@@ -35,14 +35,14 @@ export function QuestionPicker({
           <option value="mcq">{t("quiz.type_mcq")}</option>
           <option value="essay">{t("quiz.type_essay")}</option>
         </SelectField>
-        <p className="text-[15px] font-bold text-brand-text" aria-live="polite">
+        <p className="text-base font-bold text-brand-text" aria-live="polite">
           {t("quiz.selected_count", { count: selected.length })}
         </p>
       </div>
       {questions.isPending ? (
         <Loading />
       ) : items.length === 0 ? (
-        <p className="text-[15px] text-muted">{t("question.empty")}</p>
+        <p className="text-base text-muted">{t("question.empty")}</p>
       ) : (
         <ul className="flex max-h-[28rem] flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-subtle p-2">
           {items.map((question) =>

@@ -57,7 +57,7 @@ function RequestReset() {
           </Button>
         </form>
       )}
-      <p className="mt-5 text-[15px] leading-relaxed text-soft">{t("auth.reset_ask_staff")}</p>
+      <p className="mt-5 text-base leading-relaxed text-soft">{t("auth.reset_ask_staff")}</p>
       <BackToLogin />
     </AuthLayout>
   );
