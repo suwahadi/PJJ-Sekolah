@@ -122,7 +122,7 @@ function GradeDialog({
           )}
         </div>
       ) : (
-        <p className="text-[15px] text-muted">{t("assignment.not_submitted")}</p>
+        <p className="text-base text-muted">{t("assignment.not_submitted")}</p>
       )}
     </Dialog>
   );

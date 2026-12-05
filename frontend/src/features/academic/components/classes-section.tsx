@@ -228,7 +228,7 @@ export function ClassesSection() {
                       <IconButton icon="trash" label={t("ui.delete")} onClick={() => setDeleting(item)} />
                     </div>
                     <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                      <span className="min-w-0 flex-1 text-[15px]">
+                      <span className="min-w-0 flex-1 text-base">
                         <span className="text-muted">{t("academic.homeroom_teacher")}: </span>
                         <span className="font-semibold">
                           {item.homeroom_teacher_name ?? t("academic.no_homeroom")}

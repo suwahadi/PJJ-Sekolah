@@ -28,7 +28,7 @@ function AttendanceCard({ dashboard }: { dashboard: ReportDashboard }) {
       <CardTitle
         icon="attendance"
         action={
-          <Link to="/admin/reports" className="text-[15px] font-bold text-brand-text hover:underline">
+          <Link to="/admin/reports" className="text-base font-bold text-brand-text hover:underline">
             {t("ui.see_all")}
           </Link>
         }
@@ -36,7 +36,7 @@ function AttendanceCard({ dashboard }: { dashboard: ReportDashboard }) {
         {t("admin_home.attendance_today")}
       </CardTitle>
       {rows.length === 0 ? (
-        <p className="text-[15px] text-muted">{t("admin_home.no_classes")}</p>
+        <p className="text-base text-muted">{t("admin_home.no_classes")}</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {rows.map((row) => {
@@ -69,7 +69,7 @@ function MissingMaterialCard({ dashboard }: { dashboard: ReportDashboard }) {
     <Card className="flex flex-col gap-3 p-5">
       <CardTitle icon="book">{t("admin_home.missing_material")}</CardTitle>
       {dashboard.missing_material.length === 0 ? (
-        <p className="text-[15px] text-muted">{t("admin_home.missing_none")}</p>
+        <p className="text-base text-muted">{t("admin_home.missing_none")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {dashboard.missing_material.map((room) => (

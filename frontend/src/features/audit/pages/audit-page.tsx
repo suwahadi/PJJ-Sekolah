@@ -51,7 +51,7 @@ function pretty(value: unknown): string {
 function DetailDialog({ entry, onClose }: { entry: AuditLog; onClose: () => void }) {
   return (
     <Dialog open title={actionLabel(entry.action)} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-[15px]">
+      <div className="flex flex-col gap-4 text-base">
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
           <dt className="text-muted">{t("audit.time")}</dt>
           <dd>{formatDateTime(entry.created_at)}</dd>

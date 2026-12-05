@@ -15,7 +15,7 @@ function MoreLink({ to, label }: { to: string; label: string }) {
   return (
     <Link
       to={to}
-      className="inline-flex min-h-11 items-center text-[15px] font-bold text-brand-text underline-offset-4 hover:underline"
+      className="inline-flex min-h-11 items-center text-base font-bold text-brand-text underline-offset-4 hover:underline"
     >
       {label}
     </Link>
@@ -35,7 +35,7 @@ export function LatestNotificationsCard() {
       >
         {(items) =>
           items.length === 0 ? (
-            <p className="text-[15px] text-muted">{t("notification.empty")}</p>
+            <p className="text-base text-muted">{t("notification.empty")}</p>
           ) : (
             <NotificationList items={items} />
           )
@@ -59,7 +59,7 @@ export function LatestAnnouncementsCard() {
       >
         {(items) =>
           items.length === 0 ? (
-            <p className="text-[15px] text-muted">{t("announcement.empty")}</p>
+            <p className="text-base text-muted">{t("announcement.empty")}</p>
           ) : (
             [...items]
               .sort((a, b) => Number(b.pinned) - Number(a.pinned))

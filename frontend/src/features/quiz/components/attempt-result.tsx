@@ -84,7 +84,7 @@ export function AttemptResult({ view }: { view: AttemptView }) {
         </span>
         <h1 className="text-2xl font-extrabold">{t("quiz.submitted_title")}</h1>
         {attempt.submitted_at && (
-          <p className="text-[15px] text-muted">
+          <p className="text-base text-muted">
             {t(attempt.submit_reason === "timeout" ? "quiz.submitted_timeout" : "quiz.submitted_at", {
               time: formatDateTime(attempt.submitted_at),
             })}

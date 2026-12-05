@@ -20,7 +20,7 @@ export function TemporaryPasswordDialog({
   return (
     <Dialog open={value !== null} title={t("homeroom.temporary_title")} onClose={onClose}>
       <div className="flex flex-col gap-3">
-        <p className="text-[15px]">{t("homeroom.temporary_body", { name: value?.name ?? "" })}</p>
+        <p className="text-base">{t("homeroom.temporary_body", { name: value?.name ?? "" })}</p>
         <p className="rounded-xl bg-accent-soft px-4 py-3 text-center font-mono text-2xl font-bold tracking-widest break-all">
           {value?.password}
         </p>

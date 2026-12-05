@@ -52,7 +52,7 @@ export function WeightsDialog({
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-[15px] text-muted">{t("grade.weights_hint")}</p>
+        <p className="text-base text-muted">{t("grade.weights_hint")}</p>
         <div className="grid grid-cols-3 gap-3">
           <TextField
             label={t("grade.assignments")}

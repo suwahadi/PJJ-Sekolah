@@ -87,7 +87,7 @@ export function Alert({
     <div
       role={live ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-xl px-4 py-3 text-[15px] leading-relaxed",
+        "flex items-start gap-3 rounded-xl px-4 py-3 text-base leading-relaxed",
         tones[tone],
         className,
       )}
@@ -112,7 +112,7 @@ export function Stat({
 }) {
   return (
     <Card className="flex min-w-0 flex-col gap-1 px-3.5 py-3 sm:px-5 sm:py-4">
-      <span className="truncate text-xs font-semibold text-muted sm:text-sm">{label}</span>
+      <span className="truncate text-sm font-semibold text-muted">{label}</span>
       <span
         className={cn(
           "text-2xl font-extrabold tracking-tight sm:text-3xl",

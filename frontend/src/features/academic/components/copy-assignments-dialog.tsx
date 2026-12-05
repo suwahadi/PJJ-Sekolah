@@ -75,7 +75,7 @@ export function CopyAssignmentsDialog({
         </Alert>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-[15px] text-soft">{t("academic.copy_body")}</p>
+          <p className="text-base text-soft">{t("academic.copy_body")}</p>
           {sources.length === 0 ? (
             <Alert tone="info">{t("academic.copy_no_source")}</Alert>
           ) : (

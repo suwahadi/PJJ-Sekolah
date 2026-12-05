@@ -4,7 +4,7 @@ import type { Schedule } from "../../../shared/api/types";
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { formatClockTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
-import { Button } from "../../../shared/ui/button";
+import { Button, IconButton } from "../../../shared/ui/button";
 import { EmptyState, QueryView } from "../../../shared/ui/feedback";
 import { SelectField, TextField } from "../../../shared/ui/field";
 import { ConfirmDialog, Dialog } from "../../../shared/ui/layout";
@@ -123,7 +123,7 @@ export default function ScheduleTab() {
                 {[...items]
                   .sort((a, b) => a.weekday - b.weekday || a.start_time.localeCompare(b.start_time))
                   .map((item) => (
-                    <li key={item.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
+                    <li key={item.id} className="flex items-center gap-3 px-3 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold">
                           {t("schedule.slot", {
@@ -136,12 +136,10 @@ export default function ScheduleTab() {
                           <p className="truncate text-sm text-muted">{item.meeting_url}</p>
                         )}
                       </div>
-                      <Button size="sm" icon="edit" onClick={() => setEditing(item)}>
-                        {t("ui.edit")}
-                      </Button>
-                      <Button size="sm" variant="ghost" icon="trash" onClick={() => setTarget(item)}>
-                        {t("ui.delete")}
-                      </Button>
+                      <div className="flex shrink-0 gap-1">
+                        <IconButton icon="edit" label={t("ui.edit")} onClick={() => setEditing(item)} />
+                        <IconButton icon="trash" label={t("ui.delete")} onClick={() => setTarget(item)} />
+                      </div>
                     </li>
                   ))}
               </ul>

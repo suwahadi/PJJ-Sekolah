@@ -27,7 +27,7 @@ function Identity() {
       <Avatar name={user.full_name} className="size-14 text-lg" />
       <div className="min-w-0">
         <p className="truncate text-lg font-extrabold text-ink">{user.full_name}</p>
-        <p className="text-[15px] text-muted">
+        <p className="text-base text-muted">
           {t(`role.${user.role}`)}
           {number ? ` · ${number}` : ""}
         </p>

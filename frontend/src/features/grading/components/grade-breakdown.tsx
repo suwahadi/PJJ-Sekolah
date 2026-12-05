@@ -18,7 +18,7 @@ function Component({
   const width = value === null ? 0 : Math.max(0, Math.min(100, value));
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3 text-[15px]">
+      <div className="flex items-baseline justify-between gap-3 text-base">
         <span className="font-semibold">
           {label} <span className="text-sm font-normal text-muted">{t("grade.weight", { weight })}</span>
         </span>

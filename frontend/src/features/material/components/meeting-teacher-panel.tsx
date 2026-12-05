@@ -23,13 +23,13 @@ function Views({ meetingId }: { meetingId: string }) {
           const unseen = items.filter((item) => item.view_count === 0);
           return (
             <div className="flex flex-col gap-3">
-              <p className="text-[15px] font-semibold">
+              <p className="text-base font-semibold">
                 {t("meeting.views_summary", { seen: seen.length, total: items.length })}
               </p>
               {unseen.length > 0 && (
                 <div>
                   <p className="mb-1.5 text-sm font-semibold text-muted">{t("meeting.not_seen")}</p>
-                  <p className="text-[15px] leading-relaxed">
+                  <p className="text-base leading-relaxed">
                     {unseen.map((item) => item.full_name).join(", ")}
                   </p>
                 </div>
@@ -41,7 +41,7 @@ function Views({ meetingId }: { meetingId: string }) {
                       key={item.student_id}
                       className="flex flex-wrap items-baseline justify-between gap-2 py-2"
                     >
-                      <span className="text-[15px] font-semibold">{item.full_name}</span>
+                      <span className="text-base font-semibold">{item.full_name}</span>
                       <span className="text-sm text-muted">
                         {item.last_viewed_at ? formatDateTime(item.last_viewed_at) : ""}
                       </span>

@@ -9,7 +9,7 @@ import {
 import { cn } from "../lib/cn";
 
 const control =
-  "w-full rounded-xl border border-line-strong bg-white px-4 text-base text-ink placeholder:text-muted " +
+  "w-full rounded-xl border border-field bg-white px-4 text-base text-ink placeholder:text-muted " +
   "focus:border-brand focus:outline-none focus-visible:outline-3 focus-visible:outline-accent " +
   "disabled:bg-subtle aria-invalid:border-danger";
 
@@ -176,7 +176,7 @@ export function CheckboxField({
   ...rest
 }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <label className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-[15px]", className)}>
+    <label className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-base", className)}>
       <input type="checkbox" className="size-5 accent-[var(--brand-primary)]" {...rest} />
       <span>{label}</span>
     </label>

@@ -14,7 +14,7 @@ export function ClassroomScheduleCard({ classroomId }: { classroomId: string }) 
     <Card className="flex flex-col gap-4 p-5">
       <CardTitle icon="calendar">{t("schedule.online_class")}</CardTitle>
       {items.length === 0 ? (
-        <p className="text-[15px] text-muted">{t("schedule.none_for_classroom")}</p>
+        <p className="text-base text-muted">{t("schedule.none_for_classroom")}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (

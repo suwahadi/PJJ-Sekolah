@@ -40,7 +40,7 @@ export function AnnouncementCard({
           <span className="text-sm text-muted">{audienceLabel(announcement)}</span>
         </div>
         <p className="text-[17px] leading-snug font-bold text-brand-text">{announcement.title}</p>
-        {!compact && <p className="line-clamp-2 text-[15px] text-soft">{announcement.body}</p>}
+        {!compact && <p className="line-clamp-2 text-base text-soft">{announcement.body}</p>}
         <p className="text-sm text-muted">
           {announcement.author.full_name} · {formatDateTime(announcement.visible_from)}
         </p>

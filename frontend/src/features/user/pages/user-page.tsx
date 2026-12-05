@@ -163,7 +163,7 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
   return (
     <Card className="flex flex-col gap-4 p-5">
       <CardTitle icon="settings">{t("users.actions")}</CardTitle>
-      <dl className="grid gap-2 text-[15px]">
+      <dl className="grid gap-2 text-base">
         <div className="flex justify-between gap-3">
           <dt className="text-muted">{t("users.status")}</dt>
           <dd>

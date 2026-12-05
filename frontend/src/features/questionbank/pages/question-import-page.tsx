@@ -26,7 +26,7 @@ export default function QuestionImportPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="flex flex-col gap-4 p-5">
           <CardTitle icon="info">{t("question.import_format_title")}</CardTitle>
-          <p className="text-[15px] leading-relaxed whitespace-pre-line text-soft">
+          <p className="text-base leading-relaxed whitespace-pre-line text-soft">
             {t("question.import_format")}
           </p>
           <pre className="overflow-x-auto rounded-xl bg-subtle p-4 text-sm leading-relaxed whitespace-pre-wrap">
@@ -42,12 +42,13 @@ export default function QuestionImportPage() {
               parse.reset();
             }}
             rows={14}
-            className="font-mono text-sm"
+            className="font-mono text-base"
           />
           <Button
             icon="eye"
             onClick={() => parse.mutate({ text, commit: false })}
             disabled={!text.trim() || parse.isPending}
+            className="w-full sm:w-auto sm:self-start"
           >
             {t("question.import_check")}
           </Button>
@@ -88,7 +89,7 @@ export default function QuestionImportPage() {
             icon="check"
             disabled={!ready || commit.isPending}
             onClick={() => commit.mutate({ text, commit: true }, { onSuccess: () => void navigate(back) })}
-            className="self-end"
+            className="w-full sm:w-auto sm:self-end"
           >
             {t("question.import_save", { count: preview.questions.length })}
           </Button>

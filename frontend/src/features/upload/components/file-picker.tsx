@@ -67,7 +67,7 @@ export function FilePicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-[15px] font-semibold text-soft">{label}</span>
+      <span className="text-base font-semibold text-soft">{label}</span>
       <FileList files={files} onRemove={(id) => onChange(files.filter((file) => file.id !== id))} />
       {remaining > 0 && (
         <label

@@ -12,6 +12,13 @@ import { useMeetings } from "../api/meetings";
 import { MeetingState } from "../components/meeting-state";
 import { CreateBar } from "../../classroom/components/create-bar";
 
+function MeetingBadge({ meeting, manage }: { meeting: Meeting; manage: boolean }) {
+  if (manage) {
+    return <MeetingState meeting={meeting} />;
+  }
+  return meeting.viewed ? null : <Badge tone="info">{t("meeting.new")}</Badge>;
+}
+
 function MeetingRow({ meeting, manage, latest }: { meeting: Meeting; manage: boolean; latest: boolean }) {
   const date = meeting.publish_at ?? meeting.created_at;
   const attachments = meeting.attachments?.length ?? 0;
@@ -24,7 +31,7 @@ function MeetingRow({ meeting, manage, latest }: { meeting: Meeting; manage: boo
             latest ? "bg-brand text-brand-on" : "bg-brand-soft text-brand-text",
           )}
         >
-          <div className="text-[11px] font-bold tracking-widest">{t("meeting.short")}</div>
+          <div className="text-xs font-bold tracking-widest">{t("meeting.short")}</div>
           <div className="text-2xl leading-tight font-extrabold">{meeting.number}</div>
         </div>
         <div className="min-w-0 flex-1">
@@ -34,13 +41,12 @@ function MeetingRow({ meeting, manage, latest }: { meeting: Meeting; manage: boo
             {attachments > 0 ? ` · ${t("meeting.attachments_count", { count: attachments })}` : ""}
             {meeting.video_embed_url ? ` · ${t("meeting.has_video")}` : ""}
           </p>
+          <div className="mt-2 sm:hidden">
+            <MeetingBadge meeting={meeting} manage={manage} />
+          </div>
         </div>
         <div className="hidden shrink-0 sm:block">
-          {manage ? (
-            <MeetingState meeting={meeting} />
-          ) : (
-            !meeting.viewed && <Badge tone="info">{t("meeting.new")}</Badge>
-          )}
+          <MeetingBadge meeting={meeting} manage={manage} />
         </div>
       </Card>
     </Link>

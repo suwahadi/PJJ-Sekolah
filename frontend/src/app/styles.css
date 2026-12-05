@@ -36,6 +36,7 @@
   --color-subtle: #fbf8f0;
   --color-line: #e7e0cf;
   --color-line-strong: #d9d1bf;
+  --color-field: #8a8270;
   --color-ink: #1b2a28;
   --color-soft: #3e4c49;
   --color-muted: #55625f;
@@ -57,6 +58,7 @@
   }
   body {
     @apply bg-canvas font-sans text-base text-ink antialiased;
+    overflow-wrap: anywhere;
   }
   :focus-visible {
     outline: 3px solid var(--color-accent);

@@ -21,7 +21,7 @@ export function MediaField({
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
-      <span id={id} className="text-[15px] font-semibold text-soft">
+      <span id={id} className="text-base font-semibold text-soft">
         {label}
       </span>
       {value && <QuestionMedia fileId={value} alt={label} />}

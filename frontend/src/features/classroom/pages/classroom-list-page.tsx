@@ -23,7 +23,7 @@ function ClassroomCard({ classroom, showTeacher }: { classroom: Classroom; showT
         </div>
         <div>
           <h2 className="text-lg font-extrabold">{classroom.subject_name}</h2>
-          <p className="mt-1 text-[15px] text-muted">
+          <p className="mt-1 text-base text-muted">
             {showTeacher
               ? classroom.teacher_name
               : t("classroom.subject_code", { code: classroom.subject_code })}

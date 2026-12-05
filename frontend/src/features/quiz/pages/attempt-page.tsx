@@ -235,7 +235,7 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
               {t("exam.violation_warning", { count: strikes.strikes, limit: strikes.violation_limit })}
             </Alert>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] font-semibold text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-base font-semibold text-muted">
             <span>
               {t("quiz.question_of", { number: current + 1, total: items.length })} ·{" "}
               {t(item.type === "mcq" ? "quiz.type_mcq" : "quiz.type_essay")}
@@ -279,7 +279,7 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
           <Card className="flex flex-col gap-4 p-5">
             <h2 className="text-[17px] font-extrabold">{t("quiz.question_numbers")}</h2>
             {nav("grid")}
-            <p className="text-[15px] text-soft">
+            <p className="text-base text-soft">
               {t("quiz.answered_of", { count: answeredCount, total: items.length })}
             </p>
             <Button variant="accent" icon="check" onClick={() => setConfirming(true)} disabled={disabled}>

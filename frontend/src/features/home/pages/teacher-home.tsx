@@ -18,7 +18,7 @@ function MyClassrooms() {
       <CardTitle
         icon="book"
         action={
-          <Link to="/classrooms" className="text-[15px] font-bold text-brand-text hover:underline">
+          <Link to="/classrooms" className="text-base font-bold text-brand-text hover:underline">
             {t("ui.see_all")}
           </Link>
         }
@@ -29,7 +29,7 @@ function MyClassrooms() {
         {(items) => {
           const mine = items.filter((room) => room.can_manage);
           if (mine.length === 0) {
-            return <p className="text-[15px] text-muted">{t("classroom.empty_title")}</p>;
+            return <p className="text-base text-muted">{t("classroom.empty_title")}</p>;
           }
           return (
             <ul className="grid gap-2 sm:grid-cols-2">

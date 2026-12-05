@@ -60,7 +60,7 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
                   )}
                   <span className="font-bold text-ink">{item.title}</span>
                 </span>
-                <span className="mt-0.5 block text-[15px] text-soft">{item.body}</span>
+                <span className="mt-0.5 block text-base text-soft">{item.body}</span>
                 <span className="mt-1 block text-sm text-muted">{formatDateTime(item.created_at)}</span>
               </span>
               {!item.read_at && <span className="sr-only">{t("notification.unread")}</span>}

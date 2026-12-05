@@ -24,7 +24,7 @@ export function LedgerView({ classId }: { classId: string }) {
           </div>
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[15px]">
+              <table className="w-full border-collapse text-base">
                 <thead className="bg-subtle text-left text-xs font-bold tracking-wider text-muted uppercase">
                   <tr>
                     <th scope="col" className="sticky left-0 bg-subtle px-4 py-3">
