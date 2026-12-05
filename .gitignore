@@ -9,3 +9,4 @@ frontend/dev-dist/
 *.log
 .DS_Store
 *.tsbuildinfo
+frontend/test-results/

@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec docker run --rm -i --network host -e PGPASSWORD "${E2E_PG_IMAGE:-postgres:19.0-trixie}" pg_restore "$@"

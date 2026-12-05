@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "tsc -b --noEmit && tsc -p e2e",
     "lint": "eslint .",
     "test": "vitest run",
     "openapi": "openapi-typescript ../docs/openapi.yaml -o src/shared/api/schema.d.ts && prettier --write src/shared/api/schema.d.ts",
@@ -25,7 +25,9 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",

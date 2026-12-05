@@ -8,10 +8,18 @@ TEST_PG := pjj-test-pg
 TEST_REDIS := pjj-test-redis
 TEST_DATABASE_URL ?= postgres://pjj:pjj@localhost:55432/pjj?sslmode=disable
 TEST_REDIS_URL ?= redis://localhost:56379/0
+E2E_DB := pjj_e2e
+E2E_BACKUPS := $(CURDIR)/$(FRONTEND)/test-results/backups
+E2E_ENV := APP_PUBLIC_HOST='http://localhost:4173' \
+	DATABASE_URL='postgres://pjj:pjj@localhost:55432/$(E2E_DB)?sslmode=disable' \
+	REDIS_URL='redis://localhost:56379/9' \
+	S3_ENDPOINT='http://localhost:3900' S3_ACCESS_KEY='e2e' S3_SECRET_KEY='e2e' S3_BUCKET='pjj' \
+	BACKUP_DIR='$(E2E_BACKUPS)' \
+	APP_MASTER_KEY='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 
 export GOTOOLCHAIN := $(GO_TOOLCHAIN)
 
-.PHONY: dev down check test test-deps lint fmt sqlc openapi migrate-new build tools comments vuln
+.PHONY: dev down check test test-deps lint fmt sqlc openapi migrate-new build tools comments vuln e2e
 
 tools:
 	cd $(BACKEND) && GOBIN=$(BIN) go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
@@ -69,6 +77,17 @@ comments:
 		|| (echo "Comments are not allowed in scripts." && exit 1)
 
 check: lint comments test
+
+e2e: test-deps
+	docker exec $(TEST_PG) psql -q -U pjj -d pjj -c "drop database if exists $(E2E_DB) with (force)" -c "create database $(E2E_DB)"
+	docker exec $(TEST_REDIS) redis-cli -n 9 flushdb >/dev/null
+	mkdir -p $(E2E_BACKUPS)
+	cd $(BACKEND) && go build -o $(BIN)/pjj ./cmd/pjj
+	cd $(FRONTEND) && npm run build
+	$(E2E_ENV) $(BIN)/pjj migrate up
+	cd $(FRONTEND) && export $(E2E_ENV) E2E_BIN='$(BIN)/pjj' PATH="$(CURDIR)/$(FRONTEND)/e2e/bin:$$PATH" \
+		E2E_ADMIN_PASSWORD="$$($(E2E_ENV) $(BIN)/pjj admin create --username admin --name Administrator 2>&1 | sed -n 's/^password=//p')" \
+		&& npx playwright test -c e2e --trace off
 
 vuln:
 	cd $(BACKEND) && $(BIN)/govulncheck ./...
