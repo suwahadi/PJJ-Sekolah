@@ -97,6 +97,21 @@ func (s *Service) checkRate(ctx context.Context, actor access.Actor) error {
 	return nil
 }
 
+func (s *Service) checkPending(ctx context.Context, actor access.Actor) error {
+	limit := s.settings.Int(ctx, setting.KeyMaxPendingUploads)
+	if limit == 0 {
+		return nil
+	}
+	pending, err := s.repo.CountPending(ctx, actor.UserID, s.clock.Now().Add(-config.OrphanFileTTL))
+	if err != nil {
+		return err
+	}
+	if pending >= int64(limit) {
+		return errTooManyPending.WithParam("max", limit)
+	}
+	return nil
+}
+
 func (s *Service) Upload(ctx context.Context, actor access.Actor, purpose, fileName string, body io.Reader) (File, error) {
 	roles, ok := purposeRoles(purpose)
 	if !ok {
@@ -106,6 +121,9 @@ func (s *Service) Upload(ctx context.Context, actor access.Actor, purpose, fileN
 		return File{}, fault.ErrForbidden
 	}
 	if err := s.checkRate(ctx, actor); err != nil {
+		return File{}, err
+	}
+	if err := s.checkPending(ctx, actor); err != nil {
 		return File{}, err
 	}
 	name := cleanName(fileName)
@@ -161,7 +179,7 @@ func (s *Service) Upload(ctx context.Context, actor access.Actor, purpose, fileN
 	}
 	created, err := s.repo.Create(ctx, query.CreateFileParams{
 		ObjectKey: key, OriginalName: name, Extension: ext, Mime: mime, Size: size, Sha256: spooledFile.sha256,
-		OwnerID: actor.UserID, Purpose: purpose,
+		OwnerID: actor.UserID, Purpose: purpose, CreatedAt: s.clock.Now(),
 	})
 	if err != nil {
 		_ = s.store.Delete(context.WithoutCancel(ctx), key)
@@ -193,9 +211,13 @@ func (s *Service) Claim(ctx context.Context, actor access.Actor, purpose string,
 		byID[file.ID] = file
 	}
 	out := make([]File, 0, len(unique))
+	claimable := s.clock.Now().Add(-config.OrphanClaimGrace)
 	for _, id := range unique {
 		file, ok := byID[id]
-		if !ok || file.Purpose != purpose || (file.AttachedAt == nil && file.OwnerID != actor.UserID) {
+		if !ok || file.Purpose != purpose || file.PurgingAt != nil {
+			return nil, errFileUnavailable
+		}
+		if file.AttachedAt == nil && (file.OwnerID != actor.UserID || file.CreatedAt.Before(claimable)) {
 			return nil, errFileUnavailable
 		}
 		if file.AttachedAt != nil && file.OwnerID != actor.UserID && actor.Role != access.RoleAdmin {
@@ -209,8 +231,12 @@ func (s *Service) Claim(ctx context.Context, actor access.Actor, purpose string,
 		}
 		out = append(out, file)
 	}
-	if err := s.repo.MarkAttached(ctx, unique, s.clock.Now()); err != nil {
+	marked, err := s.repo.MarkAttached(ctx, unique, s.clock.Now())
+	if err != nil {
 		return nil, err
+	}
+	if marked != int64(len(unique)) {
+		return nil, errFileUnavailable
 	}
 	return out, nil
 }
@@ -247,17 +273,60 @@ func (s *Service) DownloadURL(ctx context.Context, actor access.Actor, id uuid.U
 	return s.store.PresignDownload(ctx, file.ObjectKey, file.OriginalName, file.Mime, inline)
 }
 
+type purgeBatch func(ctx context.Context, now time.Time) ([]File, error)
+
 func (s *Service) PurgeOrphans(ctx context.Context) (int, error) {
-	orphans, err := s.repo.Orphans(ctx, s.clock.Now().Add(-config.OrphanFileTTL), config.OrphanFileBatch)
+	return s.purge(ctx, func(ctx context.Context, now time.Time) ([]File, error) {
+		return s.repo.MarkOrphansPurging(ctx, now, now.Add(-config.OrphanFileTTL), config.OrphanFileBatch)
+	})
+}
+
+func (s *Service) PurgeDetached(ctx context.Context) (int, error) {
+	grace := time.Duration(s.settings.Int(ctx, setting.KeyRetentionDetachedDays)) * 24 * time.Hour
+	keys := setting.FileKeys()
+	return s.purge(ctx, func(ctx context.Context, now time.Time) ([]File, error) {
+		return s.repo.MarkDetachedPurging(ctx, now, now.Add(-grace), keys, config.OrphanFileBatch)
+	})
+}
+
+func (s *Service) purge(ctx context.Context, next purgeBatch) (int, error) {
+	removed, err := s.finishStalePurges(ctx)
+	if err != nil {
+		return removed, err
+	}
+	deadline := s.clock.Now().Add(config.FilePurgeBudget)
+	for s.clock.Now().Before(deadline) {
+		batch, err := next(ctx, s.clock.Now())
+		if err != nil {
+			return removed, err
+		}
+		if len(batch) == 0 {
+			return removed, nil
+		}
+		count, err := s.deleteMarked(ctx, batch)
+		removed += count
+		if err != nil {
+			return removed, err
+		}
+	}
+	return removed, nil
+}
+
+func (s *Service) finishStalePurges(ctx context.Context) (int, error) {
+	stale, err := s.repo.StalePurging(ctx, s.clock.Now().Add(-config.StalePurgingAfter), config.OrphanFileBatch)
 	if err != nil {
 		return 0, err
 	}
+	return s.deleteMarked(ctx, stale)
+}
+
+func (s *Service) deleteMarked(ctx context.Context, files []File) (int, error) {
 	removed := 0
-	for _, file := range orphans {
+	for _, file := range files {
 		if err := s.store.Delete(ctx, file.ObjectKey); err != nil {
 			return removed, err
 		}
-		affected, err := s.repo.Delete(ctx, file.ID)
+		affected, err := s.repo.DeletePurging(ctx, file.ID)
 		if err != nil {
 			return removed, err
 		}

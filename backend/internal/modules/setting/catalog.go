@@ -1,6 +1,10 @@
 package setting
 
-import "regexp"
+import (
+	"regexp"
+
+	"pjj/internal/platform/config"
+)
 
 const (
 	GroupBranding   = "branding"
@@ -66,6 +70,7 @@ const (
 	KeyImageMaxPx             = "upload.image_max_px"
 	KeyImageQuality           = "upload.image_quality"
 	KeyMaxFilesPerSubmission  = "upload.max_files_per_submission"
+	KeyMaxPendingUploads      = "upload.max_pending_per_user"
 	KeyMailProvider           = "mail.provider"
 	KeyMailSMTPHost           = "mail.smtp.host"
 	KeyMailSMTPPort           = "mail.smtp.port"
@@ -91,6 +96,7 @@ const (
 	KeyRetentionAuditDays     = "retention.audit_days"
 	KeyRetentionExamLogDays   = "retention.exam_log_days"
 	KeyRetentionNotifyDays    = "retention.notification_days"
+	KeyRetentionDetachedDays  = "retention.detached_file_days"
 	KeyMaintenanceMode        = "system.maintenance_mode"
 	KeyMaintenanceMessage     = "system.maintenance_message"
 	KeyCanonicalOrigin        = "system.canonical_origin"
@@ -165,6 +171,16 @@ func secretDef(key, group string) Definition {
 	return Definition{Key: key, Group: group, Kind: KindSecret, Default: "", MaxLen: 512}
 }
 
+func FileKeys() []string {
+	var keys []string
+	for _, def := range catalog {
+		if def.Kind == KindFile {
+			keys = append(keys, def.Key)
+		}
+	}
+	return keys
+}
+
 func fileDef(key, group string) Definition {
 	return Definition{Key: key, Group: group, Kind: KindFile, Default: ""}
 }
@@ -212,7 +228,7 @@ var catalog = []Definition{
 	intDef(KeyLockoutMinutes, GroupAuth, 15, 1, 1440),
 	intDef(KeySessionIdleMinutes, GroupAuth, 120, 5, 10080),
 	intDef(KeySessionAbsoluteDays, GroupAuth, 30, 1, 365),
-	intDef(KeyArgonMemoryKiB, GroupAuth, 19456, 8192, 262144),
+	intDef(KeyArgonMemoryKiB, GroupAuth, 19456, 8192, config.MaxArgonMemoryKiB),
 	intDef(KeyArgonIterations, GroupAuth, 2, 1, 10),
 	intDef(KeyArgonParallelism, GroupAuth, 1, 1, 8),
 	intDef(KeyResetTokenMinutes, GroupAuth, 30, 5, 1440),
@@ -236,6 +252,7 @@ var catalog = []Definition{
 	intDef(KeyImageMaxPx, GroupUpload, 1600, 320, 6000),
 	intDef(KeyImageQuality, GroupUpload, 80, 30, 100),
 	intDef(KeyMaxFilesPerSubmission, GroupUpload, 10, 1, 50),
+	intDef(KeyMaxPendingUploads, GroupUpload, 50, 0, 1000),
 
 	enumDef(KeyMailProvider, GroupMail, MailSMTP, MailSMTP, MailBrevo),
 	patterned(stringDef(KeyMailSMTPHost, GroupMail, "", 255), hostPattern),
@@ -266,6 +283,7 @@ var catalog = []Definition{
 	intDef(KeyRetentionAuditDays, GroupRetention, 730, 30, 3650),
 	intDef(KeyRetentionExamLogDays, GroupRetention, 365, 30, 3650),
 	intDef(KeyRetentionNotifyDays, GroupRetention, 90, 7, 3650),
+	intDef(KeyRetentionDetachedDays, GroupRetention, 14, 7, 365),
 
 	public(boolDef(KeyMaintenanceMode, GroupSystem, false)),
 	public(stringDef(KeyMaintenanceMessage, GroupSystem, "", 500)),

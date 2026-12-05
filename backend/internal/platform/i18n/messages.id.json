@@ -81,6 +81,7 @@
   "upload.too_large": "Ukuran file melebihi batas {max} MB.",
   "upload.image_invalid": "Gambar rusak atau terlalu besar untuk diproses.",
   "upload.too_many": "Terlalu banyak unggahan. Coba lagi dalam {retry_after_seconds} detik.",
+  "upload.too_many_pending": "Terlalu banyak file yang belum dipakai. Simpan atau tunggu dulu sebelum mengunggah lagi (maksimal {max}).",
   "upload.file_unavailable": "Sebagian file tidak ditemukan atau tidak bisa dipakai.",
   "material.number_taken": "Nomor pertemuan ini sudah dipakai.",
   "material.video_url_invalid": "Tautan video harus berupa tautan YouTube yang valid.",

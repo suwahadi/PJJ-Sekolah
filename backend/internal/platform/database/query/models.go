@@ -220,17 +220,19 @@ type ExamEvent struct {
 }
 
 type File struct {
-	ID           uuid.UUID
-	ObjectKey    string
-	OriginalName string
-	Extension    string
-	Mime         string
-	Size         int64
-	Sha256       string
-	OwnerID      uuid.UUID
-	Purpose      string
-	AttachedAt   *time.Time
-	CreatedAt    time.Time
+	ID            uuid.UUID
+	ObjectKey     string
+	OriginalName  string
+	Extension     string
+	Mime          string
+	Size          int64
+	Sha256        string
+	OwnerID       uuid.UUID
+	Purpose       string
+	AttachedAt    *time.Time
+	CreatedAt     time.Time
+	LastClaimedAt *time.Time
+	PurgingAt     *time.Time
 }
 
 type FinalGrade struct {

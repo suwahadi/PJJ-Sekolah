@@ -61,6 +61,22 @@ const (
 	OrphanFileTTL           = 24 * time.Hour
 	MaxUploadBodyBytes      = 210 << 20
 	OrphanFileBatch         = 200
+	OrphanClaimGrace        = OrphanFileTTL - time.Hour
+	FilePurgeBudget         = 5 * time.Minute
+	StalePurgingAfter       = time.Hour
+	UploadReadTimeout       = 15 * time.Minute
+	ImageEncodeSlots        = 2
+	HashMemoryBudgetKiB     = 256 << 10
+	MaxArgonMemoryKiB       = 64 << 10
+	QueueCritical           = "critical"
+	QueuePush               = "push"
+	CriticalConcurrency     = 10
+	PushConcurrency         = 10
+	LongJobTimeout          = 15 * time.Minute
+	APIStatementTimeout     = 15 * time.Second
+	WorkerStatementTimeout  = 15 * time.Minute
+	BackupSpaceFactor       = 1.2
+	FailedBackupRetention   = 90 * 24 * time.Hour
 	MaxImagePixels          = 50_000_000
 	MimeSniffBytes          = 64 << 10
 	MaxFileNameLen          = 120
@@ -135,8 +151,12 @@ const (
 
 var PWAIconSizes = []int{192, 512}
 
-func HashConcurrency() int {
-	return max(2, runtime.NumCPU())
+func HashConcurrency(memoryKiB int) int {
+	slots := runtime.GOMAXPROCS(0)
+	if memoryKiB > 0 {
+		slots = min(slots, HashMemoryBudgetKiB/memoryKiB)
+	}
+	return max(1, slots)
 }
 
 type S3 struct {
