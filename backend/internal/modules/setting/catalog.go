@@ -44,6 +44,7 @@ const (
 	KeyPasswordMinLength      = "auth.password_min_length"
 	KeyLockoutAttempts        = "auth.lockout_attempts"
 	KeyLockoutMinutes         = "auth.lockout_minutes"
+	KeyLockoutGlobalPerHour   = "auth.lockout_global_per_hour"
 	KeySessionIdleMinutes     = "auth.session_idle_minutes"
 	KeySessionAbsoluteDays    = "auth.session_absolute_days"
 	KeyArgonMemoryKiB         = "auth.argon2_memory_kib"
@@ -101,6 +102,8 @@ const (
 	KeyStorageAccessKey       = "storage.external.access_key"
 	KeyStorageSecretKey       = "storage.external.secret_key"
 	KeyRateLoginPerIP         = "ratelimit.login_per_ip_per_minute"
+	KeyRateResetPerIP         = "ratelimit.reset_per_ip_per_hour"
+	KeyRateResetPerAccount    = "ratelimit.reset_per_account_per_hour"
 	KeyRateAnswersPerMinute   = "ratelimit.answers_per_minute"
 	KeyRateUploadsPerMinute   = "ratelimit.uploads_per_minute"
 	KeyRateEventsPerMinute    = "ratelimit.exam_events_per_minute"
@@ -136,13 +139,14 @@ const (
 var (
 	Weekdays      = []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
 	NotifyEvents  = []string{EventMaterialPublished, EventAssignmentPublished, EventAssignmentDue, EventGradeReleased, EventAnnouncement, EventAttendanceOpened}
-	UploadTypes   = []string{"pdf", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "jpg", "png", "webp", "mp3", "m4a"}
+	UploadTypes   = []string{"pdf", "docx", "xlsx", "pptx", "jpg", "png", "webp", "mp3", "m4a"}
+	RetiredTypes  = []string{"doc", "xls", "ppt"}
 	colorPattern  = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	clockPattern  = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 	originPattern = regexp.MustCompile(`^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?$`)
 	emailPattern  = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 	hostPattern   = regexp.MustCompile(`^[a-zA-Z0-9.-]+$`)
-	urlPattern    = regexp.MustCompile(`^https?://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$`)
+	urlPattern    = regexp.MustCompile(`^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$`)
 )
 
 func intDef(key, group string, def, minValue, maxValue int) Definition {
@@ -210,6 +214,7 @@ var catalog = []Definition{
 	intDef(KeyPasswordMinLength, GroupAuth, 8, 6, 64),
 	intDef(KeyLockoutAttempts, GroupAuth, 5, 1, 50),
 	intDef(KeyLockoutMinutes, GroupAuth, 15, 1, 1440),
+	intDef(KeyLockoutGlobalPerHour, GroupAuth, 50, 5, 1000),
 	intDef(KeySessionIdleMinutes, GroupAuth, 120, 5, 10080),
 	intDef(KeySessionAbsoluteDays, GroupAuth, 30, 1, 365),
 	intDef(KeyArgonMemoryKiB, GroupAuth, 19456, 8192, 262144),
@@ -228,7 +233,7 @@ var catalog = []Definition{
 	boolDef(KeyWatermark, GroupExam, true),
 	boolDef(KeyBlockCopy, GroupExam, true),
 
-	{Key: KeyAllowedTypes, Group: GroupUpload, Kind: KindList, Options: UploadTypes,
+	{Key: KeyAllowedTypes, Group: GroupUpload, Kind: KindList, Options: UploadTypes, Retired: RetiredTypes,
 		Default: []string{"pdf", "docx", "xlsx", "pptx", "jpg", "png", "webp", "mp3", "m4a"}},
 	intDef(KeyMaxMBDocument, GroupUpload, 10, 1, 200),
 	intDef(KeyMaxMBImage, GroupUpload, 5, 1, 50),
@@ -279,6 +284,8 @@ var catalog = []Definition{
 	secretDef(KeyStorageSecretKey, GroupStorage),
 
 	intDef(KeyRateLoginPerIP, GroupRateLimit, 120, 0, 100000),
+	intDef(KeyRateResetPerIP, GroupRateLimit, 20, 0, 10000),
+	intDef(KeyRateResetPerAccount, GroupRateLimit, 3, 1, 20),
 	intDef(KeyRateAnswersPerMinute, GroupRateLimit, 120, 0, 10000),
 	intDef(KeyRateUploadsPerMinute, GroupRateLimit, 20, 0, 1000),
 	intDef(KeyRateEventsPerMinute, GroupRateLimit, 60, 0, 10000),

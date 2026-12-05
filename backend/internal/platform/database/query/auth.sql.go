@@ -284,8 +284,8 @@ func (q *Queries) RevokeUserSessions(ctx context.Context, arg RevokeUserSessions
 	return items, nil
 }
 
-const touchSession = `-- name: TouchSession :exec
-UPDATE sessions SET last_seen_at = $2 WHERE id = $1
+const touchSession = `-- name: TouchSession :execrows
+UPDATE sessions SET last_seen_at = $2 WHERE id = $1 AND revoked_at IS NULL
 `
 
 type TouchSessionParams struct {
@@ -293,9 +293,12 @@ type TouchSessionParams struct {
 	LastSeenAt time.Time
 }
 
-func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
-	_, err := q.db.Exec(ctx, touchSession, arg.ID, arg.LastSeenAt)
-	return err
+func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, touchSession, arg.ID, arg.LastSeenAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const touchUserLogin = `-- name: TouchUserLogin :exec

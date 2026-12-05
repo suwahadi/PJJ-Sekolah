@@ -30,8 +30,8 @@ RETURNING *;
 -- name: GetSessionByTokenHash :one
 SELECT * FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL;
 
--- name: TouchSession :exec
-UPDATE sessions SET last_seen_at = $2 WHERE id = $1;
+-- name: TouchSession :execrows
+UPDATE sessions SET last_seen_at = $2 WHERE id = $1 AND revoked_at IS NULL;
 
 -- name: ListActiveSessions :many
 SELECT * FROM sessions

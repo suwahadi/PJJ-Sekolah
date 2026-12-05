@@ -36,6 +36,7 @@ type Definition struct {
 	Max      int
 	MaxLen   int
 	Options  []string
+	Retired  []string
 	Pattern  *regexp.Regexp
 	Public   bool
 	ReadOnly bool
@@ -127,6 +128,9 @@ func (d Definition) normalize(raw json.RawMessage) (any, error) {
 		}
 		cleaned := make([]string, 0, len(values))
 		for _, value := range values {
+			if slices.Contains(d.Retired, value) {
+				continue
+			}
 			if !slices.Contains(d.Options, value) {
 				return nil, invalidField(d.Key)
 			}

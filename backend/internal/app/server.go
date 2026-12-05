@@ -81,7 +81,7 @@ func (c *Container) routables() []routable {
 		grading.NewHandler(c.Grading),
 		announcement.NewHandler(c.Announcements, c.Clock),
 		discussion.NewHandler(c.Discussions),
-		notification.NewHandler(c.Notifications, c.Hub, c.Clock),
+		notification.NewHandler(c.Notifications, c.Hub, c.Clock, c.Auth),
 		report.NewHandler(c.Reports),
 		backup.NewHandler(c.Backups),
 	}

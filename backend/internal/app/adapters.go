@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -78,7 +79,11 @@ func externalTarget(ctx context.Context, r setting.Reader) (*storage.Target, err
 	}, nil
 }
 
-var errStorageProbe = fault.New(fault.Invalid, "setting.storage_unreachable")
+var (
+	errStorageProbe   = fault.New(fault.Invalid, "setting.storage_unreachable")
+	errStorageAddress = fault.New(fault.Invalid, fault.CodeValidation).
+				WithField(setting.KeyStorageEndpoint, "setting.storage_endpoint_private")
+)
 
 func checkStorage(ctx context.Context, proposed setting.Reader) error {
 	target, err := externalTarget(ctx, proposed)
@@ -90,6 +95,12 @@ func checkStorage(ctx context.Context, proposed setting.Reader) error {
 	}
 	if target.Endpoint == "" || target.Bucket == "" || target.AccessKey == "" || target.SecretKey == "" {
 		return errStorageProbe
+	}
+	if err := storage.ValidateExternalEndpoint(ctx, target.Endpoint); err != nil {
+		if errors.Is(err, storage.ErrPrivateEndpoint) || errors.Is(err, storage.ErrInsecureEndpoint) {
+			return errStorageAddress
+		}
+		return fault.Wrap(fault.Invalid, errStorageProbe.Code, err)
 	}
 	if err := storage.Probe(ctx, *target); err != nil {
 		return fault.Wrap(fault.Invalid, errStorageProbe.Code, err)

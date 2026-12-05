@@ -51,9 +51,25 @@ func (d *DB) Ping(ctx context.Context) error {
 
 type txKey struct{}
 
+type txState struct {
+	tx          pgx.Tx
+	afterCommit []func(context.Context)
+}
+
 func TxFrom(ctx context.Context) (pgx.Tx, bool) {
-	tx, ok := ctx.Value(txKey{}).(pgx.Tx)
-	return tx, ok
+	state, ok := ctx.Value(txKey{}).(*txState)
+	if !ok {
+		return nil, false
+	}
+	return state.tx, true
+}
+
+func AfterCommit(ctx context.Context, fn func(context.Context)) {
+	if state, ok := ctx.Value(txKey{}).(*txState); ok {
+		state.afterCommit = append(state.afterCommit, fn)
+		return
+	}
+	fn(ctx)
 }
 
 func (d *DB) Conn(ctx context.Context) query.DBTX {
@@ -76,11 +92,15 @@ func (d *DB) InTx(ctx context.Context, fn func(ctx context.Context) error) error
 		return fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	if err := fn(context.WithValue(ctx, txKey{}, tx)); err != nil {
+	state := &txState{tx: tx}
+	if err := fn(context.WithValue(ctx, txKey{}, state)); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return MapError(err)
+	}
+	for _, hook := range state.afterCommit {
+		hook(context.WithoutCancel(ctx))
 	}
 	return nil
 }

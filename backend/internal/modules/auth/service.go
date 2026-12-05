@@ -107,8 +107,78 @@ func (s *Service) burnHash(ctx context.Context, password string) {
 	}
 }
 
-func loginKey(identifier string) string {
-	return "login:acct:" + hex.EncodeToString(crypto.HashToken(strings.ToLower(identifier)))
+func digest(value string) string {
+	return hex.EncodeToString(crypto.HashToken(value))
+}
+
+func identifierKey(identifier string) string {
+	return digest(strings.ToLower(strings.TrimSpace(identifier)))
+}
+
+func lockKey(identifier, ip string) string {
+	return "login:acct:" + identifierKey(identifier) + ":" + digest(ip)
+}
+
+func globalLockKey(identifier string) string {
+	return "login:acct:" + identifierKey(identifier)
+}
+
+func ipFailureKey(ip string) string {
+	return "login:ip:" + ip
+}
+
+type guard struct {
+	identifier string
+	ip         string
+	attempts   int64
+	global     int64
+}
+
+func (s *Service) newGuard(ctx context.Context, identifier, ip string) guard {
+	return guard{
+		identifier: identifier, ip: ip,
+		attempts: int64(s.settings.Int(ctx, setting.KeyLockoutAttempts)),
+		global:   int64(s.settings.Int(ctx, setting.KeyLockoutGlobalPerHour)),
+	}
+}
+
+func (s *Service) checkLock(ctx context.Context, g guard) error {
+	failures, ttl, err := s.cache.Count(ctx, lockKey(g.identifier, g.ip))
+	if err != nil {
+		return err
+	}
+	if failures >= g.attempts {
+		return lockedError(ttl)
+	}
+	total, totalTTL, err := s.cache.Count(ctx, globalLockKey(g.identifier))
+	if err != nil {
+		return err
+	}
+	if total >= g.global {
+		return lockedError(totalTTL)
+	}
+	return nil
+}
+
+func (s *Service) checkIP(ctx context.Context, ip string) error {
+	limit := int64(s.settings.Int(ctx, setting.KeyRateLoginPerIP))
+	if limit <= 0 {
+		return nil
+	}
+	failures, ttl, err := s.cache.Count(ctx, ipFailureKey(ip))
+	if err != nil {
+		return err
+	}
+	if failures >= limit {
+		return errTooManyAttempts.WithParam("retry_after_seconds", int(max(ttl, time.Second).Seconds()))
+	}
+	return nil
+}
+
+func (s *Service) clearLock(ctx context.Context, g guard) {
+	if err := s.cache.Reset(ctx, lockKey(g.identifier, g.ip), globalLockKey(g.identifier)); err != nil {
+		s.logger.WarnContext(ctx, "login counter reset failed", "error", err)
+	}
 }
 
 func (s *Service) Login(ctx context.Context, in LoginInput) (Issued, error) {
@@ -119,20 +189,12 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Issued, error) {
 	if err := fields.Err(); err != nil {
 		return Issued{}, err
 	}
-	ipDecision, err := s.cache.Hit(ctx, "login:ip:"+in.IP, int64(s.settings.Int(ctx, setting.KeyRateLoginPerIP)), time.Minute)
-	if err != nil {
+	if err := s.checkIP(ctx, in.IP); err != nil {
 		return Issued{}, err
 	}
-	if !ipDecision.Allowed {
-		return Issued{}, errTooManyAttempts.WithParam("retry_after_seconds", int(ipDecision.RetryAfter.Seconds()))
-	}
-	attempts := int64(s.settings.Int(ctx, setting.KeyLockoutAttempts))
-	failures, ttl, err := s.cache.Count(ctx, loginKey(identifier))
-	if err != nil {
+	g := s.newGuard(ctx, identifier, in.IP)
+	if err := s.checkLock(ctx, g); err != nil {
 		return Issued{}, err
-	}
-	if failures >= attempts {
-		return Issued{}, lockedError(ttl)
 	}
 	user, err := s.repo.FindByLogin(ctx, identifier)
 	if err != nil && !errors.Is(err, fault.ErrNotFound) {
@@ -140,21 +202,19 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Issued, error) {
 	}
 	if errors.Is(err, fault.ErrNotFound) {
 		s.burnHash(ctx, in.Password)
-		return Issued{}, s.registerFailure(ctx, identifier, attempts)
+		return Issued{}, s.registerFailure(ctx, g, errInvalidCredentials)
 	}
 	valid, params, err := s.hasher.Verify(ctx, in.Password, user.PasswordHash)
 	if err != nil {
 		return Issued{}, err
 	}
 	if !valid {
-		return Issued{}, s.registerFailure(ctx, identifier, attempts)
+		return Issued{}, s.registerFailure(ctx, g, errInvalidCredentials)
 	}
 	if !user.IsActive {
 		return Issued{}, errAccountInactive
 	}
-	if err := s.cache.Reset(ctx, loginKey(identifier)); err != nil {
-		s.logger.WarnContext(ctx, "login counter reset failed", "error", err)
-	}
+	s.clearLock(ctx, g)
 	if params != s.argonParams(ctx) {
 		if rehashed, err := s.HashPassword(ctx, in.Password); err == nil {
 			if err := s.repo.Rehash(ctx, user.ID, rehashed); err != nil {
@@ -177,20 +237,47 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (Issued, error) {
 }
 
 func lockedError(ttl time.Duration) error {
+	ttl = max(ttl, time.Second)
 	minutes := max(1, int((ttl+time.Minute-1)/time.Minute))
 	return errAccountLocked.WithParam("minutes", minutes).WithParam("retry_after_seconds", int(ttl.Seconds()))
 }
 
-func (s *Service) registerFailure(ctx context.Context, identifier string, attempts int64) error {
+func (s *Service) registerFailure(ctx context.Context, g guard, invalid *fault.Error) error {
+	if _, err := s.cache.Hit(ctx, ipFailureKey(g.ip), 0, time.Minute); err != nil {
+		return err
+	}
+	if _, err := s.cache.Hit(ctx, globalLockKey(g.identifier), 0, time.Hour); err != nil {
+		return err
+	}
 	window := s.settings.Minutes(ctx, setting.KeyLockoutMinutes)
-	decision, err := s.cache.Hit(ctx, loginKey(identifier), attempts, window)
+	decision, err := s.cache.Hit(ctx, lockKey(g.identifier, g.ip), g.attempts, window)
 	if err != nil {
 		return err
 	}
-	if decision.Count >= attempts {
+	if decision.Count >= g.attempts {
 		return lockedError(window)
 	}
-	return errInvalidCredentials.WithParam("remaining", attempts-decision.Count)
+	return invalid.WithParam("remaining", g.attempts-decision.Count)
+}
+
+func (s *Service) verifyOwnPassword(ctx context.Context, actor access.Actor, password string, invalid *fault.Error) (User, error) {
+	user, err := s.repo.UserByID(ctx, actor.UserID)
+	if err != nil {
+		return User{}, err
+	}
+	g := s.newGuard(ctx, user.Identifier(), actor.IP)
+	if err := s.checkLock(ctx, g); err != nil {
+		return User{}, err
+	}
+	valid, _, err := s.hasher.Verify(ctx, password, user.PasswordHash)
+	if err != nil {
+		return User{}, err
+	}
+	if !valid {
+		return User{}, s.registerFailure(ctx, g, invalid)
+	}
+	s.clearLock(ctx, g)
+	return user, nil
 }
 
 func (s *Service) maxDevices(ctx context.Context, role access.Role) int {
@@ -256,6 +343,10 @@ func sessionCacheKey(hash []byte) string {
 	return "sess:" + hex.EncodeToString(hash)
 }
 
+func revokedKey(hash []byte) string {
+	return "sess:revoked:" + hex.EncodeToString(hash)
+}
+
 func (s *Service) storeCache(ctx context.Context, hash []byte, cached cachedSession) {
 	ttl := min(s.settings.Minutes(ctx, setting.KeySessionIdleMinutes), cached.ExpiresAt.Sub(s.clock.Now()))
 	if ttl <= 0 {
@@ -269,7 +360,10 @@ func (s *Service) storeCache(ctx context.Context, hash []byte, cached cachedSess
 func (s *Service) Authenticate(ctx context.Context, token, ip, userAgent string) (access.Actor, string, error) {
 	hash := crypto.HashToken(token)
 	var cached cachedSession
-	err := s.cache.GetJSON(ctx, sessionCacheKey(hash), &cached)
+	revoked, err := s.cache.GetJSONUnlessFlagged(ctx, sessionCacheKey(hash), revokedKey(hash), &cached)
+	if revoked {
+		return access.Actor{}, "", fault.ErrUnauthorized
+	}
 	if err != nil {
 		if !errors.Is(err, cache.ErrMiss) {
 			s.logger.WarnContext(ctx, "session cache read failed", "error", err)
@@ -289,8 +383,13 @@ func (s *Service) Authenticate(ctx context.Context, token, ip, userAgent string)
 	}
 	if now.Sub(cached.LastSeenAt) > config.SessionTouchInterval {
 		cached.LastSeenAt = now
-		if err := s.repo.TouchSession(ctx, cached.SessionID, now); err != nil {
+		touched, err := s.repo.TouchSession(ctx, cached.SessionID, now)
+		if err != nil {
 			return access.Actor{}, "", err
+		}
+		if !touched {
+			s.invalidate(ctx, [][]byte{hash})
+			return access.Actor{}, "", fault.ErrUnauthorized
 		}
 		s.storeCache(ctx, hash, cached)
 	}
@@ -326,13 +425,32 @@ func (s *Service) loadSession(ctx context.Context, hash []byte) (cachedSession, 
 	}, nil
 }
 
+func (s *Service) invalidate(ctx context.Context, hashes [][]byte) {
+	if len(hashes) == 0 {
+		return
+	}
+	ttl := s.settings.Minutes(ctx, setting.KeySessionIdleMinutes) + config.SessionRevokedMarkerSlack
+	database.AfterCommit(ctx, func(ctx context.Context) {
+		keys := make([]string, len(hashes))
+		for i, hash := range hashes {
+			keys[i] = sessionCacheKey(hash)
+			if err := s.cache.SetJSON(ctx, revokedKey(hash), true, ttl); err != nil {
+				s.logger.WarnContext(ctx, "session revocation marker failed", "error", err)
+			}
+		}
+		if err := s.cache.Delete(ctx, keys...); err != nil {
+			s.logger.WarnContext(ctx, "session cache delete failed", "error", err)
+		}
+	})
+}
+
 func (s *Service) revoke(ctx context.Context, sessionID uuid.UUID) error {
 	hash, err := s.repo.RevokeSession(ctx, sessionID, s.clock.Now())
 	if err != nil {
 		return err
 	}
 	if hash != nil {
-		return s.cache.Delete(ctx, sessionCacheKey(hash))
+		s.invalidate(ctx, [][]byte{hash})
 	}
 	return nil
 }
@@ -342,11 +460,29 @@ func (s *Service) RevokeAllForUser(ctx context.Context, userID uuid.UUID, keep *
 	if err != nil {
 		return err
 	}
-	keys := make([]string, len(hashes))
-	for i, hash := range hashes {
-		keys[i] = sessionCacheKey(hash)
+	s.invalidate(ctx, hashes)
+	return nil
+}
+
+func (s *Service) SessionActive(ctx context.Context, sessionID uuid.UUID) (bool, error) {
+	row, err := s.repo.SessionByID(ctx, sessionID)
+	if errors.Is(err, fault.ErrNotFound) {
+		return false, nil
 	}
-	return s.cache.Delete(ctx, keys...)
+	if err != nil {
+		return false, err
+	}
+	if row.RevokedAt != nil || !s.clock.Now().Before(row.ExpiresAt) {
+		return false, nil
+	}
+	user, err := s.repo.UserByID(ctx, row.UserID)
+	if errors.Is(err, fault.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return user.IsActive, nil
 }
 
 func (s *Service) Logout(ctx context.Context, actor access.Actor) error {
@@ -380,31 +516,14 @@ func (s *Service) validatePassword(ctx context.Context, field, password, identif
 }
 
 func (s *Service) ConfirmPassword(ctx context.Context, actor access.Actor, password string) error {
-	user, err := s.repo.UserByID(ctx, actor.UserID)
-	if err != nil {
-		return err
-	}
-	valid, _, err := s.hasher.Verify(ctx, password, user.PasswordHash)
-	if err != nil {
-		return err
-	}
-	if !valid {
-		return errConfirmPassword
-	}
-	return nil
+	_, err := s.verifyOwnPassword(ctx, actor, password, errConfirmPassword)
+	return err
 }
 
 func (s *Service) ChangePassword(ctx context.Context, actor access.Actor, current, next string) (Issued, error) {
-	user, err := s.repo.UserByID(ctx, actor.UserID)
+	user, err := s.verifyOwnPassword(ctx, actor, current, errCurrentPassword)
 	if err != nil {
 		return Issued{}, err
-	}
-	valid, _, err := s.hasher.Verify(ctx, current, user.PasswordHash)
-	if err != nil {
-		return Issued{}, err
-	}
-	if !valid {
-		return Issued{}, errCurrentPassword
 	}
 	if err := s.validatePassword(ctx, "new_password", next, user.Identifier()); err != nil {
 		return Issued{}, err
@@ -511,18 +630,53 @@ func (s *Service) ResetToTemporary(ctx context.Context, actor access.Actor, user
 }
 
 func resetKey(token string) string {
-	return "reset:" + hex.EncodeToString(crypto.HashToken(token))
+	return "reset:" + digest(token)
 }
 
-func (s *Service) RequestReset(ctx context.Context, identifier, ip string) error {
-	decision, err := s.cache.Hit(ctx, "reset:ip:"+ip, int64(s.settings.Int(ctx, setting.KeyRateLoginPerIP)), time.Minute)
+func resetUserKey(userID uuid.UUID) string {
+	return "reset:user:" + userID.String()
+}
+
+func (s *Service) resetAllowed(ctx context.Context, identifier, ip string) error {
+	ipDecision, err := s.cache.Hit(ctx, "reset:ip:"+ip, int64(s.settings.Int(ctx, setting.KeyRateResetPerIP)), time.Hour)
 	if err != nil {
 		return err
 	}
-	if !decision.Allowed {
-		return errTooManyAttempts.WithParam("retry_after_seconds", int(decision.RetryAfter.Seconds()))
+	if !ipDecision.Allowed {
+		return errTooManyAttempts.WithParam("retry_after_seconds", int(ipDecision.RetryAfter.Seconds()))
 	}
-	user, err := s.repo.FindByLogin(ctx, strings.TrimSpace(identifier))
+	accountDecision, err := s.cache.Hit(ctx, "reset:acct:"+identifierKey(identifier), int64(s.settings.Int(ctx, setting.KeyRateResetPerAccount)), time.Hour)
+	if err != nil {
+		return err
+	}
+	if !accountDecision.Allowed {
+		return errTooManyAttempts.WithParam("retry_after_seconds", int(accountDecision.RetryAfter.Seconds()))
+	}
+	return nil
+}
+
+func (s *Service) replaceResetToken(ctx context.Context, userID uuid.UUID, token string, ttl time.Duration) error {
+	previous, err := s.cache.GetDel(ctx, resetUserKey(userID))
+	if err != nil && !errors.Is(err, cache.ErrMiss) {
+		return err
+	}
+	if previous != "" {
+		if err := s.cache.Delete(ctx, previous); err != nil {
+			return err
+		}
+	}
+	if err := s.cache.SetJSON(ctx, resetKey(token), userID, ttl); err != nil {
+		return err
+	}
+	return s.cache.SetString(ctx, resetUserKey(userID), resetKey(token), ttl)
+}
+
+func (s *Service) RequestReset(ctx context.Context, identifier, ip string) error {
+	identifier = strings.TrimSpace(identifier)
+	if err := s.resetAllowed(ctx, identifier, ip); err != nil {
+		return err
+	}
+	user, err := s.repo.FindByLogin(ctx, identifier)
 	if errors.Is(err, fault.ErrNotFound) {
 		return nil
 	}
@@ -537,7 +691,7 @@ func (s *Service) RequestReset(ctx context.Context, identifier, ip string) error
 		return err
 	}
 	ttl := s.settings.Minutes(ctx, setting.KeyResetTokenMinutes)
-	if err := s.cache.SetJSON(ctx, resetKey(token), user.ID, ttl); err != nil {
+	if err := s.replaceResetToken(ctx, user.ID, token, ttl); err != nil {
 		return err
 	}
 	appName := s.settings.String(ctx, setting.KeyAppName)
@@ -569,6 +723,9 @@ func (s *Service) ConfirmReset(ctx context.Context, token, password, ip, userAge
 	user, err := s.repo.UserByID(ctx, userID)
 	if err != nil {
 		return errResetTokenInvalid
+	}
+	if err := s.cache.Delete(ctx, resetUserKey(userID)); err != nil {
+		s.logger.WarnContext(ctx, "reset pointer delete failed", "error", err)
 	}
 	if err := s.validatePassword(ctx, "password", password, user.Identifier()); err != nil {
 		return err

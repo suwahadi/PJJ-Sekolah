@@ -45,6 +45,8 @@ func TestNormalizeRules(t *testing.T) {
 		{KeyCanonicalOrigin, `"http://pjj.sekolah.sch.id"`, false},
 		{KeyLogo, `"0193a2b4-5c6d-7e8f-9a0b-1c2d3e4f5a6b"`, true},
 		{KeyLogo, `"../etc/passwd"`, false},
+		{KeyStorageEndpoint, `"https://s3.example.com"`, true},
+		{KeyStorageEndpoint, `"http://s3.example.com"`, false},
 	}
 	for _, tc := range cases {
 		def, _ := Lookup(tc.key)
@@ -55,5 +57,17 @@ func TestNormalizeRules(t *testing.T) {
 		if err != nil && !fault.HasCode(err, fault.CodeValidation) {
 			t.Errorf("%s: expected validation error, got %v", tc.key, err)
 		}
+	}
+}
+
+func TestRetiredUploadTypesAreDropped(t *testing.T) {
+	def, _ := Lookup(KeyAllowedTypes)
+	value, err := def.normalize(json.RawMessage(`["pdf","doc","xls","ppt","png"]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := value.([]string)
+	if len(got) != 2 || got[0] != "pdf" || got[1] != "png" {
+		t.Fatalf("retired types kept: %v", got)
 	}
 }

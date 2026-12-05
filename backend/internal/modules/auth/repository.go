@@ -62,8 +62,9 @@ func (r *Repository) SessionByID(ctx context.Context, id uuid.UUID) (query.Sessi
 	return row, database.MapError(err)
 }
 
-func (r *Repository) TouchSession(ctx context.Context, id uuid.UUID, at time.Time) error {
-	return r.db.Q(ctx).TouchSession(ctx, query.TouchSessionParams{ID: id, LastSeenAt: at})
+func (r *Repository) TouchSession(ctx context.Context, id uuid.UUID, at time.Time) (bool, error) {
+	rows, err := r.db.Q(ctx).TouchSession(ctx, query.TouchSessionParams{ID: id, LastSeenAt: at})
+	return rows > 0, database.MapError(err)
 }
 
 func (r *Repository) ActiveSessions(ctx context.Context, userID uuid.UUID, now time.Time) ([]query.Session, error) {

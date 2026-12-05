@@ -56,6 +56,21 @@ func (c *Cache) GetJSON(ctx context.Context, key string, out any) error {
 	return json.Unmarshal(raw, out)
 }
 
+func (c *Cache) GetJSONUnlessFlagged(ctx context.Context, key, flag string, out any) (bool, error) {
+	values, err := c.client.MGet(ctx, key, flag).Result()
+	if err != nil {
+		return false, err
+	}
+	if values[1] != nil {
+		return true, nil
+	}
+	raw, ok := values[0].(string)
+	if !ok {
+		return false, ErrMiss
+	}
+	return false, json.Unmarshal([]byte(raw), out)
+}
+
 func (c *Cache) SetJSON(ctx context.Context, key string, value any, ttl time.Duration) error {
 	raw, err := json.Marshal(value)
 	if err != nil {
@@ -88,6 +103,10 @@ func (c *Cache) SetNX(ctx context.Context, key string, value string, ttl time.Du
 		return false, err
 	}
 	return true, nil
+}
+
+func (c *Cache) SetString(ctx context.Context, key, value string, ttl time.Duration) error {
+	return c.client.Set(ctx, key, value, ttl).Err()
 }
 
 func (c *Cache) GetString(ctx context.Context, key string) (string, error) {

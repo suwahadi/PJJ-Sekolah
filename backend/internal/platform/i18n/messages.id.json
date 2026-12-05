@@ -35,6 +35,7 @@
   "setting.unknown_key": "Pengaturan {key} tidak dikenal.",
   "setting.read_only": "Pengaturan {key} diatur otomatis dan tidak bisa diubah.",
   "setting.weights_sum": "Jumlah bobot harus 100.",
+  "setting.storage_endpoint_private": "Alamat storage harus https dan bukan alamat jaringan internal.",
   "setting.storage_unreachable": "Storage eksternal tidak bisa dihubungi. Periksa alamat, bucket, dan kunci akses.",
   "system.maintenance": "Aplikasi sedang dalam pemeliharaan. {message}",
   "system.not_ready": "Server belum siap. Coba lagi sebentar lagi.",

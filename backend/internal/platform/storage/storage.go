@@ -71,6 +71,16 @@ func newClient(target Target) *s3.Client {
 	})
 }
 
+func newExternalClient(target Target) *s3.Client {
+	return s3.New(s3.Options{
+		Region:       target.Region,
+		BaseEndpoint: aws.String(target.Endpoint),
+		UsePathStyle: true,
+		Credentials:  credentials.NewStaticCredentialsProvider(target.AccessKey, target.SecretKey, ""),
+		HTTPClient:   publicOnlyClient(),
+	})
+}
+
 func (m *Manager) localBucket() *bucket {
 	if m.localBkt == nil {
 		publicTarget := m.local
@@ -91,7 +101,7 @@ func (m *Manager) active(ctx context.Context) (*bucket, error) {
 		return m.localBucket(), nil
 	}
 	if m.current == nil || m.current.target.fingerprint() != external.fingerprint() {
-		client := newClient(*external)
+		client := newExternalClient(*external)
 		m.current = &bucket{target: *external, ops: client, presign: s3.NewPresignClient(client)}
 	}
 	return m.current, nil
@@ -241,7 +251,10 @@ func (b *Bucket) Ping(ctx context.Context) error {
 func Probe(ctx context.Context, target Target) error {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	b := &Bucket{inner: &bucket{target: target, ops: newClient(target)}}
+	if err := ValidateExternalEndpoint(ctx, target.Endpoint); err != nil {
+		return err
+	}
+	b := &Bucket{inner: &bucket{target: target, ops: newExternalClient(target)}}
 	key := fmt.Sprintf("probe/%s", uuid.Must(uuid.NewV7()))
 	payload := "ok"
 	if err := b.Put(ctx, key, strings.NewReader(payload), int64(len(payload)), "text/plain"); err != nil {

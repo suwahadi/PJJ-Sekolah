@@ -1,22 +1,30 @@
 package notification
 
 import (
+	"context"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
 	"pjj/internal/platform/clock"
+	"pjj/internal/platform/config"
 	"pjj/internal/platform/httpx"
 )
 
-type Handler struct {
-	service *Service
-	hub     *Hub
-	clock   clock.Clock
+type SessionChecker interface {
+	SessionActive(ctx context.Context, sessionID uuid.UUID) (bool, error)
 }
 
-func NewHandler(service *Service, hub *Hub, clk clock.Clock) *Handler {
-	return &Handler{service: service, hub: hub, clock: clk}
+type Handler struct {
+	service  *Service
+	hub      *Hub
+	clock    clock.Clock
+	sessions SessionChecker
+}
+
+func NewHandler(service *Service, hub *Hub, clk clock.Clock, sessions SessionChecker) *Handler {
+	return &Handler{service: service, hub: hub, clock: clk, sessions: sessions}
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
@@ -98,8 +106,19 @@ func (h *Handler) unsubscribe(w http.ResponseWriter, r *http.Request) error {
 	return httpx.NoContent(w)
 }
 
+func (h *Handler) stillValid(ctx context.Context, sessionID uuid.UUID, checkedAt *time.Time) bool {
+	now := h.clock.Now()
+	if now.Sub(*checkedAt) < config.StreamSessionCheckInterval {
+		return true
+	}
+	*checkedAt = now
+	active, err := h.sessions.SessionActive(ctx, sessionID)
+	return err != nil || active
+}
+
 func (h *Handler) stream(w http.ResponseWriter, r *http.Request) error {
-	signals, cancel := h.hub.Subscribe(httpx.Actor(r).UserID)
+	actor := httpx.Actor(r)
+	signals, cancel := h.hub.Subscribe(actor.UserID)
 	defer cancel()
 	stream, err := httpx.OpenStream(w, h.clock)
 	if err != nil {
@@ -107,11 +126,15 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request) error {
 	}
 	ticker := httpx.HeartbeatTicker()
 	defer ticker.Stop()
+	checkedAt := h.clock.Now()
 	for {
 		select {
 		case <-r.Context().Done():
 			return nil
 		case <-ticker.C:
+			if !h.stillValid(r.Context(), actor.SessionID, &checkedAt) {
+				return nil
+			}
 			if err := stream.Heartbeat(); err != nil {
 				return nil
 			}
