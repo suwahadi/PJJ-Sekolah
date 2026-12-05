@@ -160,6 +160,13 @@ export default async function globalSetup(): Promise<void> {
     3,
   );
   const strict = await createQuiz(teacherClient, classroom.id, "Kuis Ketat", [first.id], 1);
+  const offline = await createQuiz(
+    teacherClient,
+    classroom.id,
+    "Kuis Sinyal Lemah",
+    [first.id, second.id],
+    3,
+  );
   await teacherClient.dispose();
 
   const studentClient = await activate(student.nisn, studentAccount.initial_password);
@@ -170,6 +177,7 @@ export default async function globalSetup(): Promise<void> {
     assignmentId: assignment.id,
     quizId: quiz.id,
     strictQuizId: strict.id,
+    offlineQuizId: offline.id,
     student,
     freshStudent: { nisn: "0081234568", password: fresh.initial_password },
     teacher: { nip: teacherNip },

@@ -64,3 +64,25 @@ test("exam guard locks an attempt at the violation limit", async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(page.getByRole("heading", { name: t("exam.locked") })).toBeVisible();
 });
+
+test("answers given offline are queued and sent when the signal returns", async ({ page, context }) => {
+  const { offlineQuizId, student } = seed();
+  await signIn(page, student.nisn);
+  await page.goto(`/quizzes/${offlineQuizId}`);
+  await page.getByRole("button", { name: t("quiz.start") }).click();
+  await expect(page.getByRole("radio").first()).toBeVisible();
+
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(page.getByText(t("exam.offline_saved"))).toBeVisible();
+  await page.getByRole("radio").first().click();
+  await expect(page.getByText(t("exam.pending_answers", { count: 1 }))).toBeVisible();
+
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByText(t("exam.pending_answers", { count: 1 }))).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByText(t("quiz.saved_at", { time: "" }).trim()).first()).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+});

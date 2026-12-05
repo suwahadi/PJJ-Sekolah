@@ -9,6 +9,7 @@ export interface Seed {
   assignmentId: string;
   quizId: string;
   strictQuizId: string;
+  offlineQuizId: string;
   student: { nisn: string; name: string };
   freshStudent: { nisn: string; password: string };
   teacher: { nip: string };
