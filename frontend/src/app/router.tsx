@@ -5,6 +5,7 @@ import ChangePasswordPage from "../features/auth/pages/change-password-page";
 import ForgotPasswordPage from "../features/auth/pages/forgot-password-page";
 import LoginPage from "../features/auth/pages/login-page";
 import HomePage from "../features/home/pages/home-page";
+import { withAdminMessages } from "../shared/lib/i18n";
 import { RequireAuth } from "./guard";
 import { NotFound } from "./not-found";
 import { AppShell } from "./shell/app-shell";
@@ -46,16 +47,18 @@ const NotificationRedirectPage = lazy(
   () => import("../features/notification/pages/notification-redirect-page"),
 );
 
-const AcademicPage = lazy(() => import("../features/academic/pages/academic-page"));
-const TeachingPage = lazy(() => import("../features/academic/pages/teaching-page"));
-const UsersPage = lazy(() => import("../features/user/pages/users-page"));
-const UserPage = lazy(() => import("../features/user/pages/user-page"));
-const ImportPage = lazy(() => import("../features/user/pages/import-page"));
-const ReportsPage = lazy(() => import("../features/report/pages/reports-page"));
-const SettingsPage = lazy(() => import("../features/setting/pages/settings-page"));
-const SettingGroupPage = lazy(() => import("../features/setting/pages/setting-group-page"));
-const SystemPage = lazy(() => import("../features/backup/pages/system-page"));
-const AuditPage = lazy(() => import("../features/audit/pages/audit-page"));
+const AcademicPage = lazy(withAdminMessages(() => import("../features/academic/pages/academic-page")));
+const TeachingPage = lazy(withAdminMessages(() => import("../features/academic/pages/teaching-page")));
+const UsersPage = lazy(withAdminMessages(() => import("../features/user/pages/users-page")));
+const UserPage = lazy(withAdminMessages(() => import("../features/user/pages/user-page")));
+const ImportPage = lazy(withAdminMessages(() => import("../features/user/pages/import-page")));
+const ReportsPage = lazy(withAdminMessages(() => import("../features/report/pages/reports-page")));
+const SettingsPage = lazy(withAdminMessages(() => import("../features/setting/pages/settings-page")));
+const SettingGroupPage = lazy(
+  withAdminMessages(() => import("../features/setting/pages/setting-group-page")),
+);
+const SystemPage = lazy(withAdminMessages(() => import("../features/backup/pages/system-page")));
+const AuditPage = lazy(withAdminMessages(() => import("../features/audit/pages/audit-page")));
 
 function admin(element: ReactNode) {
   return <RequireAuth roles={["admin"]}>{element}</RequireAuth>;
