@@ -42,6 +42,9 @@ function SystemCard({ status }: { status: SystemStatus }) {
       {status.maintenance_mode && <Alert tone="warn">{t("system.maintenance_on")}</Alert>}
       {!status.backup_directory_ready && <Alert tone="danger">{t("system.backup_dir_missing")}</Alert>}
       {status.certificate_expiring && <Alert tone="danger">{t("system.certificate_expiring")}</Alert>}
+      {status.storage && status.storage.pending_objects > 0 && (
+        <Alert tone="info">{t("system.storage_moving", { count: status.storage.pending_objects })}</Alert>
+      )}
       <dl className="flex flex-col divide-y divide-line text-base">
         <StatusRow label={t("system.version")} value={status.version} />
         <StatusRow
@@ -61,6 +64,9 @@ function SystemCard({ status }: { status: SystemStatus }) {
               total: formatBytes(status.disk.total_bytes),
             })}
           />
+        )}
+        {status.storage && (
+          <StatusRow label={t("system.storage")} value={t(`system.storage_${status.storage.backend}`)} />
         )}
         <StatusRow
           label={t("system.certificate")}
