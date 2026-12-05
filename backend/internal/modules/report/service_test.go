@@ -3,6 +3,7 @@ package report_test
 import (
 	"bytes"
 	"context"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -35,6 +36,38 @@ func riskFor(t *testing.T, classes []report.RiskClass, classID, studentID uuid.U
 		}
 	}
 	return nil
+}
+
+func findClass(classes []report.RiskClass, classID uuid.UUID) *report.RiskClass {
+	for i := range classes {
+		if classes[i].ClassID == classID {
+			return &classes[i]
+		}
+	}
+	return nil
+}
+
+func assertLowSubjectsMatchLedger(t *testing.T, env *apptest.Env, classes []report.RiskClass, classID uuid.UUID, threshold int) {
+	t.Helper()
+	ledger, err := env.Grading.Ledger(context.Background(), env.Admin, classID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range ledger.Rows {
+		var want []string
+		for col, score := range row.Scores {
+			if score != nil && *score < float64(threshold) {
+				want = append(want, ledger.Subjects[col].Code)
+			}
+		}
+		var got []string
+		if risky := riskFor(t, classes, classID, row.StudentID); risky != nil {
+			got = risky.LowSubjects
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("low subjects for %s differ from the ledger: got %v want %v", row.FullName, got, want)
+		}
+	}
 }
 
 func TestReports(t *testing.T) {
@@ -177,6 +210,11 @@ func TestReports(t *testing.T) {
 	}
 	if fine := riskFor(t, classes, room.ClassID, alice.UserID); fine != nil && (slices.Contains(fine.Reasons, report.ReasonAbsentStreak) || slices.Contains(fine.Reasons, report.ReasonOverdue)) {
 		t.Fatalf("alice attended and submitted %+v", fine)
+	}
+	assertLowSubjectsMatchLedger(t, env, classes, room.ClassID, limits.Grade)
+	single, single2, err := env.Reports.AtRisk(ctx, env.Admin, &room.ClassID)
+	if err != nil || single != limits || len(single2) != 1 || !reflect.DeepEqual(single2[0], *findClass(classes, room.ClassID)) {
+		t.Fatalf("single class report must equal the school-wide entry: %v %+v", err, single2)
 	}
 
 	if _, _, err := env.Reports.LoginCards(ctx, school.Teacher(t), &room.ClassID); !fault.HasCode(err, fault.ErrNotFound.Code) {

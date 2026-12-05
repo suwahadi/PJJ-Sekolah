@@ -82,18 +82,28 @@ SELECT st.student_id::uuid AS student_id,
      WHERE qa.student_id = st.student_id AND qa.status = 'submitted' AND q.classroom_id = ANY (sqlc.arg(classroom_ids)::uuid[])) AS quizzes_taken
 FROM unnest(sqlc.arg(student_ids)::uuid[]) AS st(student_id);
 
--- name: FinalizedAttendance :many
-SELECT r.student_id, r.status
-FROM attendance_records r
-JOIN attendance_sessions s ON s.id = r.session_id
-WHERE s.classroom_id = ANY (sqlc.arg(classroom_ids)::uuid[]) AND s.finalized_at IS NOT NULL
-  AND r.student_id = ANY (sqlc.arg(student_ids)::uuid[])
-ORDER BY r.student_id, s.opens_at DESC, s.id DESC;
+-- name: ClassRosters :many
+SELECT e.class_id, u.id, u.full_name, u.nisn, u.last_login_at
+FROM class_enrollments e
+JOIN users u ON u.id = e.student_id
+WHERE e.class_id = ANY (sqlc.arg(class_ids)::uuid[]) AND u.is_active AND u.deleted_at IS NULL
+ORDER BY e.class_id, u.full_name, u.id;
 
--- name: OverdueAssignments :many
-SELECT st.student_id::uuid AS student_id, count(a.id) AS overdue
-FROM unnest(sqlc.arg(student_ids)::uuid[]) AS st(student_id)
-JOIN assignments a ON a.classroom_id = ANY (sqlc.arg(classroom_ids)::uuid[])
+-- name: SemesterFinalizedAttendance :many
+SELECT ar.student_id, ar.status
+FROM attendance_records ar
+JOIN attendance_sessions s ON s.id = ar.session_id
+JOIN classrooms r ON r.id = s.classroom_id
+JOIN class_enrollments e ON e.class_id = r.class_id AND e.student_id = ar.student_id
+WHERE r.semester_id = sqlc.arg(semester_id) AND r.class_id = ANY (sqlc.arg(class_ids)::uuid[]) AND s.finalized_at IS NOT NULL
+ORDER BY ar.student_id, s.opens_at DESC, s.id DESC;
+
+-- name: SemesterOverdueAssignments :many
+SELECT e.student_id, count(a.id) AS overdue
+FROM classrooms r
+JOIN class_enrollments e ON e.class_id = r.class_id
+JOIN assignments a ON a.classroom_id = r.id
     AND a.status = 'published' AND a.publish_at <= sqlc.arg(now) AND a.due_at < sqlc.arg(now)
-WHERE NOT EXISTS (SELECT 1 FROM submissions sb WHERE sb.assignment_id = a.id AND sb.student_id = st.student_id)
-GROUP BY st.student_id;
+WHERE r.semester_id = sqlc.arg(semester_id) AND r.class_id = ANY (sqlc.arg(class_ids)::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM submissions sb WHERE sb.assignment_id = a.id AND sb.student_id = e.student_id)
+GROUP BY e.student_id;

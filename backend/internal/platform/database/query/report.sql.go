@@ -159,6 +159,48 @@ func (q *Queries) ClassRoster(ctx context.Context, classID uuid.UUID) ([]ClassRo
 	return items, nil
 }
 
+const classRosters = `-- name: ClassRosters :many
+SELECT e.class_id, u.id, u.full_name, u.nisn, u.last_login_at
+FROM class_enrollments e
+JOIN users u ON u.id = e.student_id
+WHERE e.class_id = ANY ($1::uuid[]) AND u.is_active AND u.deleted_at IS NULL
+ORDER BY e.class_id, u.full_name, u.id
+`
+
+type ClassRostersRow struct {
+	ClassID     uuid.UUID
+	ID          uuid.UUID
+	FullName    string
+	Nisn        *string
+	LastLoginAt *time.Time
+}
+
+func (q *Queries) ClassRosters(ctx context.Context, classIds []uuid.UUID) ([]ClassRostersRow, error) {
+	rows, err := q.db.Query(ctx, classRosters, classIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClassRostersRow{}
+	for rows.Next() {
+		var i ClassRostersRow
+		if err := rows.Scan(
+			&i.ClassID,
+			&i.ID,
+			&i.FullName,
+			&i.Nisn,
+			&i.LastLoginAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const classroomsWithoutMaterial = `-- name: ClassroomsWithoutMaterial :many
 SELECT cr.id, c.name AS class_name, sb.name AS subject_name, u.full_name AS teacher_name
 FROM classrooms cr
@@ -286,34 +328,35 @@ func (q *Queries) DashboardAttendance(ctx context.Context, arg DashboardAttendan
 	return items, nil
 }
 
-const finalizedAttendance = `-- name: FinalizedAttendance :many
-SELECT r.student_id, r.status
-FROM attendance_records r
-JOIN attendance_sessions s ON s.id = r.session_id
-WHERE s.classroom_id = ANY ($1::uuid[]) AND s.finalized_at IS NOT NULL
-  AND r.student_id = ANY ($2::uuid[])
-ORDER BY r.student_id, s.opens_at DESC, s.id DESC
+const semesterFinalizedAttendance = `-- name: SemesterFinalizedAttendance :many
+SELECT ar.student_id, ar.status
+FROM attendance_records ar
+JOIN attendance_sessions s ON s.id = ar.session_id
+JOIN classrooms r ON r.id = s.classroom_id
+JOIN class_enrollments e ON e.class_id = r.class_id AND e.student_id = ar.student_id
+WHERE r.semester_id = $1 AND r.class_id = ANY ($2::uuid[]) AND s.finalized_at IS NOT NULL
+ORDER BY ar.student_id, s.opens_at DESC, s.id DESC
 `
 
-type FinalizedAttendanceParams struct {
-	ClassroomIds []uuid.UUID
-	StudentIds   []uuid.UUID
+type SemesterFinalizedAttendanceParams struct {
+	SemesterID uuid.UUID
+	ClassIds   []uuid.UUID
 }
 
-type FinalizedAttendanceRow struct {
+type SemesterFinalizedAttendanceRow struct {
 	StudentID uuid.UUID
 	Status    string
 }
 
-func (q *Queries) FinalizedAttendance(ctx context.Context, arg FinalizedAttendanceParams) ([]FinalizedAttendanceRow, error) {
-	rows, err := q.db.Query(ctx, finalizedAttendance, arg.ClassroomIds, arg.StudentIds)
+func (q *Queries) SemesterFinalizedAttendance(ctx context.Context, arg SemesterFinalizedAttendanceParams) ([]SemesterFinalizedAttendanceRow, error) {
+	rows, err := q.db.Query(ctx, semesterFinalizedAttendance, arg.SemesterID, arg.ClassIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []FinalizedAttendanceRow{}
+	items := []SemesterFinalizedAttendanceRow{}
 	for rows.Next() {
-		var i FinalizedAttendanceRow
+		var i SemesterFinalizedAttendanceRow
 		if err := rows.Scan(&i.StudentID, &i.Status); err != nil {
 			return nil, err
 		}
@@ -325,35 +368,37 @@ func (q *Queries) FinalizedAttendance(ctx context.Context, arg FinalizedAttendan
 	return items, nil
 }
 
-const overdueAssignments = `-- name: OverdueAssignments :many
-SELECT st.student_id::uuid AS student_id, count(a.id) AS overdue
-FROM unnest($1::uuid[]) AS st(student_id)
-JOIN assignments a ON a.classroom_id = ANY ($2::uuid[])
-    AND a.status = 'published' AND a.publish_at <= $3 AND a.due_at < $3
-WHERE NOT EXISTS (SELECT 1 FROM submissions sb WHERE sb.assignment_id = a.id AND sb.student_id = st.student_id)
-GROUP BY st.student_id
+const semesterOverdueAssignments = `-- name: SemesterOverdueAssignments :many
+SELECT e.student_id, count(a.id) AS overdue
+FROM classrooms r
+JOIN class_enrollments e ON e.class_id = r.class_id
+JOIN assignments a ON a.classroom_id = r.id
+    AND a.status = 'published' AND a.publish_at <= $1 AND a.due_at < $1
+WHERE r.semester_id = $2 AND r.class_id = ANY ($3::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM submissions sb WHERE sb.assignment_id = a.id AND sb.student_id = e.student_id)
+GROUP BY e.student_id
 `
 
-type OverdueAssignmentsParams struct {
-	StudentIds   []uuid.UUID
-	ClassroomIds []uuid.UUID
-	Now          *time.Time
+type SemesterOverdueAssignmentsParams struct {
+	Now        *time.Time
+	SemesterID uuid.UUID
+	ClassIds   []uuid.UUID
 }
 
-type OverdueAssignmentsRow struct {
+type SemesterOverdueAssignmentsRow struct {
 	StudentID uuid.UUID
 	Overdue   int64
 }
 
-func (q *Queries) OverdueAssignments(ctx context.Context, arg OverdueAssignmentsParams) ([]OverdueAssignmentsRow, error) {
-	rows, err := q.db.Query(ctx, overdueAssignments, arg.StudentIds, arg.ClassroomIds, arg.Now)
+func (q *Queries) SemesterOverdueAssignments(ctx context.Context, arg SemesterOverdueAssignmentsParams) ([]SemesterOverdueAssignmentsRow, error) {
+	rows, err := q.db.Query(ctx, semesterOverdueAssignments, arg.Now, arg.SemesterID, arg.ClassIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []OverdueAssignmentsRow{}
+	items := []SemesterOverdueAssignmentsRow{}
 	for rows.Next() {
-		var i OverdueAssignmentsRow
+		var i SemesterOverdueAssignmentsRow
 		if err := rows.Scan(&i.StudentID, &i.Overdue); err != nil {
 			return nil, err
 		}

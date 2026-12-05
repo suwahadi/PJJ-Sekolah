@@ -108,8 +108,20 @@ func (r *Repository) Activity(ctx context.Context, classrooms, students []uuid.U
 	return out, nil
 }
 
-func (r *Repository) AbsentStreaks(ctx context.Context, classrooms, students []uuid.UUID) (map[uuid.UUID]int, error) {
-	rows, err := r.db.Q(ctx).FinalizedAttendance(ctx, query.FinalizedAttendanceParams{ClassroomIds: classrooms, StudentIds: students})
+func (r *Repository) ClassRosters(ctx context.Context, classIDs []uuid.UUID) (map[uuid.UUID][]Student, error) {
+	rows, err := r.db.Q(ctx).ClassRosters(ctx, classIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := map[uuid.UUID][]Student{}
+	for _, row := range rows {
+		out[row.ClassID] = append(out[row.ClassID], Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, LastLoginAt: row.LastLoginAt})
+	}
+	return out, nil
+}
+
+func (r *Repository) SemesterAbsentStreaks(ctx context.Context, semesterID uuid.UUID, classIDs []uuid.UUID) (map[uuid.UUID]int, error) {
+	rows, err := r.db.Q(ctx).SemesterFinalizedAttendance(ctx, query.SemesterFinalizedAttendanceParams{SemesterID: semesterID, ClassIds: classIDs})
 	if err != nil {
 		return nil, err
 	}
@@ -128,8 +140,8 @@ func (r *Repository) AbsentStreaks(ctx context.Context, classrooms, students []u
 	return streaks, nil
 }
 
-func (r *Repository) Overdue(ctx context.Context, classrooms, students []uuid.UUID, now time.Time) (map[uuid.UUID]int, error) {
-	rows, err := r.db.Q(ctx).OverdueAssignments(ctx, query.OverdueAssignmentsParams{StudentIds: students, ClassroomIds: classrooms, Now: &now})
+func (r *Repository) SemesterOverdue(ctx context.Context, semesterID uuid.UUID, classIDs []uuid.UUID, now time.Time) (map[uuid.UUID]int, error) {
+	rows, err := r.db.Q(ctx).SemesterOverdueAssignments(ctx, query.SemesterOverdueAssignmentsParams{Now: &now, SemesterID: semesterID, ClassIds: classIDs})
 	if err != nil {
 		return nil, err
 	}

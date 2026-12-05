@@ -38,6 +38,7 @@ type Academic interface {
 
 type Grades interface {
 	Ledger(ctx context.Context, actor access.Actor, classID uuid.UUID, semesterID *uuid.UUID) (grading.Ledger, error)
+	SemesterScores(ctx context.Context, semesterID uuid.UUID, classIDs []uuid.UUID) ([]grading.ClassroomScores, error)
 }
 
 type Credentials interface {
@@ -301,67 +302,84 @@ func (s *Service) AtRisk(ctx context.Context, actor access.Actor, classID *uuid.
 		classes = []academic.Class{class}
 	}
 	limits := s.thresholds(ctx)
-	out := []RiskClass{}
-	for _, class := range classes {
-		risky, err := s.classRisk(ctx, actor, class, semester.ID, limits)
-		if err != nil {
-			return Thresholds{}, nil, err
-		}
-		if len(risky.Students) > 0 {
-			out = append(out, risky)
-		}
+	risky, err := s.classesRisk(ctx, classes, semester.ID, limits)
+	if err != nil {
+		return Thresholds{}, nil, err
 	}
-	return limits, out, nil
+	return limits, risky, nil
 }
 
-func lowSubjects(ledger grading.Ledger, threshold int) map[uuid.UUID][]string {
-	out := map[uuid.UUID][]string{}
-	for _, row := range ledger.Rows {
-		for col, score := range row.Scores {
-			if score != nil && *score < float64(threshold) && col < len(ledger.Subjects) {
-				out[row.StudentID] = append(out[row.StudentID], ledger.Subjects[col].Code)
+func lowSubjects(scores []grading.ClassroomScores, threshold int) map[uuid.UUID]map[uuid.UUID][]string {
+	out := map[uuid.UUID]map[uuid.UUID][]string{}
+	for _, room := range scores {
+		for studentID, score := range room.Scores {
+			if score >= float64(threshold) {
+				continue
 			}
+			if out[room.ClassID] == nil {
+				out[room.ClassID] = map[uuid.UUID][]string{}
+			}
+			out[room.ClassID][studentID] = append(out[room.ClassID][studentID], room.SubjectCode)
 		}
 	}
 	return out
 }
 
-func (s *Service) classRisk(ctx context.Context, actor access.Actor, class academic.Class, semesterID uuid.UUID, limits Thresholds) (RiskClass, error) {
-	result := RiskClass{ClassID: class.ID, ClassName: class.Name, Students: []RiskStudent{}}
-	scope, err := s.classScope(ctx, class, semesterID)
-	if err != nil || len(scope.Students) == 0 || len(scope.ClassroomIDs) == 0 {
-		return result, err
+func (s *Service) classesRisk(ctx context.Context, classes []academic.Class, semesterID uuid.UUID, limits Thresholds) ([]RiskClass, error) {
+	out := []RiskClass{}
+	if len(classes) == 0 {
+		return out, nil
 	}
-	ids := studentIDs(scope.Students)
-	streaks, err := s.repo.AbsentStreaks(ctx, scope.ClassroomIDs, ids)
+	classIDs := make([]uuid.UUID, len(classes))
+	for i, class := range classes {
+		classIDs[i] = class.ID
+	}
+	scores, err := s.grades.SemesterScores(ctx, semesterID, classIDs)
 	if err != nil {
-		return result, err
+		return nil, err
 	}
-	overdue, err := s.repo.Overdue(ctx, scope.ClassroomIDs, ids, s.clock.Now())
+	hasClassrooms := map[uuid.UUID]bool{}
+	for _, room := range scores {
+		hasClassrooms[room.ClassID] = true
+	}
+	rosters, err := s.repo.ClassRosters(ctx, classIDs)
 	if err != nil {
-		return result, err
+		return nil, err
 	}
-	ledger, err := s.grades.Ledger(ctx, actor, class.ID, &semesterID)
+	streaks, err := s.repo.SemesterAbsentStreaks(ctx, semesterID, classIDs)
 	if err != nil {
-		return result, err
+		return nil, err
 	}
-	low := lowSubjects(ledger, limits.Grade)
-	for _, student := range scope.Students {
-		entry := RiskStudent{Student: student, AbsentStreak: streaks[student.ID], Overdue: overdue[student.ID], LowSubjects: low[student.ID]}
-		if entry.AbsentStreak >= limits.AbsentStreak {
-			entry.Reasons = append(entry.Reasons, ReasonAbsentStreak)
+	overdue, err := s.repo.SemesterOverdue(ctx, semesterID, classIDs, s.clock.Now())
+	if err != nil {
+		return nil, err
+	}
+	low := lowSubjects(scores, limits.Grade)
+	for _, class := range classes {
+		if !hasClassrooms[class.ID] {
+			continue
 		}
-		if entry.Overdue >= limits.Overdue {
-			entry.Reasons = append(entry.Reasons, ReasonOverdue)
+		result := RiskClass{ClassID: class.ID, ClassName: class.Name, Students: []RiskStudent{}}
+		for _, student := range rosters[class.ID] {
+			entry := RiskStudent{Student: student, AbsentStreak: streaks[student.ID], Overdue: overdue[student.ID], LowSubjects: low[class.ID][student.ID]}
+			if entry.AbsentStreak >= limits.AbsentStreak {
+				entry.Reasons = append(entry.Reasons, ReasonAbsentStreak)
+			}
+			if entry.Overdue >= limits.Overdue {
+				entry.Reasons = append(entry.Reasons, ReasonOverdue)
+			}
+			if len(entry.LowSubjects) > 0 {
+				entry.Reasons = append(entry.Reasons, ReasonLowGrades)
+			}
+			if len(entry.Reasons) > 0 {
+				result.Students = append(result.Students, entry)
+			}
 		}
-		if len(entry.LowSubjects) > 0 {
-			entry.Reasons = append(entry.Reasons, ReasonLowGrades)
-		}
-		if len(entry.Reasons) > 0 {
-			result.Students = append(result.Students, entry)
+		if len(result.Students) > 0 {
+			out = append(out, result)
 		}
 	}
-	return result, nil
+	return out, nil
 }
 
 func (s *Service) LoginCards(ctx context.Context, actor access.Actor, classID *uuid.UUID) (academic.Class, []user.Credential, error) {
