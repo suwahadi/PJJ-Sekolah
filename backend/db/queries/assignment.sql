@@ -46,8 +46,11 @@ SELECT * FROM submissions WHERE student_id = $1 AND idempotency_key = $2;
 -- name: GetCurrentSubmission :one
 SELECT * FROM submissions WHERE assignment_id = $1 AND student_id = $2 AND is_current;
 
--- name: RetireCurrentSubmission :exec
-UPDATE submissions SET is_current = false WHERE assignment_id = $1 AND student_id = $2 AND is_current;
+-- name: LockSubmissionSlot :exec
+SELECT pg_advisory_xact_lock(hashtextextended(sqlc.arg(assignment_id)::uuid::text || ':' || sqlc.arg(student_id)::uuid::text, 0));
+
+-- name: RetireCurrentSubmission :execrows
+UPDATE submissions SET is_current = false WHERE assignment_id = $1 AND student_id = $2 AND is_current AND graded_at IS NULL;
 
 -- name: CreateSubmission :one
 INSERT INTO submissions (assignment_id, student_id, version, text_body, is_late, submitted_at, idempotency_key)

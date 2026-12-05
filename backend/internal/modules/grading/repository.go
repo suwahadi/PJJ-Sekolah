@@ -20,7 +20,19 @@ func NewRepository(db *database.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) Totals(ctx context.Context, classroomID uuid.UUID, now time.Time) (map[uuid.UUID]totals, error) {
+func (r *Repository) LockedForWrite(ctx context.Context, semesterID uuid.UUID) (*time.Time, error) {
+	locked, err := r.db.Q(ctx).GradesLockForWrite(ctx, semesterID)
+	return locked, database.MapError(err)
+}
+
+type totalsScope struct {
+	now              time.Time
+	hideUnreleased   bool
+	quizClosedBefore time.Time
+}
+
+func (r *Repository) Totals(ctx context.Context, classroomID uuid.UUID, scope totalsScope) (map[uuid.UUID]totals, error) {
+	now := scope.now
 	q := r.db.Q(ctx)
 	out := map[uuid.UUID]totals{}
 	assignments, err := q.AssignmentTotals(ctx, query.AssignmentTotalsParams{ClassroomID: classroomID, Now: now})
@@ -32,7 +44,7 @@ func (r *Repository) Totals(ctx context.Context, classroomID uuid.UUID, now time
 		t.assignmentCount, t.assignmentSum = int(row.Counted), row.Total
 		out[row.StudentID] = t
 	}
-	quizzes, err := q.QuizTotals(ctx, query.QuizTotalsParams{ClassroomID: classroomID, Now: now})
+	quizzes, err := q.QuizTotals(ctx, query.QuizTotalsParams{ClassroomID: classroomID, Now: now, HideUnreleased: scope.hideUnreleased, ClosedBefore: scope.quizClosedBefore})
 	if err != nil {
 		return nil, err
 	}

@@ -107,6 +107,17 @@ func (q *Queries) DeleteFinalGrades(ctx context.Context, classroomID uuid.UUID) 
 	return err
 }
 
+const gradesLockForWrite = `-- name: GradesLockForWrite :one
+SELECT grades_locked_at FROM semesters WHERE id = $1 FOR SHARE
+`
+
+func (q *Queries) GradesLockForWrite(ctx context.Context, id uuid.UUID) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, gradesLockForWrite, id)
+	var grades_locked_at *time.Time
+	err := row.Scan(&grades_locked_at)
+	return grades_locked_at, err
+}
+
 const insertFinalGrade = `-- name: InsertFinalGrade :exec
 INSERT INTO final_grades (semester_id, classroom_id, student_id, assignment_avg, quiz_avg, attendance_pct, assignment_count, quiz_count, attendance_count, final_score, passed, weights, threshold, computed_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
@@ -253,6 +264,7 @@ WITH roster AS (
     SELECT a.quiz_id, a.student_id, max(a.score) AS score FROM quiz_attempts a
     JOIN quizzes q ON q.id = a.quiz_id
     WHERE q.classroom_id = $2 AND a.status = 'submitted'
+      AND (NOT $3::boolean OR q.show_score OR q.closes_at <= $4)
     GROUP BY a.quiz_id, a.student_id
 )
 SELECT ro.student_id,
@@ -265,8 +277,10 @@ GROUP BY ro.student_id
 `
 
 type QuizTotalsParams struct {
-	Now         time.Time
-	ClassroomID uuid.UUID
+	Now            time.Time
+	ClassroomID    uuid.UUID
+	HideUnreleased bool
+	ClosedBefore   time.Time
 }
 
 type QuizTotalsRow struct {
@@ -276,7 +290,12 @@ type QuizTotalsRow struct {
 }
 
 func (q *Queries) QuizTotals(ctx context.Context, arg QuizTotalsParams) ([]QuizTotalsRow, error) {
-	rows, err := q.db.Query(ctx, quizTotals, arg.Now, arg.ClassroomID)
+	rows, err := q.db.Query(ctx, quizTotals,
+		arg.Now,
+		arg.ClassroomID,
+		arg.HideUnreleased,
+		arg.ClosedBefore,
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -77,6 +77,7 @@ type quizResponse struct {
 	AttemptCount     *int          `json:"attempt_count,omitempty"`
 	MyAttemptCount   *int          `json:"my_attempt_count,omitempty"`
 	MyBestScore      *float64      `json:"my_best_score,omitempty"`
+	OpenAttemptID    *uuid.UUID    `json:"open_attempt_id,omitempty"`
 }
 
 type attemptResponse struct {
@@ -214,7 +215,7 @@ func toQuiz(q Quiz, now time.Time, manager bool) quizResponse {
 		return out
 	}
 	mine := q.MyAttemptCount
-	out.MyAttemptCount, out.MyBestScore = &mine, q.MyBestScore
+	out.MyAttemptCount, out.MyBestScore, out.OpenAttemptID = &mine, q.MyBestScore, q.OpenAttemptID
 	return out
 }
 

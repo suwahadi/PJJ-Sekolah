@@ -123,13 +123,27 @@ func (s *Service) proctor(ctx context.Context, actor access.Actor, attemptID uui
 	return updated, err
 }
 
+func (s *Service) requireAlive(ctx context.Context, current Attempt) error {
+	if !current.Open() {
+		return errAttemptClosed
+	}
+	q, err := s.repo.Settings(ctx, current.QuizID)
+	if err != nil {
+		return err
+	}
+	if !s.clock.Now().Before(s.dueAt(ctx, current, q)) {
+		return errTimeUp
+	}
+	return nil
+}
+
 func (s *Service) Unlock(ctx context.Context, actor access.Actor, attemptID uuid.UUID, reason string, extraMinutes int) (Attempt, error) {
 	if err := checkMinutes(extraMinutes, 0); err != nil {
 		return Attempt{}, err
 	}
 	return s.proctor(ctx, actor, attemptID, reason, auditUnlock, EventUnlocked, func(ctx context.Context, current Attempt) (Attempt, error) {
-		if !current.Open() {
-			return Attempt{}, errAttemptClosed
+		if err := s.requireAlive(ctx, current); err != nil {
+			return Attempt{}, err
 		}
 		deadline := current.DeadlineAt.Add(time.Duration(extraMinutes) * time.Minute)
 		if current.LockedAt != nil && !s.settings.Bool(ctx, setting.KeyTimerRunsWhenLocked) {
@@ -144,13 +158,16 @@ func (s *Service) Extend(ctx context.Context, actor access.Actor, attemptID uuid
 		return Attempt{}, err
 	}
 	return s.proctor(ctx, actor, attemptID, reason, auditExtend, EventExtended, func(ctx context.Context, current Attempt) (Attempt, error) {
+		if err := s.requireAlive(ctx, current); err != nil {
+			return Attempt{}, err
+		}
 		return s.repo.Extend(ctx, attemptID, current.DeadlineAt.Add(time.Duration(minutes)*time.Minute))
 	})
 }
 
 func (s *Service) Reset(ctx context.Context, actor access.Actor, attemptID uuid.UUID, reason string) (Attempt, error) {
 	return s.proctor(ctx, actor, attemptID, reason, auditReset, EventReset, func(ctx context.Context, current Attempt) (Attempt, error) {
-		q, err := s.repo.Get(ctx, current.QuizID)
+		q, err := s.repo.Settings(ctx, current.QuizID)
 		if err != nil {
 			return Attempt{}, err
 		}
@@ -251,7 +268,7 @@ func (s *Service) GradeTarget(ctx context.Context, attemptID uuid.UUID, _ time.T
 	if err != nil || attempt.Status != AttemptSubmitted || attempt.NeedsReview {
 		return notification.Delivery{}, false, err
 	}
-	q, err := s.repo.Get(ctx, attempt.QuizID)
+	q, err := s.repo.Settings(ctx, attempt.QuizID)
 	if err != nil || !q.ShowScore {
 		return notification.Delivery{}, false, err
 	}

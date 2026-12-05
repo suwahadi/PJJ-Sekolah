@@ -203,6 +203,9 @@ func (s *Service) Pool(ctx context.Context, subjectID uuid.UUID, difficulty stri
 }
 
 func (s *Service) StaffFileAccess(ctx context.Context, actor access.Actor, file upload.File) (bool, error) {
+	if actor.Role == access.RoleStudent {
+		return false, nil
+	}
 	subjects, err := s.repo.SubjectsForFile(ctx, file.ID)
 	if err != nil {
 		return false, err
