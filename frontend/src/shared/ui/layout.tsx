@@ -52,7 +52,11 @@ export function PageHeader({
         {description && <p className="max-w-2xl text-[15px] leading-relaxed text-muted">{description}</p>}
         {meta && <div className="flex flex-wrap gap-2 text-sm font-semibold text-soft">{meta}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
+      {actions && (
+        <div className="flex w-full flex-wrap gap-2.5 whitespace-nowrap sm:w-auto [&>*]:grow sm:[&>*]:grow-0">
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -149,7 +153,7 @@ export function Dialog({
       </div>
       <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
       {footer && (
-        <div className="flex flex-wrap justify-end gap-2.5 border-t border-line px-5 py-4">{footer}</div>
+        <div className="flex gap-2.5 border-t border-line px-5 py-4 [&>*]:min-w-0 [&>*]:flex-1">{footer}</div>
       )}
     </dialog>
   );

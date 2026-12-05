@@ -13,7 +13,7 @@ function DialogFooter({ pending, onClose, form }: { pending: boolean; onClose: (
   return (
     <>
       <Button onClick={onClose}>{t("ui.cancel")}</Button>
-      <Button type="submit" form={form} variant="primary" icon="check" disabled={pending}>
+      <Button type="submit" form={form} variant="primary" disabled={pending}>
         {pending ? t("ui.saving") : t("ui.save")}
       </Button>
     </>
@@ -161,7 +161,6 @@ export function UnlockGradesDialog({ semester, onClose }: { semester: Semester; 
           <Button onClick={onClose}>{t("ui.cancel")}</Button>
           <Button
             variant="danger"
-            icon="unlock"
             disabled={action.isPending || reason.trim() === ""}
             onClick={() =>
               action.mutate(

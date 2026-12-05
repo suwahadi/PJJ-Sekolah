@@ -54,7 +54,7 @@ function AssignmentDialog({
       footer={
         <>
           <Button onClick={onClose}>{t("ui.cancel")}</Button>
-          <Button variant="primary" icon="check" disabled={!ready || save.isPending} onClick={submit}>
+          <Button variant="primary" disabled={!ready || save.isPending} onClick={submit}>
             {save.isPending ? t("ui.saving") : t("ui.save")}
           </Button>
         </>
@@ -129,22 +129,33 @@ export default function TeachingPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("nav.teaching")} description={t("teaching.page_intro")} />
+      <PageHeader
+        title={t("nav.teaching")}
+        description={t("teaching.page_intro")}
+        actions={
+          semester ? (
+            <Button variant="primary" icon="plus" onClick={() => setEditing("new")}>
+              {t("teaching.add")}
+            </Button>
+          ) : undefined
+        }
+      />
       {semesters.isPending ? (
         <Loading />
       ) : !semester ? (
         <EmptyState icon="calendar" title={t("teaching.no_semester")} />
       ) : (
         <>
-          <Card className="flex flex-wrap items-end gap-3 p-4">
+          <Card className="grid gap-2.5 p-3 sm:grid-cols-2 md:p-4 lg:flex">
             <SelectField
+              hideLabel
               label={t("academic.term")}
               value={semesterId}
               onChange={(event) => {
                 setChosenSemester(event.target.value);
                 setClassId("");
               }}
-              wrapperClassName="w-full sm:w-72"
+              wrapperClassName="lg:w-72"
             >
               {sorted.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -153,10 +164,11 @@ export default function TeachingPage() {
               ))}
             </SelectField>
             <SelectField
+              hideLabel
               label={t("teaching.class")}
               value={classId}
               onChange={(event) => setClassId(event.target.value)}
-              wrapperClassName="w-full sm:w-56"
+              wrapperClassName="lg:w-56"
             >
               <option value="">{t("teaching.all_classes")}</option>
               {(classes.data ?? []).map((option) => (
@@ -165,9 +177,6 @@ export default function TeachingPage() {
                 </option>
               ))}
             </SelectField>
-            <Button variant="primary" icon="plus" className="sm:ml-auto" onClick={() => setEditing("new")}>
-              {t("teaching.add")}
-            </Button>
           </Card>
           <QueryView query={assignments}>
             {(items) =>
@@ -184,10 +193,13 @@ export default function TeachingPage() {
                       )
                       .map((item) => (
                         <li key={item.id} className="flex items-center gap-3 px-3 py-2.5">
-                          <span className="w-16 shrink-0 font-bold text-brand-text">{item.class_name}</span>
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold">{item.subject_name}</p>
-                            <p className="truncate text-sm text-muted">{item.teacher_name}</p>
+                            <p className="truncate font-semibold">{item.subject_name}</p>
+                            <p className="truncate text-sm text-muted">
+                              <span className="font-bold text-brand-text">{item.class_name}</span>
+                              {" · "}
+                              {item.teacher_name}
+                            </p>
                           </div>
                           <IconButton
                             icon="edit"

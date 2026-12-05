@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { NavLink, Outlet } from "react-router";
 
-import { useLogout, useMe } from "../../features/auth/api/auth";
+import { useMe } from "../../features/auth/api/auth";
+import { LogoutDialog } from "../../features/auth/components/logout-dialog";
 import { api } from "../../shared/api/client";
 import type { Semester } from "../../shared/api/types";
 import { usePublicSettings } from "../../shared/hooks/use-branding";
@@ -108,7 +109,7 @@ function BottomLink({ item }: { item: NavItem }) {
 
 export function AppShell() {
   const me = useMe();
-  const logout = useLogout();
+  const [loggingOut, setLoggingOut] = useState(false);
   const online = useOnline();
   const user = me.data?.user;
   if (!user) {
@@ -144,12 +145,13 @@ export function AppShell() {
           </NavLink>
           <button
             type="button"
-            onClick={() => logout.mutate()}
+            onClick={() => setLoggingOut(true)}
             className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/30 font-bold hover:bg-white/8"
           >
             <Icon name="logout" />
             {t("auth.logout")}
           </button>
+          <LogoutDialog open={loggingOut} onClose={() => setLoggingOut(false)} />
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">

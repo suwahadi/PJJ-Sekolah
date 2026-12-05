@@ -139,8 +139,7 @@ function SecretSetting({
         type={show ? "text" : "password"}
         autoComplete="off"
         label={settingLabel(item.key)}
-        hint={item.is_set ? t("setting.secret_set") : t("setting.secret_unset")}
-        placeholder={item.is_set ? t("setting.secret_placeholder") : ""}
+        placeholder={item.is_set ? t("setting.secret_set") : t("setting.secret_unset")}
         value={value}
         disabled={item.read_only}
         onChange={(event) => onChange(event.target.value)}
@@ -150,7 +149,7 @@ function SecretSetting({
       {!item.read_only && (
         <Button
           variant="ghost"
-          className="mb-7 size-12 px-0"
+          className={error ? "mb-7 size-12 px-0" : "size-12 px-0"}
           aria-label={show ? t("setting.hide_secret") : t("setting.show_secret")}
           onClick={() => setShow(!show)}
         >
@@ -195,6 +194,7 @@ export function SettingField({
           inputMode="numeric"
           label={label}
           hint={hint}
+          keepHint
           min={item.min}
           max={item.max}
           value={typeof value === "number" ? value : ""}
@@ -209,6 +209,7 @@ export function SettingField({
         <SelectField
           label={label}
           hint={hint}
+          keepHint
           value={typeof value === "string" ? value : ""}
           disabled={item.read_only}
           onChange={(event) => onChange(event.target.value)}
@@ -284,6 +285,7 @@ export function SettingField({
           }
           label={label}
           hint={hint}
+          keepHint
           {...(item.max_length ? { maxLength: item.max_length } : {})}
           value={typeof value === "string" ? value : ""}
           disabled={item.read_only}

@@ -41,7 +41,7 @@ function CatalogDialog({ kind, item, onClose }: { kind: Kind; item: Catalog | nu
       footer={
         <>
           <Button onClick={onClose}>{t("ui.cancel")}</Button>
-          <Button type="submit" form="catalog-form" variant="primary" icon="check" disabled={save.isPending}>
+          <Button type="submit" form="catalog-form" variant="primary" disabled={save.isPending}>
             {save.isPending ? t("ui.saving") : t("ui.save")}
           </Button>
         </>

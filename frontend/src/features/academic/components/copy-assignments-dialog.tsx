@@ -58,7 +58,7 @@ export function CopyAssignmentsDialog({
         ) : (
           <>
             <Button onClick={onClose}>{t("ui.cancel")}</Button>
-            <Button variant="primary" icon="refresh" disabled={!source || copy.isPending} onClick={submit}>
+            <Button variant="primary" disabled={!source || copy.isPending} onClick={submit}>
               {t("academic.copy_run")}
             </Button>
           </>

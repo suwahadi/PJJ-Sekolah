@@ -111,7 +111,6 @@ function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: () => voi
             <Button onClick={onClose}>{t("ui.cancel")}</Button>
             <Button
               variant="danger"
-              icon="refresh"
               disabled={password === "" || restore.isPending}
               onClick={() => restore.mutate({ id: backup.id, password })}
             >

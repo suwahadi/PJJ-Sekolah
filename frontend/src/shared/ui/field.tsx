@@ -16,24 +16,34 @@ const control =
 interface FieldShellProps {
   label: string;
   hint?: string | undefined;
+  hintVisible?: boolean;
+  hideLabel?: boolean | undefined;
   error?: string | undefined;
   children: (ids: { id: string; describedBy: string | undefined; invalid: boolean }) => ReactNode;
   className?: string;
 }
 
-function FieldShell({ label, hint, error, children, className }: FieldShellProps) {
+function FieldShell({
+  label,
+  hint,
+  hintVisible = true,
+  hideLabel,
+  error,
+  children,
+  className,
+}: FieldShellProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-[15px] font-semibold text-soft">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-[15px] font-semibold text-soft"}>
         {label}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}
       {hint && (
-        <p id={hintId} className="text-sm text-muted">
+        <p id={hintId} className={hintVisible ? "text-sm text-muted" : "sr-only"}>
           {hint}
         </p>
       )}
@@ -49,22 +59,32 @@ function FieldShell({ label, hint, error, children, className }: FieldShellProps
 type Common = {
   label: string;
   hint?: string | undefined;
+  keepHint?: boolean;
+  hideLabel?: boolean;
   error?: string | undefined;
   wrapperClassName?: string;
 };
 
+const placeholderTypes = new Set(["text", "email", "number", "url", "search", "tel", "password"]);
+
 export function TextField({
   label,
   hint,
+  keepHint,
+  hideLabel,
   error,
   wrapperClassName,
   className,
+  placeholder,
   ...rest
 }: Common & InputHTMLAttributes<HTMLInputElement>) {
+  const hintAsPlaceholder = !keepHint && placeholderTypes.has(rest.type ?? "text") && !placeholder;
   return (
     <FieldShell
       label={label}
+      hideLabel={hideLabel}
       hint={hint}
+      hintVisible={Boolean(keepHint)}
       error={error}
       {...(wrapperClassName ? { className: wrapperClassName } : {})}
     >
@@ -74,6 +94,7 @@ export function TextField({
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
           className={cn(control, "min-h-12", className)}
+          placeholder={hintAsPlaceholder ? hint : placeholder}
           {...rest}
         />
       )}
@@ -84,15 +105,20 @@ export function TextField({
 export function TextAreaField({
   label,
   hint,
+  keepHint,
+  hideLabel,
   error,
   wrapperClassName,
   className,
+  placeholder,
   ...rest
 }: Common & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <FieldShell
       label={label}
+      hideLabel={hideLabel}
       hint={hint}
+      hintVisible={Boolean(keepHint)}
       error={error}
       {...(wrapperClassName ? { className: wrapperClassName } : {})}
     >
@@ -102,6 +128,7 @@ export function TextAreaField({
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
           className={cn(control, "min-h-28 py-3 leading-relaxed", className)}
+          placeholder={placeholder ?? (keepHint ? undefined : hint)}
           {...rest}
         />
       )}
@@ -112,6 +139,8 @@ export function TextAreaField({
 export function SelectField({
   label,
   hint,
+  keepHint,
+  hideLabel,
   error,
   wrapperClassName,
   className,
@@ -121,7 +150,9 @@ export function SelectField({
   return (
     <FieldShell
       label={label}
+      hideLabel={hideLabel}
       hint={hint}
+      hintVisible={Boolean(keepHint)}
       error={error}
       {...(wrapperClassName ? { className: wrapperClassName } : {})}
     >

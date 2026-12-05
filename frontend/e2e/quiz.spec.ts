@@ -49,7 +49,10 @@ test("student takes a quiz, triggers the exam guard, and submits", async ({ page
     .getByRole("button", { name: t("quiz.submit") })
     .last()
     .click();
-  await page.getByRole("button", { name: t("quiz.submit_confirm") }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: t("quiz.submit") })
+    .click();
   await expect(page.getByRole("heading", { name: t("quiz.submitted_title") })).toBeVisible();
   await expect(page.getByText("100", { exact: true }).first()).toBeVisible();
   expect(leaked).toEqual([]);

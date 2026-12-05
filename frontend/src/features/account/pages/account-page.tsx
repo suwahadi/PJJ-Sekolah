@@ -7,9 +7,10 @@ import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
 import { QueryView } from "../../../shared/ui/feedback";
 import { Icon } from "../../../shared/ui/icon";
-import { PageHeader } from "../../../shared/ui/layout";
+import { ConfirmDialog, PageHeader } from "../../../shared/ui/layout";
 import { Alert, Avatar, Badge, Card, CardTitle } from "../../../shared/ui/surface";
-import { useLogout, useMe } from "../../auth/api/auth";
+import { useMe } from "../../auth/api/auth";
+import { LogoutDialog } from "../../auth/components/logout-dialog";
 import { ChangePasswordForm } from "../../auth/pages/change-password-page";
 import { NotificationSettings } from "../../notification/components/notification-settings";
 import { useEndSession, useSessions } from "../api/sessions";
@@ -70,6 +71,7 @@ function MoreMenu() {
 function Sessions() {
   const sessions = useSessions();
   const end = useEndSession();
+  const [target, setTarget] = useState<string | null>(null);
   return (
     <Card className="flex flex-col gap-4 p-5">
       <CardTitle icon="shield">{t("account.sessions_title")}</CardTitle>
@@ -77,17 +79,19 @@ function Sessions() {
         {(items) => (
           <ul className="flex flex-col divide-y divide-line">
             {items.map((session) => (
-              <li key={session.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={session.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{session.device_label || t("account.unknown_device")}</p>
-                  <p className="text-sm text-muted">
+                  <p className="truncate font-semibold">
+                    {session.device_label || t("account.unknown_device")}
+                  </p>
+                  <p className="truncate text-sm text-muted">
                     {t("account.last_seen", { time: formatDateTime(session.last_seen_at) })}
                   </p>
                 </div>
                 {session.current ? (
                   <Badge tone="ok">{t("account.this_device")}</Badge>
                 ) : (
-                  <Button size="sm" onClick={() => end.mutate(session.id)} disabled={end.isPending}>
+                  <Button size="sm" onClick={() => setTarget(session.id)}>
                     {t("account.end_session")}
                   </Button>
                 )}
@@ -96,12 +100,22 @@ function Sessions() {
           </ul>
         )}
       </QueryView>
+      <ConfirmDialog
+        open={target !== null}
+        title={t("account.end_session_title")}
+        message={t("account.end_session_body")}
+        confirmLabel={t("account.end_session")}
+        danger
+        pending={end.isPending}
+        onConfirm={() => target && end.mutate(target, { onSuccess: () => setTarget(null) })}
+        onClose={() => setTarget(null)}
+      />
     </Card>
   );
 }
 
 export default function AccountPage() {
-  const logout = useLogout();
+  const [loggingOut, setLoggingOut] = useState(false);
   const [changed, setChanged] = useState(false);
   return (
     <div className="flex flex-col gap-6">
@@ -119,9 +133,10 @@ export default function AccountPage() {
         <div className="flex flex-col gap-6">
           <NotificationSettings />
           <Sessions />
-          <Button icon="logout" onClick={() => logout.mutate()} className="w-full lg:hidden">
+          <Button icon="logout" onClick={() => setLoggingOut(true)} className="w-full lg:hidden">
             {t("auth.logout")}
           </Button>
+          <LogoutDialog open={loggingOut} onClose={() => setLoggingOut(false)} />
         </div>
       </div>
     </div>

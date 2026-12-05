@@ -46,7 +46,7 @@ function ClassDialog({
       footer={
         <>
           <Button onClick={onClose}>{t("ui.cancel")}</Button>
-          <Button type="submit" form="class-form" variant="primary" icon="check" disabled={save.isPending}>
+          <Button type="submit" form="class-form" variant="primary" disabled={save.isPending}>
             {save.isPending ? t("ui.saving") : t("ui.save")}
           </Button>
         </>
@@ -126,7 +126,6 @@ function HomeroomDialog({ item, onClose }: { item: SchoolClass; onClose: () => v
           <Button onClick={onClose}>{t("ui.cancel")}</Button>
           <Button
             variant="primary"
-            icon="check"
             disabled={assign.isPending}
             onClick={() =>
               assign.mutate({ classId: item.id, teacherId: teacherId || null }, { onSuccess: onClose })

@@ -1,10 +1,11 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
 import { EmptyState, Loading } from "../../../shared/ui/feedback";
+import { FilterBar } from "../../../shared/ui/filter-bar";
 import { SelectField, TextField } from "../../../shared/ui/field";
 import { Icon } from "../../../shared/ui/icon";
 import { PageHeader, Segmented } from "../../../shared/ui/layout";
@@ -28,10 +29,8 @@ export default function UsersPage() {
     setDraft(emptyFilter);
     setFilter(emptyFilter);
   };
-  const apply = (event: FormEvent) => {
-    event.preventDefault();
-    setFilter({ ...draft, q: draft.q.trim() });
-  };
+  const apply = () => setFilter({ ...draft, q: draft.q.trim() });
+  const active = [filter.is_active, kind === "students" ? filter.class_id : ""].filter(Boolean).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,49 +57,48 @@ export default function UsersPage() {
         onChange={switchKind}
         label={t("nav.users")}
       />
-      <Card className="p-4">
-        <form
-          onSubmit={apply}
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_auto] lg:items-end"
-        >
+      <FilterBar
+        onSubmit={apply}
+        active={active}
+        search={
           <TextField
             type="search"
+            hideLabel
             label={kind === "teachers" ? t("users.search_teacher") : t("users.search_student")}
+            placeholder={kind === "teachers" ? t("users.search_teacher") : t("users.search_student")}
             value={draft.q}
             onChange={(event) => setDraft({ ...draft, q: event.target.value })}
           />
+        }
+      >
+        <SelectField
+          label={t("users.status")}
+          value={draft.is_active}
+          onChange={(event) =>
+            setDraft({ ...draft, is_active: event.target.value as AccountFilter["is_active"] })
+          }
+          wrapperClassName="xl:w-44"
+        >
+          <option value="">{t("users.status_all")}</option>
+          <option value="true">{t("users.status_active")}</option>
+          <option value="false">{t("users.status_inactive")}</option>
+        </SelectField>
+        {kind === "students" && (
           <SelectField
-            label={t("users.status")}
-            value={draft.is_active}
-            onChange={(event) =>
-              setDraft({ ...draft, is_active: event.target.value as AccountFilter["is_active"] })
-            }
+            label={t("teaching.class")}
+            value={draft.class_id}
+            onChange={(event) => setDraft({ ...draft, class_id: event.target.value })}
+            wrapperClassName="xl:w-44"
           >
-            <option value="">{t("users.status_all")}</option>
-            <option value="true">{t("users.status_active")}</option>
-            <option value="false">{t("users.status_inactive")}</option>
+            <option value="">{t("teaching.all_classes")}</option>
+            {(classes.data ?? []).map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
+              </option>
+            ))}
           </SelectField>
-          {kind === "students" ? (
-            <SelectField
-              label={t("teaching.class")}
-              value={draft.class_id}
-              onChange={(event) => setDraft({ ...draft, class_id: event.target.value })}
-            >
-              <option value="">{t("teaching.all_classes")}</option>
-              {(classes.data ?? []).map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </SelectField>
-          ) : (
-            <span className="hidden lg:block" />
-          )}
-          <Button type="submit" icon="search" className="sm:col-span-2 lg:col-span-1">
-            {t("question.apply")}
-          </Button>
-        </form>
-      </Card>
+        )}
+      </FilterBar>
       {accounts.isPending ? (
         <Loading />
       ) : items.length === 0 ? (

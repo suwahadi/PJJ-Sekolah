@@ -1,10 +1,11 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 
 import type { AuditLog } from "../../../shared/api/types";
 import { formatDateTime, fromDateTimeInput } from "../../../shared/lib/format";
 import { t, tOr } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
 import { EmptyState, Loading } from "../../../shared/ui/feedback";
+import { FilterBar } from "../../../shared/ui/filter-bar";
 import { SelectField, TextField } from "../../../shared/ui/field";
 import { Dialog, PageHeader } from "../../../shared/ui/layout";
 import { Badge, Card } from "../../../shared/ui/surface";
@@ -97,59 +98,59 @@ export default function AuditPage() {
   const [open, setOpen] = useState<AuditLog | null>(null);
   const items = logs.data?.pages.flatMap((page) => page.data) ?? [];
 
-  const apply = (event: FormEvent) => {
-    event.preventDefault();
+  const active = [filter.entity, filter.from, filter.to].filter(Boolean).length;
+  const apply = () =>
     setFilter({
       entity: draft.entity,
       action: draft.action.trim(),
       from: draft.from ? fromDateTimeInput(`${draft.from}T00:00`) : "",
       to: draft.to ? fromDateTimeInput(`${draft.to}T23:59`) : "",
     });
-  };
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("nav.audit")} description={t("audit.page_intro")} />
-      <Card className="p-4">
-        <form
-          onSubmit={apply}
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[200px_minmax(0,1fr)_170px_170px_auto] lg:items-end"
-        >
-          <SelectField
-            label={t("audit.entity")}
-            value={draft.entity}
-            onChange={(event) => setDraft({ ...draft, entity: event.target.value })}
-          >
-            <option value="">{t("users.status_all")}</option>
-            {ENTITIES.map((entity) => (
-              <option key={entity} value={entity}>
-                {entityLabel(entity)}
-              </option>
-            ))}
-          </SelectField>
+      <FilterBar
+        onSubmit={apply}
+        active={active}
+        search={
           <TextField
+            hideLabel
             label={t("audit.action_code")}
             placeholder={t("audit.action_hint")}
             value={draft.action}
             onChange={(event) => setDraft({ ...draft, action: event.target.value })}
           />
-          <TextField
-            type="date"
-            label={t("audit.from")}
-            value={draft.from}
-            onChange={(event) => setDraft({ ...draft, from: event.target.value })}
-          />
-          <TextField
-            type="date"
-            label={t("audit.to")}
-            value={draft.to}
-            onChange={(event) => setDraft({ ...draft, to: event.target.value })}
-          />
-          <Button type="submit" icon="search" className="sm:col-span-2 lg:col-span-1">
-            {t("question.apply")}
-          </Button>
-        </form>
-      </Card>
+        }
+      >
+        <SelectField
+          label={t("audit.entity")}
+          value={draft.entity}
+          onChange={(event) => setDraft({ ...draft, entity: event.target.value })}
+          wrapperClassName="xl:w-48"
+        >
+          <option value="">{t("users.status_all")}</option>
+          {ENTITIES.map((entity) => (
+            <option key={entity} value={entity}>
+              {entityLabel(entity)}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          type="date"
+          label={t("audit.from")}
+          value={draft.from}
+          onChange={(event) => setDraft({ ...draft, from: event.target.value })}
+          wrapperClassName="xl:w-40"
+        />
+        <TextField
+          type="date"
+          label={t("audit.to")}
+          value={draft.to}
+          onChange={(event) => setDraft({ ...draft, to: event.target.value })}
+          wrapperClassName="xl:w-40"
+        />
+      </FilterBar>
       {logs.isPending ? (
         <Loading />
       ) : items.length === 0 ? (

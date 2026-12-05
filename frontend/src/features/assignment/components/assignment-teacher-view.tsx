@@ -77,7 +77,7 @@ function GradeDialog({
             <Button onClick={() => save(false)} disabled={grade.isPending}>
               {t("ui.save")}
             </Button>
-            <Button variant="primary" icon="right" onClick={() => save(true)} disabled={grade.isPending}>
+            <Button variant="primary" onClick={() => save(true)} disabled={grade.isPending}>
               {t("assignment.save_next")}
             </Button>
           </>

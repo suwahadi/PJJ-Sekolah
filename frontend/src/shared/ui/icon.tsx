@@ -53,6 +53,7 @@ const paths = {
   list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
   printer:
     "M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z",
+  filter: "M3 5h18l-7 8v6l-4 2v-8z",
   key: "M15 7a4 4 0 1 1-3.9 4.9L3 20v-3l1.5-1.5H7V13h2l2.1-2.1A4 4 0 0 1 15 7z",
 } as const;
 

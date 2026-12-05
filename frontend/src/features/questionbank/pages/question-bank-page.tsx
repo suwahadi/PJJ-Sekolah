@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import type { Difficulty, Question, QuestionType } from "../../../shared/api/types";
@@ -6,6 +6,7 @@ import { errorMessage } from "../../../shared/lib/errors";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
 import { EmptyState, Loading } from "../../../shared/ui/feedback";
+import { FilterBar } from "../../../shared/ui/filter-bar";
 import { SelectField, TextField } from "../../../shared/ui/field";
 import { ConfirmDialog, PageHeader } from "../../../shared/ui/layout";
 import { Alert, Card } from "../../../shared/ui/surface";
@@ -26,60 +27,59 @@ function Filters({
 }) {
   const tags = useQuestionTags(subjectId);
   const [search, setSearch] = useState(filter.search ?? "");
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    onChange({ ...filter, search: search.trim() });
-  };
+  const active = [filter.type, filter.difficulty, filter.tag].filter(Boolean).length;
   return (
-    <Card className="p-4">
-      <form
-        onSubmit={submit}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end"
-      >
+    <FilterBar
+      onSubmit={() => onChange({ ...filter, search: search.trim() })}
+      active={active}
+      search={
         <TextField
-          label={t("question.search")}
           type="search"
+          hideLabel
+          label={t("question.search")}
+          placeholder={t("question.search")}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <SelectField
-          label={t("question.type")}
-          value={filter.type ?? ""}
-          onChange={(event) => onChange({ ...filter, type: event.target.value as QuestionType | "" })}
-        >
-          <option value="">{t("ui.all")}</option>
-          <option value="mcq">{t("quiz.type_mcq")}</option>
-          <option value="essay">{t("quiz.type_essay")}</option>
-        </SelectField>
-        <SelectField
-          label={t("question.difficulty")}
-          value={filter.difficulty ?? ""}
-          onChange={(event) => onChange({ ...filter, difficulty: event.target.value as Difficulty | "" })}
-        >
-          <option value="">{t("ui.all")}</option>
-          {DIFFICULTIES.map((level) => (
-            <option key={level} value={level}>
-              {t(difficultyLabel[level])}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label={t("question.tag")}
-          value={filter.tag ?? ""}
-          onChange={(event) => onChange({ ...filter, tag: event.target.value })}
-        >
-          <option value="">{t("ui.all")}</option>
-          {(tags.data ?? []).map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
-            </option>
-          ))}
-        </SelectField>
-        <Button type="submit" icon="search">
-          {t("question.apply")}
-        </Button>
-      </form>
-    </Card>
+      }
+    >
+      <SelectField
+        label={t("question.type")}
+        value={filter.type ?? ""}
+        onChange={(event) => onChange({ ...filter, type: event.target.value as QuestionType | "" })}
+        wrapperClassName="xl:w-40"
+      >
+        <option value="">{t("ui.all")}</option>
+        <option value="mcq">{t("quiz.type_mcq")}</option>
+        <option value="essay">{t("quiz.type_essay")}</option>
+      </SelectField>
+      <SelectField
+        label={t("question.difficulty")}
+        value={filter.difficulty ?? ""}
+        onChange={(event) => onChange({ ...filter, difficulty: event.target.value as Difficulty | "" })}
+        wrapperClassName="xl:w-40"
+      >
+        <option value="">{t("ui.all")}</option>
+        {DIFFICULTIES.map((level) => (
+          <option key={level} value={level}>
+            {t(difficultyLabel[level])}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label={t("question.tag")}
+        value={filter.tag ?? ""}
+        onChange={(event) => onChange({ ...filter, tag: event.target.value })}
+        wrapperClassName="xl:w-40"
+      >
+        <option value="">{t("ui.all")}</option>
+        {(tags.data ?? []).map((tag) => (
+          <option key={tag} value={tag}>
+            {tag}
+          </option>
+        ))}
+      </SelectField>
+    </FilterBar>
   );
 }
 

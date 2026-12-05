@@ -123,7 +123,6 @@ function MoveClassDialog({ account, onClose }: { account: Account; onClose: () =
           <Button onClick={onClose}>{t("ui.cancel")}</Button>
           <Button
             variant="primary"
-            icon="check"
             disabled={!classId || move.isPending}
             onClick={() => move.mutate({ id: account.id, classId }, { onSuccess: onClose })}
           >

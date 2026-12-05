@@ -304,11 +304,12 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
                 ? t("quiz.submit_unanswered", { count: unanswered })
                 : t("quiz.submit_all_answered")}
             </p>
+            <p>{t("quiz.submit_final")}</p>
             {blocked && <Alert tone="warn">{t("quiz.submit_blocked_offline")}</Alert>}
             {submit.isError && <Alert tone="danger">{errorMessage(submit.error)}</Alert>}
           </div>
         }
-        confirmLabel={t("quiz.submit_confirm")}
+        confirmLabel={t("quiz.submit")}
         pending={submit.isPending}
         onConfirm={() => void finish()}
         onClose={() => {

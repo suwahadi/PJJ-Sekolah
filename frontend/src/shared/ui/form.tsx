@@ -1,10 +1,11 @@
-import type { FormEvent, ReactNode } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { errorMessage } from "../lib/errors";
 import { fromDateTimeInput, toDateTimeInput } from "../lib/format";
 import { t } from "../lib/i18n";
 import { Button } from "./button";
 import { TextField } from "./field";
+import { ConfirmDialog } from "./layout";
 import { Alert, Card } from "./surface";
 
 export function FormCard({
@@ -22,24 +23,36 @@ export function FormCard({
   onCancel: () => void;
   children: ReactNode;
 }) {
+  const [dirty, setDirty] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
   };
+  const cancel = () => (dirty ? setDiscarding(true) : onCancel());
   return (
     <Card className="p-5 md:p-7">
-      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <form onSubmit={submit} onChange={() => setDirty(true)} className="flex flex-col gap-5" noValidate>
         {children}
         {Boolean(error) && <Alert tone="danger">{errorMessage(error)}</Alert>}
-        <div className="flex flex-col-reverse gap-2.5 border-t border-line pt-5 sm:flex-row sm:justify-end">
-          <Button type="button" onClick={onCancel}>
+        <div className="flex gap-2.5 border-t border-line pt-5 [&>*]:min-w-0 [&>*]:flex-1">
+          <Button type="button" onClick={cancel}>
             {t("ui.cancel")}
           </Button>
-          <Button type="submit" variant="primary" icon="check" disabled={pending}>
+          <Button type="submit" variant="primary" disabled={pending}>
             {pending ? t("ui.saving") : submitLabel}
           </Button>
         </div>
       </form>
+      <ConfirmDialog
+        open={discarding}
+        title={t("ui.discard_title")}
+        message={t("ui.discard_body")}
+        confirmLabel={t("ui.discard")}
+        danger
+        onConfirm={onCancel}
+        onClose={() => setDiscarding(false)}
+      />
     </Card>
   );
 }
