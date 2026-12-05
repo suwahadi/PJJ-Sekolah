@@ -5,6 +5,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DEPLOY_DIR="$REPO_DIR/deploy"
 ENV_FILE="$DEPLOY_DIR/.env"
 KEEP_IMAGES=3
+START_TIMEOUT_SECONDS=180
 
 compose() {
   docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/compose.yaml" "$@"
@@ -21,6 +22,10 @@ set_image_tag() {
 active_attempts() {
   compose exec -T postgres psql -U pjj -d pjj -tA -c \
     "SELECT CASE WHEN to_regclass('quiz_attempts') IS NULL THEN 0 ELSE (SELECT count(*) FROM quiz_attempts WHERE status IN ('in_progress', 'locked')) END"
+}
+
+start_stack() {
+  compose up -d --wait --wait-timeout "$START_TIMEOUT_SECONDS"
 }
 
 wait_ready() {
@@ -53,11 +58,10 @@ main() {
   APP_IMAGE_TAG="$next" compose build
   APP_IMAGE_TAG="$next" compose run --rm api migrate up
   set_image_tag "$next"
-  compose up -d
-  if ! wait_ready; then
+  if ! start_stack || ! wait_ready; then
     echo "Health check failed; rolling back to $previous." >&2
     set_image_tag "$previous"
-    compose up -d
+    start_stack
     exit 1
   fi
   prune_images
