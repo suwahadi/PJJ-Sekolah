@@ -24,6 +24,11 @@ active_attempts() {
     "SELECT CASE WHEN to_regclass('quiz_attempts') IS NULL THEN 0 ELSE (SELECT count(*) FROM quiz_attempts WHERE status IN ('in_progress', 'locked')) END"
 }
 
+active_backups() {
+  compose exec -T postgres psql -U pjj -d pjj -tA -c \
+    "SELECT CASE WHEN to_regclass('backups') IS NULL THEN 0 ELSE (SELECT count(*) FROM backups WHERE status = 'running' OR restore_status = 'running') END"
+}
+
 start_stack() {
   compose up -d --wait --wait-timeout "$START_TIMEOUT_SECONDS"
 }
@@ -43,13 +48,19 @@ prune_images() {
     docker image ls "$repo" --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' \
       | sort -r | tail -n +$((KEEP_IMAGES + 1)) | cut -f2 | xargs -r docker image rm || true
   done
+  docker builder prune -f --filter until=168h --keep-storage 5GB >/dev/null || true
 }
 
 main() {
-  local attempts previous next
+  local attempts backups previous next
   attempts="$(active_attempts | tr -d '[:space:]')"
   if [[ "${attempts:-0}" != "0" ]]; then
     echo "Refusing to update: $attempts quiz attempt(s) are in progress." >&2
+    exit 1
+  fi
+  backups="$(active_backups | tr -d '[:space:]')"
+  if [[ "${backups:-0}" != "0" ]]; then
+    echo "Refusing to update: a backup or restore is running." >&2
     exit 1
   fi
   previous="$(env_value APP_IMAGE_TAG)"
