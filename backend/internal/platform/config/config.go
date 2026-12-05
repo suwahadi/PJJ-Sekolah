@@ -114,6 +114,7 @@ const (
 	BackupScheduleCheck     = 5 * time.Minute
 	BackupScheduleWindow    = 24 * time.Hour
 	BackupReminderCheck     = 24 * time.Hour
+	CertificateWarning      = 3 * 24 * time.Hour
 	BackupJobAttempts       = 3
 	BackupJobTimeout        = 6 * time.Hour
 	PGDumpBinary            = "pg_dump"

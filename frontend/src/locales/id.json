@@ -892,7 +892,6 @@
   "admin_home.stat_attempts": "Sedang ujian",
   "admin_home.backup_failed": "Backup terakhir gagal. Periksa halaman Backup & Sistem.",
   "admin_home.backup_not_downloaded": "Backup belum diunduh lebih dari {days} hari. Simpan salinannya di luar server.",
-  "admin_home.certificate_expired": "Sertifikat HTTPS sudah kedaluwarsa sejak {date}.",
   "system.page_intro": "Pantau kondisi server, jalankan backup manual, unduh, atau pulihkan data.",
   "system.status_title": "Status sistem",
   "system.maintenance_on": "Mode perawatan sedang aktif. Guru dan siswa tidak bisa masuk.",
@@ -992,5 +991,8 @@
   "audit.action.quiz.answer_graded": "Esai dinilai",
   "audit.action.report.login_cards": "Kartu login dicetak",
   "users.search_teacher": "Cari nama atau NIP",
-  "users.search_student": "Cari nama atau NISN"
+  "users.search_student": "Cari nama atau NISN",
+  "admin_home.certificate_expiring": "Sertifikat HTTPS berakhir {date}. Pastikan perpanjangan otomatis Caddy berjalan.",
+  "system.certificate_expiring": "Sertifikat HTTPS hampir atau sudah berakhir. Periksa perpanjangan otomatis Caddy.",
+  "audit.actor_value": "{name} ({role})"
 }

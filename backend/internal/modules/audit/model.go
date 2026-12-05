@@ -23,6 +23,7 @@ type Log struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
 	ActorID   *uuid.UUID
+	ActorName *string
 	ActorRole string
 	Action    string
 	Entity    string

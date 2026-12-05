@@ -38,7 +38,7 @@ func TestRecordListAndRetention(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(logs) != 1 || !strings.Contains(string(logs[0].After), `"sick"`) || logs[0].IP != "10.0.0.2" {
+	if len(logs) != 1 || !strings.Contains(string(logs[0].After), `"sick"`) || logs[0].IP != "10.0.0.2" || logs[0].ActorName != nil {
 		t.Fatalf("unexpected logs %+v", logs)
 	}
 	deleted, err := service.Maintain(ctx, 30)

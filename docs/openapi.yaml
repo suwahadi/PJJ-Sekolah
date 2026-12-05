@@ -4736,7 +4736,7 @@ components:
             $ref: "#/components/schemas/SettingItem"
     AuditLog:
       type: object
-      required: [id, created_at, actor_id, actor_role, action, entity, entity_id, before, after, reason, ip, user_agent]
+      required: [id, created_at, actor_id, actor_name, actor_role, action, entity, entity_id, before, after, reason, ip, user_agent]
       properties:
         id:
           type: string
@@ -4747,6 +4747,9 @@ components:
         actor_id:
           type: [string, "null"]
           format: uuid
+        actor_name:
+          type: [string, "null"]
+          description: Current full name of the actor; null for system actions or deleted accounts
         actor_role:
           type: string
         action:
@@ -7397,6 +7400,7 @@ components:
       - last_successful_backup
       - last_download_at
       - certificate_expires_at
+      - certificate_expiring
       - maintenance_mode
       properties:
         version:
@@ -7441,6 +7445,9 @@ components:
           - string
           - 'null'
           format: date-time
+        certificate_expiring:
+          type: boolean
+          description: True when the certificate expires within the warning window defined in platform/config, or has already expired
         maintenance_mode:
           type: boolean
     WebManifest:

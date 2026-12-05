@@ -112,8 +112,10 @@ function SystemAlerts({ status }: { status: SystemStatus }) {
   if (status.last_successful_backup && days !== null && serverNow() - lastDownload > days * DAY_MS) {
     alerts.push(t("admin_home.backup_not_downloaded", { days }));
   }
-  if (status.certificate_expires_at && Date.parse(status.certificate_expires_at) < serverNow()) {
-    alerts.push(t("admin_home.certificate_expired", { date: formatDateTime(status.certificate_expires_at) }));
+  if (status.certificate_expiring && status.certificate_expires_at) {
+    alerts.push(
+      t("admin_home.certificate_expiring", { date: formatDateTime(status.certificate_expires_at) }),
+    );
   }
   if (alerts.length === 0) {
     return null;

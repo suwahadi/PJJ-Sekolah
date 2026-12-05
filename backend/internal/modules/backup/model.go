@@ -59,18 +59,19 @@ type Disk struct {
 }
 
 type Status struct {
-	Version           string
-	SchemaVersion     int64
-	LatestMigration   int64
-	DatabaseBytes     int64
-	Disk              *Disk
-	BackupDirectory   bool
-	LastBackup        *Backup
-	LastSuccess       *Backup
-	LastDownloadAt    *time.Time
-	CertificateExpiry *time.Time
-	Maintenance       bool
-	BackupEnabled     bool
+	Version             string
+	SchemaVersion       int64
+	LatestMigration     int64
+	DatabaseBytes       int64
+	Disk                *Disk
+	BackupDirectory     bool
+	LastBackup          *Backup
+	LastSuccess         *Backup
+	LastDownloadAt      *time.Time
+	CertificateExpiry   *time.Time
+	CertificateExpiring bool
+	Maintenance         bool
+	BackupEnabled       bool
 }
 
 type stage struct {

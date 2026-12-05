@@ -4,7 +4,6 @@ import type { Backup, SystemStatus } from "../../../shared/api/types";
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { formatBytes, formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
-import { serverNow } from "../../../shared/lib/server-clock";
 import { Button, buttonClass } from "../../../shared/ui/button";
 import { EmptyState, Loading, QueryView } from "../../../shared/ui/feedback";
 import { TextField } from "../../../shared/ui/field";
@@ -36,16 +35,13 @@ function StatusRow({ label, value, tone }: { label: string; value: string; tone?
   );
 }
 
-function certificateExpired(expiresAt: string | null): boolean {
-  return expiresAt !== null && Date.parse(expiresAt) < serverNow();
-}
-
 function SystemCard({ status }: { status: SystemStatus }) {
   return (
     <Card className="flex flex-col gap-2 p-5">
       <CardTitle icon="settings">{t("system.status_title")}</CardTitle>
       {status.maintenance_mode && <Alert tone="warn">{t("system.maintenance_on")}</Alert>}
       {!status.backup_directory_ready && <Alert tone="danger">{t("system.backup_dir_missing")}</Alert>}
+      {status.certificate_expiring && <Alert tone="danger">{t("system.certificate_expiring")}</Alert>}
       <dl className="flex flex-col divide-y divide-line text-[15px]">
         <StatusRow label={t("system.version")} value={status.version} />
         <StatusRow
@@ -73,7 +69,7 @@ function SystemCard({ status }: { status: SystemStatus }) {
               ? formatDateTime(status.certificate_expires_at)
               : t("system.certificate_unknown")
           }
-          {...(certificateExpired(status.certificate_expires_at) ? { tone: "danger" as const } : {})}
+          {...(status.certificate_expiring ? { tone: "danger" as const } : {})}
         />
         <StatusRow
           label={t("system.backup_schedule")}

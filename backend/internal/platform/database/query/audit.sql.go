@@ -71,15 +71,18 @@ func (q *Queries) InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) 
 }
 
 const listAuditLogs = `-- name: ListAuditLogs :many
-SELECT id, created_at, actor_id, actor_role, action, entity, entity_id, before, after, reason, ip, user_agent FROM audit_logs
-WHERE ($1::uuid IS NULL OR actor_id = $1)
-  AND ($2::text IS NULL OR entity = $2)
-  AND ($3::text IS NULL OR entity_id = $3)
-  AND ($4::text IS NULL OR action = $4)
-  AND ($5::timestamptz IS NULL OR created_at >= $5)
-  AND ($6::timestamptz IS NULL OR created_at < $6)
-  AND ($7::uuid IS NULL OR id < $7)
-ORDER BY id DESC
+SELECT a.id, a.created_at, a.actor_id, a.actor_role, a.action, a.entity, a.entity_id, a.before, a.after,
+       a.reason, a.ip, a.user_agent, u.full_name AS actor_name
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.actor_id
+WHERE ($1::uuid IS NULL OR a.actor_id = $1)
+  AND ($2::text IS NULL OR a.entity = $2)
+  AND ($3::text IS NULL OR a.entity_id = $3)
+  AND ($4::text IS NULL OR a.action = $4)
+  AND ($5::timestamptz IS NULL OR a.created_at >= $5)
+  AND ($6::timestamptz IS NULL OR a.created_at < $6)
+  AND ($7::uuid IS NULL OR a.id < $7)
+ORDER BY a.id DESC
 LIMIT $8
 `
 
@@ -94,7 +97,23 @@ type ListAuditLogsParams struct {
 	RowLimit int32
 }
 
-func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]AuditLog, error) {
+type ListAuditLogsRow struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	ActorID   *uuid.UUID
+	ActorRole string
+	Action    string
+	Entity    string
+	EntityID  string
+	Before    json.RawMessage
+	After     json.RawMessage
+	Reason    *string
+	Ip        string
+	UserAgent string
+	ActorName *string
+}
+
+func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([]ListAuditLogsRow, error) {
 	rows, err := q.db.Query(ctx, listAuditLogs,
 		arg.ActorID,
 		arg.Entity,
@@ -109,9 +128,9 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 		return nil, err
 	}
 	defer rows.Close()
-	items := []AuditLog{}
+	items := []ListAuditLogsRow{}
 	for rows.Next() {
-		var i AuditLog
+		var i ListAuditLogsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.CreatedAt,
@@ -125,6 +144,7 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 			&i.Reason,
 			&i.Ip,
 			&i.UserAgent,
+			&i.ActorName,
 		); err != nil {
 			return nil, err
 		}

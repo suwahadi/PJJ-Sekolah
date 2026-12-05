@@ -153,21 +153,6 @@ type AttendanceSession struct {
 	CreatedAt   time.Time
 }
 
-type AuditLog struct {
-	ID        uuid.UUID
-	CreatedAt time.Time
-	ActorID   *uuid.UUID
-	ActorRole string
-	Action    string
-	Entity    string
-	EntityID  string
-	Before    json.RawMessage
-	After     json.RawMessage
-	Reason    *string
-	Ip        string
-	UserAgent string
-}
-
 type Backup struct {
 	ID                 uuid.UUID
 	Kind               string

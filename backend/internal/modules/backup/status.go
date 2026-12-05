@@ -80,6 +80,7 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	if s.certificates != nil {
 		if expiry, err := s.certificates(ctx); err == nil {
 			status.CertificateExpiry = expiry
+			status.CertificateExpiring = expiry != nil && expiry.Sub(s.clock.Now()) < config.CertificateWarning
 		} else {
 			s.logger.WarnContext(ctx, "certificate probe failed", "error", err)
 		}

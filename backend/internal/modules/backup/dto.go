@@ -78,6 +78,7 @@ type statusResponse struct {
 	LastSuccessfulBackup *backupResponse `json:"last_successful_backup"`
 	LastDownloadAt       *time.Time      `json:"last_download_at"`
 	CertificateExpiresAt *time.Time      `json:"certificate_expires_at"`
+	CertificateExpiring  bool            `json:"certificate_expiring"`
 	MaintenanceMode      bool            `json:"maintenance_mode"`
 }
 
@@ -86,7 +87,7 @@ func toStatus(s Status) statusResponse {
 		Version: s.Version, SchemaVersion: s.SchemaVersion, LatestMigration: s.LatestMigration, DatabaseBytes: s.DatabaseBytes,
 		BackupDirectory: s.BackupDirectory, BackupEnabled: s.BackupEnabled, LastBackup: toOptional(s.LastBackup),
 		LastSuccessfulBackup: toOptional(s.LastSuccess), LastDownloadAt: s.LastDownloadAt,
-		CertificateExpiresAt: s.CertificateExpiry, MaintenanceMode: s.Maintenance,
+		CertificateExpiresAt: s.CertificateExpiry, CertificateExpiring: s.CertificateExpiring, MaintenanceMode: s.Maintenance,
 	}
 	if s.Disk != nil {
 		out.Disk = &diskResponse{TotalBytes: s.Disk.TotalBytes, FreeBytes: s.Disk.FreeBytes}

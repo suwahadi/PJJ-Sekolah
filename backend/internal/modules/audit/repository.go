@@ -37,7 +37,7 @@ func (r *Repository) List(ctx context.Context, filter Filter, page database.Page
 	logs := make([]Log, len(rows))
 	for i, row := range rows {
 		logs[i] = Log{
-			ID: row.ID, CreatedAt: row.CreatedAt, ActorID: row.ActorID, ActorRole: row.ActorRole,
+			ID: row.ID, CreatedAt: row.CreatedAt, ActorID: row.ActorID, ActorName: row.ActorName, ActorRole: row.ActorRole,
 			Action: row.Action, Entity: row.Entity, EntityID: row.EntityID, Before: row.Before,
 			After: row.After, Reason: row.Reason, IP: row.Ip, UserAgent: row.UserAgent,
 		}

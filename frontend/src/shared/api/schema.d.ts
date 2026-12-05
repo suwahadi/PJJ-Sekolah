@@ -2189,6 +2189,8 @@ export interface components {
       created_at: string;
       /** Format: uuid */
       actor_id: string | null;
+      /** @description Current full name of the actor; null for system actions or deleted accounts */
+      actor_name: string | null;
       actor_role: string;
       action: string;
       entity: string;
@@ -3273,6 +3275,8 @@ export interface components {
       last_download_at: string | null;
       /** Format: date-time */
       certificate_expires_at: string | null;
+      /** @description True when the certificate expires within the warning window defined in platform/config, or has already expired */
+      certificate_expiring: boolean;
       maintenance_mode: boolean;
     };
     WebManifest: {

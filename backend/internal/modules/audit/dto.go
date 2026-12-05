@@ -11,6 +11,7 @@ type logResponse struct {
 	ID        uuid.UUID       `json:"id"`
 	CreatedAt time.Time       `json:"created_at"`
 	ActorID   *uuid.UUID      `json:"actor_id"`
+	ActorName *string         `json:"actor_name"`
 	ActorRole string          `json:"actor_role"`
 	Action    string          `json:"action"`
 	Entity    string          `json:"entity"`

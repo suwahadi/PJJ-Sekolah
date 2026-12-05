@@ -35,6 +35,14 @@ function entityLabel(entity: string): string {
   return tOr(`audit.entity.${entity}`, entity);
 }
 
+function actorLabel(entry: AuditLog): string {
+  const role = tOr(`role.${entry.actor_role}`, entry.actor_role);
+  if (!entry.actor_id) {
+    return t("audit.system");
+  }
+  return entry.actor_name ? t("audit.actor_value", { name: entry.actor_name, role }) : role;
+}
+
 function pretty(value: unknown): string {
   return value === null || value === undefined ? "—" : JSON.stringify(value, null, 2);
 }
@@ -47,7 +55,7 @@ function DetailDialog({ entry, onClose }: { entry: AuditLog; onClose: () => void
           <dt className="text-muted">{t("audit.time")}</dt>
           <dd>{formatDateTime(entry.created_at)}</dd>
           <dt className="text-muted">{t("audit.actor")}</dt>
-          <dd>{tOr(`role.${entry.actor_role}`, entry.actor_role || t("audit.system"))}</dd>
+          <dd>{actorLabel(entry)}</dd>
           <dt className="text-muted">{t("audit.entity")}</dt>
           <dd className="break-all">
             {entityLabel(entry.entity)} · <span className="font-mono text-sm">{entry.entity_id}</span>
@@ -159,8 +167,7 @@ export default function AuditPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{actionLabel(entry.action)}</p>
                     <p className="truncate text-sm text-muted">
-                      {formatDateTime(entry.created_at)} ·{" "}
-                      {tOr(`role.${entry.actor_role}`, entry.actor_role || t("audit.system"))}
+                      {formatDateTime(entry.created_at)} · {actorLabel(entry)}
                       {entry.reason ? ` · ${entry.reason}` : ""}
                     </p>
                   </div>

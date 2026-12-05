@@ -14,6 +14,7 @@ import (
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/setting"
 	"pjj/internal/platform/access"
+	"pjj/internal/platform/config"
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/fault"
 )
@@ -27,6 +28,9 @@ func auditActions(t *testing.T, env *apptest.Env) map[string]bool {
 	}
 	actions := map[string]bool{}
 	for _, entry := range logs {
+		if entry.Action == "backup.create" && (entry.ActorName == nil || *entry.ActorName != "Administrator") {
+			t.Fatalf("manual backup audit must carry the actor name, got %v", entry.ActorName)
+		}
 		actions[entry.Action] = true
 	}
 	return actions
@@ -171,8 +175,16 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	if status.SchemaVersion != latest || status.LatestMigration != latest || status.Disk == nil || status.LastSuccess == nil ||
-		status.CertificateExpiry == nil || !status.BackupDirectory {
+		status.CertificateExpiry == nil || !status.BackupDirectory || status.CertificateExpiring {
 		t.Fatalf("unexpected status %+v", status)
+	}
+	env.Clock.Set(status.CertificateExpiry.Add(-config.CertificateWarning + time.Hour))
+	status, err = env.Backups.Status(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !status.CertificateExpiring {
+		t.Fatal("a certificate inside the warning window must be flagged")
 	}
 }
 
