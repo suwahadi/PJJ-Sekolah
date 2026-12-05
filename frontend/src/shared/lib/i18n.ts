@@ -27,6 +27,10 @@ export function tOr(key: string, fallback: string, params?: Record<string, strin
   return hasMessage(key) ? t(key, params) : fallback;
 }
 
+export function withTeacherMessages<T>(load: () => Promise<T>): () => Promise<T> {
+  return () => import("./teacher-messages").then(load);
+}
+
 export function withAdminMessages<T>(load: () => Promise<T>): () => Promise<T> {
-  return () => import("./admin-messages").then(load);
+  return () => Promise.all([import("./admin-messages"), import("./teacher-messages")]).then(load);
 }

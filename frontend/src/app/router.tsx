@@ -5,7 +5,7 @@ import ChangePasswordPage from "../features/auth/pages/change-password-page";
 import ForgotPasswordPage from "../features/auth/pages/forgot-password-page";
 import LoginPage from "../features/auth/pages/login-page";
 import HomePage from "../features/home/pages/home-page";
-import { withAdminMessages } from "../shared/lib/i18n";
+import { withAdminMessages, withTeacherMessages } from "../shared/lib/i18n";
 import { RequireAuth } from "./guard";
 import { NotFound } from "./not-found";
 import { AppShell } from "./shell/app-shell";
@@ -31,18 +31,24 @@ const AnnouncementPage = lazy(() => import("../features/announcement/pages/annou
 const NotificationsPage = lazy(() => import("../features/notification/pages/notifications-page"));
 const MeetingFormPage = lazy(() => import("../features/material/pages/meeting-form-page"));
 const AssignmentFormPage = lazy(() => import("../features/assignment/pages/assignment-form-page"));
-const QuizFormPage = lazy(() => import("../features/quiz/pages/quiz-form-page"));
+const QuizFormPage = lazy(withTeacherMessages(() => import("../features/quiz/pages/quiz-form-page")));
 const AttendanceTab = lazy(() => import("../features/attendance/pages/attendance-tab"));
 const MembersTab = lazy(() => import("../features/classroom/pages/members-tab"));
 const ScheduleTab = lazy(() => import("../features/schedule/pages/schedule-tab"));
-const QuestionBankPage = lazy(() => import("../features/questionbank/pages/question-bank-page"));
-const QuestionFormPage = lazy(() => import("../features/questionbank/pages/question-form-page"));
-const QuestionImportPage = lazy(() => import("../features/questionbank/pages/question-import-page"));
+const QuestionBankPage = lazy(
+  withTeacherMessages(() => import("../features/questionbank/pages/question-bank-page")),
+);
+const QuestionFormPage = lazy(
+  withTeacherMessages(() => import("../features/questionbank/pages/question-form-page")),
+);
+const QuestionImportPage = lazy(
+  withTeacherMessages(() => import("../features/questionbank/pages/question-import-page")),
+);
 const AnnouncementFormPage = lazy(() => import("../features/announcement/pages/announcement-form-page"));
 const ManagedAnnouncementsPage = lazy(
   () => import("../features/announcement/pages/managed-announcements-page"),
 );
-const HomeroomPage = lazy(() => import("../features/homeroom/pages/homeroom-page"));
+const HomeroomPage = lazy(withTeacherMessages(() => import("../features/homeroom/pages/homeroom-page")));
 const NotificationRedirectPage = lazy(
   () => import("../features/notification/pages/notification-redirect-page"),
 );

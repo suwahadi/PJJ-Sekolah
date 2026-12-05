@@ -17,8 +17,14 @@ export const adminNamespaces = [
   "users",
 ];
 
-function isAdminKey(key: string): boolean {
-  return adminNamespaces.includes(key.split(".")[0] ?? "");
+export const teacherNamespaces = ["homeroom", "question", "report"];
+
+function partOf(key: string): "admin" | "teacher" | "core" {
+  const namespace = key.split(".")[0] ?? "";
+  if (adminNamespaces.includes(namespace)) {
+    return "admin";
+  }
+  return teacherNamespaces.includes(namespace) ? "teacher" : "core";
 }
 
 export function localeSplit(): Plugin {
@@ -32,9 +38,7 @@ export function localeSplit(): Plugin {
         return null;
       }
       const part = id.slice(RESOLVED.length);
-      const selected = Object.fromEntries(
-        Object.entries(messages).filter(([key]) => (part === "admin" ? isAdminKey(key) : !isAdminKey(key))),
-      );
+      const selected = Object.fromEntries(Object.entries(messages).filter(([key]) => partOf(key) === part));
       return `export default ${JSON.stringify(selected)};`;
     },
   };
