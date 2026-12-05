@@ -92,6 +92,18 @@ func (r *Repository) Expired(ctx context.Context, keep int) ([]Backup, error) {
 	return toBackups(rows), err
 }
 
+func (r *Repository) FailStale(ctx context.Context, code string, before, now time.Time) (int64, error) {
+	return r.db.Q(ctx).FailStaleBackups(ctx, query.FailStaleBackupsParams{ErrorCode: code, Now: now, Before: before})
+}
+
+func (r *Repository) RunningIDs(ctx context.Context) ([]uuid.UUID, error) {
+	return r.db.Q(ctx).RunningBackupIDs(ctx)
+}
+
+func (r *Repository) DeleteFailedBefore(ctx context.Context, before time.Time) (int64, error) {
+	return r.db.Q(ctx).DeleteFailedBackupsBefore(ctx, before)
+}
+
 func (r *Repository) Delete(ctx context.Context, id uuid.UUID) error {
 	return r.db.Q(ctx).DeleteBackup(ctx, id)
 }

@@ -30,6 +30,9 @@ const (
 	failObjects = "backup.failed_objects"
 	failWrite   = "backup.failed_write"
 	failRestore = "backup.failed_restore"
+	failStale   = "backup.interrupted"
+
+	partialSuffix = ".partial"
 )
 
 var (
@@ -41,6 +44,7 @@ var (
 	errSchemaNewer     = fault.New(fault.Conflict, "backup.schema_newer")
 	errChecksum        = fault.New(fault.Conflict, "backup.checksum_mismatch")
 	errCorrupt         = fault.New(fault.Conflict, "backup.corrupt")
+	errDiskFull        = fault.New(fault.Unavailable, "backup.disk_full")
 )
 
 type Backup query.Backup

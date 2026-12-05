@@ -46,6 +46,7 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &backup.RestoreWorker{Service: c.Backups})
 	river.AddWorker(workers, &backup.ScheduleWorker{Service: c.Backups})
 	river.AddWorker(workers, &backup.RemindWorker{Service: c.Backups})
+	river.AddWorker(workers, &backup.RecoverWorker{Service: c.Backups})
 }
 
 func (c *Container) periodicJobs() []jobs.Periodic {
@@ -63,6 +64,7 @@ func (c *Container) periodicJobs() []jobs.Periodic {
 		{Every: time.Hour, Args: notification.DigestArgs{}, RunOnStart: true},
 		{Every: config.BackupScheduleCheck, Args: backup.ScheduleArgs{}, RunOnStart: true},
 		{Every: config.BackupReminderCheck, Args: backup.RemindArgs{}, RunOnStart: true},
+		{Every: config.LongJobTimeout, Args: backup.RecoverArgs{}, RunOnStart: true},
 	}
 }
 

@@ -237,6 +237,8 @@
   "backup.failed_objects": "Gagal menyalin file dari penyimpanan.",
   "backup.failed_write": "Gagal menulis file backup ke disk.",
   "backup.failed_restore": "Gagal memulihkan database. Database tetap seperti sebelum pemulihan.",
+  "backup.interrupted": "Backup terhenti sebelum selesai, misalnya karena server dimulai ulang.",
+  "backup.disk_full": "Ruang disk tidak cukup untuk membuat backup. Kosongkan ruang atau kurangi jumlah backup yang disimpan.",
   "notification.backup_failed.title": "Backup gagal",
   "notification.backup_failed.body": "Backup tanggal {date} gagal dibuat. Buka halaman Backup untuk melihat penyebabnya.",
   "notification.backup_reminder.title": "Backup belum diunduh",
