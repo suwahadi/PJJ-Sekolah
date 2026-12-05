@@ -20,7 +20,11 @@ if [[ "$answer" != "restore" ]]; then
   exit 1
 fi
 
+restart_stack() {
+  compose up -d
+}
+
 compose stop api worker caddy
+trap restart_stack EXIT
 compose run --rm worker backup restore "/var/backups/pjj/$backup_name"
-compose up -d
 echo "Restore finished."
