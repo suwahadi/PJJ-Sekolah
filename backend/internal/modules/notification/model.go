@@ -32,7 +32,10 @@ const (
 	codeKeys     = "notification.keys_invalid"
 )
 
-var errPushDisabled = fault.New(fault.Conflict, "notification.push_disabled")
+var (
+	errPushDisabled         = fault.New(fault.Conflict, "notification.push_disabled")
+	errNotificationNotFound = fault.New(fault.NotFound, "common.not_found")
+)
 
 type Event struct {
 	Topic    string

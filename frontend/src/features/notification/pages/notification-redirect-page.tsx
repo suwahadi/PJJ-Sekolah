@@ -2,34 +2,23 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Navigate, useParams } from "react-router";
 
-import { api, query } from "../../../shared/api/client";
-import type { AppNotification, PageMeta } from "../../../shared/api/types";
+import { ApiError, api } from "../../../shared/api/client";
+import type { AppNotification } from "../../../shared/api/types";
 import { t } from "../../../shared/lib/i18n";
 import { ButtonLink } from "../../../shared/ui/button";
 import { EmptyState, Loading } from "../../../shared/ui/feedback";
 import { useMarkRead } from "../api/notifications";
 import { notificationTarget } from "../lib/target";
 
-const PAGE_LIMIT = 100;
-const MAX_PAGES = 5;
-
 async function findNotification(id: string): Promise<AppNotification | null> {
-  let cursor = "";
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await api.page<AppNotification[], PageMeta>(
-      `/notifications${query({ limit: PAGE_LIMIT, cursor })}`,
-    );
-    const item = result.data.find((entry) => entry.id === id);
-    if (item) {
-      return item;
-    }
-    const next = result.meta?.next_cursor;
-    if (!next) {
+  try {
+    return await api.get<AppNotification>(`/notifications/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
       return null;
     }
-    cursor = next;
+    throw error;
   }
-  return null;
 }
 
 async function resolve(id: string): Promise<{ item: AppNotification; target: string } | null> {

@@ -344,3 +344,38 @@ func TestWeeklyDigest(t *testing.T) {
 		t.Fatalf("digest must be sent once per week, got %d %v", sent, err)
 	}
 }
+
+func TestGetReturnsOnlyOwnNotification(t *testing.T) {
+	env := apptest.New(t)
+	ctx := context.Background()
+	school := env.School(t)
+	teacher := school.Teacher(t)
+	room := school.Room(t, teacher, 2)
+	alice, bob := room.Students[0], room.Students[1]
+	env.Queue.Take()
+	if _, err := env.Materials.Create(ctx, teacher, room.ID, material.MeetingInput{Title: "Pecahan", Status: material.StatusPublished}); err != nil {
+		t.Fatal(err)
+	}
+	for _, job := range fanouts(t, env) {
+		run(t, env, job.Args)
+	}
+	items := inbox(t, env, alice)
+	if len(items) != 1 {
+		t.Fatalf("expected one notification, got %d", len(items))
+	}
+	got, err := env.Notifications.Get(ctx, alice, items[0].ID)
+	if err != nil || got.ID != items[0].ID {
+		t.Fatalf("owner must read own notification: %v", err)
+	}
+	if _, err := env.Notifications.Get(ctx, bob, items[0].ID); !isNotFound(err) {
+		t.Fatalf("other users must get not found, got %v", err)
+	}
+	if _, err := env.Notifications.Get(ctx, alice, uuid.New()); !isNotFound(err) {
+		t.Fatalf("unknown id must be not found, got %v", err)
+	}
+}
+
+func isNotFound(err error) bool {
+	e, ok := fault.As(err)
+	return ok && e.Kind == fault.NotFound
+}

@@ -43,6 +43,18 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) error {
 	return httpx.Paginate(w, out, page, func(item notificationResponse) uuid.UUID { return item.ID })
 }
 
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) error {
+	id, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	item, err := h.service.Get(r.Context(), httpx.Actor(r), id)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, toResponse(item))
+}
+
 func (h *Handler) unread(w http.ResponseWriter, r *http.Request) error {
 	count, err := h.service.UnreadCount(r.Context(), httpx.Actor(r))
 	if err != nil {

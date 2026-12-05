@@ -200,6 +200,20 @@ func (s *Service) List(ctx context.Context, actor access.Actor, unreadOnly bool,
 	return s.repo.List(ctx, actor.UserID, unreadOnly, page)
 }
 
+func (s *Service) Get(ctx context.Context, actor access.Actor, id uuid.UUID) (Notification, error) {
+	n, err := s.repo.Get(ctx, id)
+	if err != nil {
+		if e, isFault := fault.As(err); isFault && e.Kind == fault.NotFound {
+			return Notification{}, errNotificationNotFound
+		}
+		return Notification{}, err
+	}
+	if n.UserID != actor.UserID {
+		return Notification{}, errNotificationNotFound
+	}
+	return n, nil
+}
+
 func (s *Service) UnreadCount(ctx context.Context, actor access.Actor) (int, error) {
 	return s.repo.Unread(ctx, actor.UserID)
 }

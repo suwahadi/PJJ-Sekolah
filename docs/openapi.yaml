@@ -3760,6 +3760,28 @@ paths:
                       $ref: '#/components/schemas/Notification'
                   meta:
                     $ref: '#/components/schemas/PageMeta'
+  /notifications/{id}:
+    get:
+      tags:
+      - notifications
+      operationId: getNotification
+      description: One notification of the caller. Notifications of other users and removed notifications return 404.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Notification'
+        '404':
+          $ref: '#/components/responses/Error'
   /notifications/unread-count:
     get:
       tags:
