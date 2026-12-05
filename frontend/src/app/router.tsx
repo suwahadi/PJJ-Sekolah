@@ -46,6 +46,21 @@ const NotificationRedirectPage = lazy(
   () => import("../features/notification/pages/notification-redirect-page"),
 );
 
+const AcademicPage = lazy(() => import("../features/academic/pages/academic-page"));
+const TeachingPage = lazy(() => import("../features/academic/pages/teaching-page"));
+const UsersPage = lazy(() => import("../features/user/pages/users-page"));
+const UserPage = lazy(() => import("../features/user/pages/user-page"));
+const ImportPage = lazy(() => import("../features/user/pages/import-page"));
+const ReportsPage = lazy(() => import("../features/report/pages/reports-page"));
+const SettingsPage = lazy(() => import("../features/setting/pages/settings-page"));
+const SettingGroupPage = lazy(() => import("../features/setting/pages/setting-group-page"));
+const SystemPage = lazy(() => import("../features/backup/pages/system-page"));
+const AuditPage = lazy(() => import("../features/audit/pages/audit-page"));
+
+function admin(element: ReactNode) {
+  return <RequireAuth roles={["admin"]}>{element}</RequireAuth>;
+}
+
 function staff(element: ReactNode) {
   return <RequireAuth roles={["teacher", "admin"]}>{element}</RequireAuth>;
 }
@@ -118,6 +133,16 @@ export const router = createBrowserRouter([
           </RequireAuth>
         ),
       },
+      { path: "admin/academic", element: admin(<AcademicPage />) },
+      { path: "admin/teaching", element: admin(<TeachingPage />) },
+      { path: "admin/users", element: admin(<UsersPage />) },
+      { path: "admin/users/:kind/:userId", element: admin(<UserPage />) },
+      { path: "admin/imports/:kind", element: admin(<ImportPage />) },
+      { path: "admin/reports", element: admin(<ReportsPage />) },
+      { path: "admin/settings", element: admin(<SettingsPage />) },
+      { path: "admin/settings/:group", element: admin(<SettingGroupPage />) },
+      { path: "admin/system", element: admin(<SystemPage />) },
+      { path: "admin/audit", element: admin(<AuditPage />) },
       { path: "meetings/:meetingId", element: <MeetingPage /> },
       { path: "assignments/:assignmentId", element: <AssignmentPage /> },
       { path: "quizzes/:quizId", element: <QuizPage /> },

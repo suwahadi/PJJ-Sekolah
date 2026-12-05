@@ -30,6 +30,23 @@ const questionBank: NavItem = {
   mobile: true,
 };
 const homeroom: NavItem = { to: "/homeroom", label: "nav.homeroom", icon: "users" };
+const adminItems: NavItem[] = [
+  home,
+  { to: "/admin/users", label: "nav.users", icon: "users", mobile: true },
+  {
+    to: "/admin/academic",
+    label: "nav.academic",
+    short: "nav.academic_short",
+    icon: "calendar",
+    mobile: true,
+  },
+  { to: "/admin/reports", label: "nav.reports", short: "nav.reports_short", icon: "chart", mobile: true },
+  { to: "/admin/teaching", label: "nav.teaching", icon: "book" },
+  announcements,
+  { to: "/admin/settings", label: "nav.settings", icon: "settings" },
+  { to: "/admin/system", label: "nav.system", icon: "database" },
+  { to: "/admin/audit", label: "nav.audit", icon: "list" },
+];
 
 export function navigationFor(user: Pick<User, "role" | "homeroom_class_id">): NavItem[] {
   switch (user.role) {
@@ -45,7 +62,7 @@ export function navigationFor(user: Pick<User, "role" | "homeroom_class_id">): N
         ...(user.homeroom_class_id ? [homeroom] : []),
       ];
     case "admin":
-      return [home, { ...announcements, mobile: true }];
+      return adminItems;
   }
 }
 

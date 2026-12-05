@@ -1,0 +1,150 @@
+import { type FormEvent, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+
+import { formatDateTime } from "../../../shared/lib/format";
+import { t } from "../../../shared/lib/i18n";
+import { Button, ButtonLink } from "../../../shared/ui/button";
+import { EmptyState, Loading } from "../../../shared/ui/feedback";
+import { SelectField, TextField } from "../../../shared/ui/field";
+import { Icon } from "../../../shared/ui/icon";
+import { PageHeader, Segmented } from "../../../shared/ui/layout";
+import { Avatar, Badge, Card } from "../../../shared/ui/surface";
+import { useAdminClasses } from "../../academic/api/academic";
+import { type AccountFilter, type AccountKind, useAccounts } from "../api/users";
+
+const emptyFilter: AccountFilter = { q: "", is_active: "", class_id: "" };
+
+export default function UsersPage() {
+  const [params, setParams] = useSearchParams();
+  const kind: AccountKind = params.get("tab") === "teachers" ? "teachers" : "students";
+  const [draft, setDraft] = useState(emptyFilter);
+  const [filter, setFilter] = useState(emptyFilter);
+  const classes = useAdminClasses();
+  const accounts = useAccounts(kind, filter);
+  const items = accounts.data?.pages.flatMap((page) => page.data) ?? [];
+
+  const switchKind = (next: AccountKind) => {
+    setParams({ tab: next }, { replace: true });
+    setDraft(emptyFilter);
+    setFilter(emptyFilter);
+  };
+  const apply = (event: FormEvent) => {
+    event.preventDefault();
+    setFilter({ ...draft, q: draft.q.trim() });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("nav.users")}
+        description={t("users.page_intro")}
+        actions={
+          <>
+            <ButtonLink to={`/admin/imports/${kind}`} icon="upload">
+              {t("users.import")}
+            </ButtonLink>
+            <ButtonLink to={`/admin/users/${kind}/new`} variant="primary" icon="plus">
+              {kind === "teachers" ? t("users.add_teacher") : t("users.add_student")}
+            </ButtonLink>
+          </>
+        }
+      />
+      <Segmented
+        items={[
+          { id: "students", label: t("users.students") },
+          { id: "teachers", label: t("users.teachers") },
+        ]}
+        value={kind}
+        onChange={switchKind}
+        label={t("nav.users")}
+      />
+      <Card className="p-4">
+        <form
+          onSubmit={apply}
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_auto] lg:items-end"
+        >
+          <TextField
+            type="search"
+            label={kind === "teachers" ? t("users.search_teacher") : t("users.search_student")}
+            value={draft.q}
+            onChange={(event) => setDraft({ ...draft, q: event.target.value })}
+          />
+          <SelectField
+            label={t("users.status")}
+            value={draft.is_active}
+            onChange={(event) =>
+              setDraft({ ...draft, is_active: event.target.value as AccountFilter["is_active"] })
+            }
+          >
+            <option value="">{t("users.status_all")}</option>
+            <option value="true">{t("users.status_active")}</option>
+            <option value="false">{t("users.status_inactive")}</option>
+          </SelectField>
+          {kind === "students" ? (
+            <SelectField
+              label={t("teaching.class")}
+              value={draft.class_id}
+              onChange={(event) => setDraft({ ...draft, class_id: event.target.value })}
+            >
+              <option value="">{t("teaching.all_classes")}</option>
+              {(classes.data ?? []).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </SelectField>
+          ) : (
+            <span className="hidden lg:block" />
+          )}
+          <Button type="submit" icon="search" className="sm:col-span-2 lg:col-span-1">
+            {t("question.apply")}
+          </Button>
+        </form>
+      </Card>
+      {accounts.isPending ? (
+        <Loading />
+      ) : items.length === 0 ? (
+        <EmptyState icon="users" title={t("users.empty")} />
+      ) : (
+        <Card className="p-2">
+          <ul className="flex flex-col divide-y divide-line">
+            {items.map((account) => (
+              <li key={account.id}>
+                <Link
+                  to={`/admin/users/${kind}/${account.id}`}
+                  className="flex min-h-16 items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-subtle"
+                >
+                  <Avatar name={account.full_name} className="size-10" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{account.full_name}</p>
+                    <p className="truncate text-sm text-muted">
+                      {[account.nisn ?? account.nip, account.class_name].filter(Boolean).join(" · ")}
+                      {" · "}
+                      {account.last_login_at
+                        ? t("member.last_login", { time: formatDateTime(account.last_login_at) })
+                        : t("member.never_login")}
+                    </p>
+                  </div>
+                  <div className="hidden flex-wrap justify-end gap-1.5 sm:flex">
+                    {account.must_change_password && (
+                      <Badge tone="warn">{t("homeroom.initial_password")}</Badge>
+                    )}
+                    {!account.is_active && <Badge tone="neutral">{t("homeroom.inactive")}</Badge>}
+                  </div>
+                  <Icon name="right" className="size-5 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {accounts.hasNextPage && (
+            <div className="flex justify-center p-3">
+              <Button onClick={() => void accounts.fetchNextPage()} disabled={accounts.isFetchingNextPage}>
+                {t("ui.load_more")}
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}

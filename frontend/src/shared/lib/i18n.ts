@@ -12,3 +12,11 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
     return value === undefined ? match : String(value);
   });
 }
+
+export function hasMessage(key: string): key is MessageKey {
+  return Object.hasOwn(messages, key);
+}
+
+export function tOr(key: string, fallback: string, params?: Record<string, string | number>): string {
+  return hasMessage(key) ? t(key, params) : fallback;
+}

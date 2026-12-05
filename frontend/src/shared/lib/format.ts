@@ -42,6 +42,16 @@ export function formatClockTime(value: string): string {
   return value.slice(0, 5).replace(":", ".");
 }
 
+export function formatPlainShortDate(value: string): string {
+  const [y, m, d] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat(LOCALE, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)));
+}
+
 export function formatPlainDate(value: string): string {
   const [y, m, d] = value.split("-").map(Number);
   return new Intl.DateTimeFormat(LOCALE, {

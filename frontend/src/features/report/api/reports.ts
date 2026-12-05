@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api, query } from "../../../shared/api/client";
-import type { ActivityReport, AtRiskReport, AttendanceMonthly } from "../../../shared/api/types";
+import type {
+  ActivityReport,
+  AtRiskReport,
+  AttendanceMonthly,
+  ReportDashboard,
+} from "../../../shared/api/types";
 
 export type ReportScope = { classroom_id: string } | { class_id: string };
 
@@ -31,4 +36,12 @@ export function reportExportUrl(
   params: Record<string, string>,
 ): string {
   return `/api/v1/reports/${path}${query(params)}`;
+}
+
+export function useReportDashboard() {
+  return useQuery({
+    queryKey: ["reports", "dashboard"],
+    queryFn: () => api.get<ReportDashboard>("/reports/dashboard"),
+    refetchInterval: 60_000,
+  });
 }
