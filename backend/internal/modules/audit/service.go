@@ -3,6 +3,7 @@ package audit
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -62,13 +63,26 @@ func (s *Service) List(ctx context.Context, filter Filter, page database.Page) (
 
 func (s *Service) Maintain(ctx context.Context, retentionDays int) (int64, error) {
 	now := s.clock.Now()
-	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
-	for offset := range partitionsAhead + 1 {
-		if err := s.repo.EnsurePartition(ctx, monthStart.AddDate(0, offset, 0)); err != nil {
-			return 0, err
-		}
+	removed, purgeErr := s.purge(ctx, now.AddDate(0, 0, -retentionDays))
+	return removed, errors.Join(purgeErr, s.ensurePartitions(ctx, now))
+}
+
+func (s *Service) purge(ctx context.Context, cutoff time.Time) (int64, error) {
+	dropped, dropErr := s.repo.DropPartitionsBefore(ctx, cutoff)
+	if dropErr != nil {
+		dropped = 0
 	}
-	return s.repo.DeleteBefore(ctx, now.AddDate(0, 0, -retentionDays))
+	deleted, deleteErr := s.repo.DeleteBefore(ctx, cutoff)
+	return dropped + deleted, errors.Join(dropErr, deleteErr)
+}
+
+func (s *Service) ensurePartitions(ctx context.Context, now time.Time) error {
+	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	var errs []error
+	for offset := range partitionsAhead + 1 {
+		errs = append(errs, s.repo.EnsurePartition(ctx, monthStart.AddDate(0, offset, 0)))
+	}
+	return errors.Join(errs...)
 }
 
 func marshalOptional(value any) (json.RawMessage, error) {

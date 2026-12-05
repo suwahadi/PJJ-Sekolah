@@ -25,6 +25,17 @@ func (q *Queries) DeleteAuditLogsBefore(ctx context.Context, createdAt time.Time
 	return result.RowsAffected(), nil
 }
 
+const dropAuditPartitionsBefore = `-- name: DropAuditPartitionsBefore :one
+SELECT drop_audit_partitions_before($1::timestamptz)::bigint
+`
+
+func (q *Queries) DropAuditPartitionsBefore(ctx context.Context, cutoff time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, dropAuditPartitionsBefore, cutoff)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const ensureAuditPartition = `-- name: EnsureAuditPartition :exec
 SELECT ensure_audit_partition($1::date)
 `

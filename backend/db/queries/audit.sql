@@ -20,5 +20,8 @@ LIMIT sqlc.arg(row_limit);
 -- name: EnsureAuditPartition :exec
 SELECT ensure_audit_partition(sqlc.arg(month_start)::date);
 
+-- name: DropAuditPartitionsBefore :one
+SELECT drop_audit_partitions_before(sqlc.arg(cutoff)::timestamptz)::bigint;
+
 -- name: DeleteAuditLogsBefore :execrows
 DELETE FROM audit_logs WHERE created_at < $1;
