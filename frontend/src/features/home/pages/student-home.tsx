@@ -1,9 +1,9 @@
-import { t } from "../../../shared/lib/i18n";
+import { Greeting } from "../components/greeting";
 
 export default function StudentHome() {
   return (
-    <section aria-labelledby="parent-summary">
-      <h2 id="parent-summary">{t("home.parent_summary_title")}</h2>
-    </section>
+    <div className="flex flex-col gap-6">
+      <Greeting />
+    </div>
   );
 }

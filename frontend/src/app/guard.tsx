@@ -3,17 +3,24 @@ import { Navigate, useLocation } from "react-router";
 
 import { useMe } from "../features/auth/api/auth";
 import type { Role } from "../shared/api/types";
-import { errorMessage } from "../shared/lib/errors";
-import { t } from "../shared/lib/i18n";
+import { ErrorState, Loading } from "../shared/ui/feedback";
 
 export function RequireAuth({ children, roles }: { children: ReactNode; roles?: Role[] }) {
   const me = useMe();
   const location = useLocation();
   if (me.isPending) {
-    return <p role="status">{t("app.loading")}</p>;
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <Loading />
+      </div>
+    );
   }
   if (me.isError) {
-    return <p role="alert">{errorMessage(me.error)}</p>;
+    return (
+      <div className="mx-auto max-w-lg p-6">
+        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+      </div>
+    );
   }
   if (!me.data) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

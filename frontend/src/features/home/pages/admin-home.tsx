@@ -1,5 +1,9 @@
-import { t } from "../../../shared/lib/i18n";
+import { Greeting } from "../components/greeting";
 
 export default function AdminHome() {
-  return <h2>{t("home.title")}</h2>;
+  return (
+    <div className="flex flex-col gap-6">
+      <Greeting />
+    </div>
+  );
 }

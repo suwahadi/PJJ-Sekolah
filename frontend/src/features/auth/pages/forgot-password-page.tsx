@@ -1,14 +1,29 @@
 import { type FormEvent, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { t } from "../../../shared/lib/i18n";
+import { Button, ButtonLink } from "../../../shared/ui/button";
+import { TextField } from "../../../shared/ui/field";
+import { Alert } from "../../../shared/ui/surface";
 import { useConfirmReset, useRequestReset } from "../api/auth";
+import { AuthLayout } from "../components/auth-layout";
 
 export default function ForgotPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get("token");
   return token ? <ConfirmReset token={token} /> : <RequestReset />;
+}
+
+function BackToLogin() {
+  return (
+    <Link
+      to="/login"
+      className="mt-5 inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4"
+    >
+      {t("auth.back_to_login")}
+    </Link>
+  );
 }
 
 function RequestReset() {
@@ -19,23 +34,32 @@ function RequestReset() {
     reset.mutate(identifier.trim());
   };
   return (
-    <main>
-      <h1>{t("auth.reset_title")}</h1>
-      <p>{t("auth.reset_intro")}</p>
+    <AuthLayout title={t("auth.reset_title")} intro={t("auth.reset_intro")}>
       {reset.isSuccess ? (
-        <p role="status">{t("auth.reset_sent")}</p>
+        <Alert tone="ok">{t("auth.reset_sent")}</Alert>
       ) : (
-        <form onSubmit={submit}>
-          <label htmlFor="identifier">{t("auth.identifier_label")}</label>
-          <input id="identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
-          {reset.isError && <p role="alert">{errorMessage(reset.error)}</p>}
-          <button type="submit" disabled={reset.isPending}>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <TextField
+            label={t("auth.identifier_label")}
+            autoComplete="username"
+            autoCapitalize="none"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+          />
+          {reset.isError && <Alert tone="danger">{errorMessage(reset.error)}</Alert>}
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={reset.isPending || !identifier.trim()}
+            className="w-full"
+          >
             {t("auth.reset_submit")}
-          </button>
+          </Button>
         </form>
       )}
-      <p>{t("auth.reset_ask_staff")}</p>
-    </main>
+      <p className="mt-5 text-[15px] leading-relaxed text-soft">{t("auth.reset_ask_staff")}</p>
+      <BackToLogin />
+    </AuthLayout>
   );
 }
 
@@ -46,32 +70,33 @@ function ConfirmReset({ token }: { token: string }) {
     event.preventDefault();
     confirm.mutate({ token, password });
   };
+  const passwordError = fieldError(confirm.error, "password");
   return (
-    <main>
-      <h1>{t("auth.reset_title")}</h1>
+    <AuthLayout title={t("auth.reset_title")}>
       {confirm.isSuccess ? (
-        <p role="status">{t("auth.reset_done")}</p>
+        <div className="flex flex-col gap-4">
+          <Alert tone="ok">{t("auth.reset_done")}</Alert>
+          <ButtonLink to="/login" variant="primary">
+            {t("auth.login_submit")}
+          </ButtonLink>
+        </div>
       ) : (
-        <form onSubmit={submit}>
-          <label htmlFor="password">{t("auth.new_password_label")}</label>
-          <input
-            id="password"
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <TextField
+            label={t("auth.new_password_label")}
             type="password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            error={passwordError}
           />
-          {fieldError(confirm.error, "password") && (
-            <p role="alert">{fieldError(confirm.error, "password")}</p>
-          )}
-          {confirm.isError && !fieldError(confirm.error, "password") && (
-            <p role="alert">{errorMessage(confirm.error)}</p>
-          )}
-          <button type="submit" disabled={confirm.isPending}>
+          {confirm.isError && !passwordError && <Alert tone="danger">{errorMessage(confirm.error)}</Alert>}
+          <Button type="submit" variant="primary" disabled={confirm.isPending} className="w-full">
             {t("auth.reset_confirm_submit")}
-          </button>
+          </Button>
         </form>
       )}
-    </main>
+      <BackToLogin />
+    </AuthLayout>
   );
 }

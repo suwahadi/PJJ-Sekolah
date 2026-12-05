@@ -33,7 +33,7 @@ func TestManifestAndIconsOverHTTP(t *testing.T) {
 	}
 	status, body := visitor.json(http.MethodGet, "/manifest.webmanifest", nil)
 	icons, _ := body["icons"].([]any)
-	if status != http.StatusOK || body["name"] != "PJJ Sekolah" || body["theme_color"] != "#1d4ed8" || len(icons) != 2 {
+	if status != http.StatusOK || body["name"] != "PJJ Sekolah" || body["theme_color"] != "#12403c" || len(icons) != 2 {
 		t.Fatalf("unexpected manifest %v", body)
 	}
 

@@ -188,7 +188,7 @@ var catalog = []Definition{
 	public(stringDef(KeyAppName, GroupBranding, "PJJ Sekolah", 60)),
 	public(fileDef(KeyLogo, GroupBranding)),
 	public(fileDef(KeyPWAIcon, GroupBranding)),
-	public(patterned(stringDef(KeyPrimaryColor, GroupBranding, "#1d4ed8", 7), colorPattern)),
+	public(patterned(stringDef(KeyPrimaryColor, GroupBranding, "#12403c", 7), colorPattern)),
 
 	public(stringDef(KeySchoolName, GroupSchool, "", 120)),
 	stringDef(KeySchoolNPSN, GroupSchool, "", 16),

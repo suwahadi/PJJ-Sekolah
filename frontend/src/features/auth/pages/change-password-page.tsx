@@ -3,70 +3,80 @@ import { useNavigate } from "react-router";
 
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { t } from "../../../shared/lib/i18n";
-import { useChangePassword } from "../api/auth";
+import { Button } from "../../../shared/ui/button";
+import { TextField } from "../../../shared/ui/field";
+import { Alert } from "../../../shared/ui/surface";
+import { useChangePassword, useMe } from "../api/auth";
+import { AuthLayout } from "../components/auth-layout";
 
-export default function ChangePasswordPage() {
+export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   const change = useChangePassword();
-  const navigate = useNavigate();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const mismatch = confirm.length > 0 && next !== confirm;
+  const currentError = fieldError(change.error, "current_password");
+  const nextError = fieldError(change.error, "new_password");
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (next !== confirm) {
       return;
     }
-    change.mutate(
-      { current_password: current, new_password: next },
-      { onSuccess: () => void navigate("/", { replace: true }) },
-    );
+    change.mutate({ current_password: current, new_password: next }, { onSuccess: onDone });
   };
 
   return (
-    <main>
-      <h1>{t("auth.change_password_title")}</h1>
-      <p>{t("auth.change_password_intro")}</p>
-      <form onSubmit={submit} noValidate>
-        <label htmlFor="current">{t("auth.current_password_label")}</label>
-        <input
-          id="current"
-          type="password"
-          autoComplete="current-password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-        />
-        {fieldError(change.error, "current_password") && (
-          <p role="alert">{fieldError(change.error, "current_password")}</p>
-        )}
-        <label htmlFor="next">{t("auth.new_password_label")}</label>
-        <input
-          id="next"
-          type="password"
-          autoComplete="new-password"
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-        />
-        {fieldError(change.error, "new_password") && (
-          <p role="alert">{fieldError(change.error, "new_password")}</p>
-        )}
-        <label htmlFor="confirm">{t("auth.confirm_password_label")}</label>
-        <input
-          id="confirm"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-        {mismatch && <p role="alert">{t("auth.passwords_mismatch")}</p>}
-        {change.isError && !fieldError(change.error, "new_password") && (
-          <p role="alert">{errorMessage(change.error)}</p>
-        )}
-        <button type="submit" disabled={change.isPending || mismatch}>
-          {change.isPending ? t("auth.saving") : t("auth.change_password_submit")}
-        </button>
-      </form>
-    </main>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <TextField
+        label={t("auth.current_password_label")}
+        type="password"
+        autoComplete="current-password"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        error={currentError}
+      />
+      <TextField
+        label={t("auth.new_password_label")}
+        type="password"
+        autoComplete="new-password"
+        value={next}
+        onChange={(e) => setNext(e.target.value)}
+        error={nextError}
+      />
+      <TextField
+        label={t("auth.confirm_password_label")}
+        type="password"
+        autoComplete="new-password"
+        value={confirm}
+        onChange={(e) => setConfirm(e.target.value)}
+        error={mismatch ? t("auth.passwords_mismatch") : undefined}
+      />
+      {change.isError && !currentError && !nextError && (
+        <Alert tone="danger">{errorMessage(change.error)}</Alert>
+      )}
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={change.isPending || mismatch}
+        className="w-full sm:w-auto"
+      >
+        {change.isPending ? t("auth.saving") : t("auth.change_password_submit")}
+      </Button>
+    </form>
+  );
+}
+
+export default function ChangePasswordPage() {
+  const navigate = useNavigate();
+  const me = useMe();
+  const forced = me.data?.user.must_change_password ?? false;
+  return (
+    <AuthLayout
+      title={t("auth.change_password_title")}
+      {...(forced ? { intro: t("auth.change_password_intro") } : {})}
+    >
+      <ChangePasswordForm onDone={() => void navigate("/", { replace: true })} />
+    </AuthLayout>
   );
 }

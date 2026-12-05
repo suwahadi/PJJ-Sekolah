@@ -128,7 +128,7 @@ const (
 	ManifestContentType     = "application/manifest+json"
 	ManifestLang            = "id"
 	ManifestDisplay         = "standalone"
-	ManifestBackground      = "#ffffff"
+	ManifestBackground      = "#f6f3ea"
 	ManifestIconPurpose     = "any"
 )
 

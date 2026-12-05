@@ -3,6 +3,8 @@ import { useEffect } from "react";
 
 import { api } from "../api/client";
 import type { PublicSettings } from "../api/types";
+import { brandPalette } from "../lib/color";
+import { setTimeZone } from "../lib/format";
 
 export function usePublicSettings() {
   return useQuery({
@@ -16,13 +18,23 @@ export function useBranding() {
   const settings = usePublicSettings();
   const appName = settings.data?.["branding.app_name"];
   const color = settings.data?.["branding.primary_color"];
+  const timeZone = settings.data?.["academic.timezone"];
+  useEffect(() => {
+    setTimeZone(timeZone);
+  }, [timeZone]);
   useEffect(() => {
     if (appName) {
       document.title = appName;
     }
-    if (color) {
-      document.documentElement.style.setProperty("--brand-primary", color);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+    const palette = color ? brandPalette(color) : null;
+    if (!palette) {
+      return;
     }
+    const root = document.documentElement.style;
+    root.setProperty("--brand-primary", palette.primary);
+    root.setProperty("--brand-on", palette.on);
+    root.setProperty("--brand-text", palette.text);
+    root.setProperty("--brand-soft", palette.soft);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette.primary);
   }, [appName, color]);
 }
