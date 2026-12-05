@@ -51,6 +51,7 @@ type Classrooms interface {
 
 type Deps struct {
 	Repo       *Repository
+	DB         *database.DB
 	Classrooms Classrooms
 	Settings   Settings
 	Jobs       jobs.Enqueuer
@@ -63,6 +64,7 @@ type Deps struct {
 
 type Service struct {
 	repo       *Repository
+	db         *database.DB
 	classrooms Classrooms
 	settings   Settings
 	jobs       jobs.Enqueuer
@@ -76,7 +78,7 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		repo: d.Repo, classrooms: d.Classrooms, settings: d.Settings, jobs: d.Jobs, publisher: d.Publisher, sender: d.Sender, clock: d.Clock,
+		repo: d.Repo, db: d.DB, classrooms: d.Classrooms, settings: d.Settings, jobs: d.Jobs, publisher: d.Publisher, sender: d.Sender, clock: d.Clock,
 		logger: d.Logger, origin: d.Origin, resolvers: map[string]Resolver{},
 	}
 }
@@ -112,21 +114,38 @@ func (s *Service) Fanout(ctx context.Context, topic string, entityID uuid.UUID) 
 	if delivery, err = s.complete(ctx, entityID, delivery); err != nil || len(delivery.Recipients) == 0 {
 		return 0, err
 	}
-	created, err := s.repo.Insert(ctx, entityID, delivery, now)
+	created, err := s.store(ctx, entityID, delivery, now)
 	if err != nil || len(created) == 0 {
 		return 0, err
 	}
 	if err := s.signal(ctx, delivery.Type, created); err != nil {
 		s.logger.WarnContext(ctx, "notification signal failed", "error", err)
 	}
-	if s.settings.Bool(ctx, setting.KeyPushEnabled) {
-		for _, row := range created {
-			if err := s.jobs.Enqueue(ctx, PushArgs{NotificationID: row.ID}, nil); err != nil {
-				return len(created), err
-			}
-		}
-	}
 	return len(created), nil
+}
+
+func (s *Service) store(ctx context.Context, entityID uuid.UUID, d Delivery, now time.Time) ([]query.InsertNotificationsRow, error) {
+	pushEnabled := s.settings.Bool(ctx, setting.KeyPushEnabled)
+	var created []query.InsertNotificationsRow
+	err := s.db.InTx(ctx, func(ctx context.Context) error {
+		rows, err := s.repo.Insert(ctx, entityID, d, now)
+		if err != nil {
+			return err
+		}
+		created = rows
+		if !pushEnabled || len(rows) == 0 {
+			return nil
+		}
+		pushes := make([]river.JobArgs, len(rows))
+		for i, row := range rows {
+			pushes[i] = PushArgs{NotificationID: row.ID}
+		}
+		return s.jobs.EnqueueMany(ctx, pushes)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 func (s *Service) complete(ctx context.Context, entityID uuid.UUID, d Delivery) (Delivery, error) {

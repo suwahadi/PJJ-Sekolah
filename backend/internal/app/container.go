@@ -192,7 +192,7 @@ func (c *Container) buildNotifications() {
 	}
 	c.Hub = notification.NewHub(c.Cache, c.Logger)
 	c.Notifications = notification.NewService(notification.Deps{
-		Repo: notification.NewRepository(c.DB), Classrooms: c.Classrooms, Settings: c.Settings, Jobs: c.Jobs,
+		Repo: notification.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Settings: c.Settings, Jobs: c.Jobs,
 		Publisher: c.Cache, Sender: c.pushSender, Clock: c.Clock, Logger: c.Logger, Origin: c.Config.PublicOrigin(),
 	})
 }

@@ -2,6 +2,7 @@ package jobs_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/quiz"
 	"pjj/internal/platform/config"
+	"pjj/internal/platform/database"
 	"pjj/internal/platform/jobs"
 	"pjj/internal/platform/testkit"
 )
@@ -43,6 +45,41 @@ type noopWorker struct {
 }
 
 func (noopWorker) Work(context.Context, *river.Job[noopArgs]) error { return nil }
+
+func queuedNoops(t *testing.T, db *database.DB) int {
+	t.Helper()
+	var count int
+	if err := db.Pool().QueryRow(context.Background(), "SELECT count(*) FROM river.river_job WHERE kind = 'test.noop'").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	return count
+}
+
+func TestEnqueueManyFollowsTheTransaction(t *testing.T) {
+	db := testkit.DB(t)
+	client, err := jobs.NewInserter(db, testkit.Logger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	batch := []river.JobArgs{noopArgs{}, noopArgs{}}
+	rollback := errors.New("rollback")
+	err = db.InTx(ctx, func(ctx context.Context) error {
+		if err := client.EnqueueMany(ctx, batch); err != nil {
+			return err
+		}
+		return rollback
+	})
+	if !errors.Is(err, rollback) || queuedNoops(t, db) != 0 {
+		t.Fatalf("jobs must roll back with the transaction, got %v", err)
+	}
+	if err := db.InTx(ctx, func(ctx context.Context) error { return client.EnqueueMany(ctx, batch) }); err != nil {
+		t.Fatal(err)
+	}
+	if got := queuedNoops(t, db); got != len(batch) {
+		t.Fatalf("expected %d committed jobs, got %d", len(batch), got)
+	}
+}
 
 func TestWorkerClientAcceptsQueueConfig(t *testing.T) {
 	workers := river.NewWorkers()

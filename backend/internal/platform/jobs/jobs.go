@@ -16,6 +16,7 @@ import (
 
 type Enqueuer interface {
 	Enqueue(ctx context.Context, args river.JobArgs, opts *river.InsertOpts) error
+	EnqueueMany(ctx context.Context, args []river.JobArgs) error
 }
 
 type Client struct {
@@ -71,6 +72,22 @@ func (c *Client) Enqueue(ctx context.Context, args river.JobArgs, opts *river.In
 		return err
 	}
 	_, err := c.river.Insert(ctx, args, opts)
+	return err
+}
+
+func (c *Client) EnqueueMany(ctx context.Context, args []river.JobArgs) error {
+	if len(args) == 0 {
+		return nil
+	}
+	params := make([]river.InsertManyParams, len(args))
+	for i, a := range args {
+		params[i] = river.InsertManyParams{Args: a}
+	}
+	if tx, ok := database.TxFrom(ctx); ok {
+		_, err := c.river.InsertManyTx(ctx, tx, params)
+		return err
+	}
+	_, err := c.river.InsertMany(ctx, params)
 	return err
 }
 
