@@ -308,6 +308,7 @@
   "ui.save": "Simpan",
   "ui.saving": "Menyimpan…",
   "ui.processing": "Memproses…",
+  "ui.clear_date": "Kosongkan {label}",
   "nav.homeroom": "Kelas Wali",
   "nav.question_bank": "Bank Soal",
   "nav.question_bank_short": "Soal",

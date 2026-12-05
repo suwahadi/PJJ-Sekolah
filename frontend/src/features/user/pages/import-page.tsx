@@ -158,7 +158,10 @@ export default function ImportPage() {
                   accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
                   className="sr-only"
                   disabled={upload.isPending}
-                  onChange={(event) => choose(event.target.files?.[0])}
+                  onChange={(event) => {
+                    choose(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
                 />
               </label>
             </li>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../../shared/api/client";
+import { invalidateClassroomScope } from "../../../shared/api/invalidate";
 import type { Post, Thread } from "../../../shared/api/types";
 
 export const discussionKeys = {
@@ -40,7 +41,10 @@ export function useCreatePost(threadId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.post<Post>(`/threads/${threadId}/posts`, { body }),
-    onSuccess: () => client.invalidateQueries({ queryKey: discussionKeys.posts(threadId) }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: discussionKeys.posts(threadId) });
+      void invalidateClassroomScope(client, "threads");
+    },
   });
 }
 
@@ -48,7 +52,10 @@ export function useDeletePost(threadId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (postId: string) => api.delete<undefined>(`/posts/${postId}`),
-    onSuccess: () => client.invalidateQueries({ queryKey: discussionKeys.posts(threadId) }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: discussionKeys.posts(threadId) });
+      void invalidateClassroomScope(client, "threads");
+    },
   });
 }
 

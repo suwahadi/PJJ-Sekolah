@@ -9,7 +9,7 @@ import {
 import { cn } from "../lib/cn";
 
 const control =
-  "w-full rounded-xl border border-line-strong bg-white px-4 text-base text-ink placeholder:text-muted/80 " +
+  "w-full rounded-xl border border-line-strong bg-white px-4 text-base text-ink placeholder:text-muted " +
   "focus:border-brand focus:outline-none focus-visible:outline-3 focus-visible:outline-accent " +
   "disabled:bg-subtle aria-invalid:border-danger";
 
@@ -38,7 +38,7 @@ function FieldShell({
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-[15px] font-semibold text-soft"}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-base font-semibold text-soft"}>
         {label}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}
@@ -84,7 +84,7 @@ export function TextField({
       label={label}
       hideLabel={hideLabel}
       hint={hint}
-      hintVisible={Boolean(keepHint)}
+      hintVisible={!hintAsPlaceholder}
       error={error}
       {...(wrapperClassName ? { className: wrapperClassName } : {})}
     >
@@ -118,7 +118,7 @@ export function TextAreaField({
       label={label}
       hideLabel={hideLabel}
       hint={hint}
-      hintVisible={Boolean(keepHint)}
+      hintVisible={Boolean(keepHint || placeholder)}
       error={error}
       {...(wrapperClassName ? { className: wrapperClassName } : {})}
     >
@@ -139,20 +139,19 @@ export function TextAreaField({
 export function SelectField({
   label,
   hint,
-  keepHint,
   hideLabel,
   error,
   wrapperClassName,
   className,
   children,
   ...rest
-}: Common & SelectHTMLAttributes<HTMLSelectElement>) {
+}: Omit<Common, "keepHint"> & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <FieldShell
       label={label}
       hideLabel={hideLabel}
       hint={hint}
-      hintVisible={Boolean(keepHint)}
+      hintVisible
       error={error}
       {...(wrapperClassName ? { className: wrapperClassName } : {})}
     >

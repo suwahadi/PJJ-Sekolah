@@ -63,6 +63,7 @@ function FileSetting({
             disabled={upload.isPending}
             onChange={(event) => {
               const file = event.target.files?.[0];
+              event.target.value = "";
               if (file) {
                 upload.mutate(file, { onSuccess: (saved) => onChange(saved.id) });
               }
@@ -209,7 +210,6 @@ export function SettingField({
         <SelectField
           label={label}
           hint={hint}
-          keepHint
           value={typeof value === "string" ? value : ""}
           disabled={item.read_only}
           onChange={(event) => onChange(event.target.value)}
