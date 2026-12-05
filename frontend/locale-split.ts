@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
 
-import messages from "./src/locales/id.json";
+import messages from "./src/locales/id.json" with { type: "json" };
 
 const PREFIX = "virtual:messages/";
 const RESOLVED = "\0" + PREFIX;
