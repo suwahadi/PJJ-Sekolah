@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"io"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -57,16 +58,22 @@ func (h *Handler) download(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	b, file, err := h.service.Open(r.Context(), httpx.Actor(r), id)
+	export, err := h.service.Open(r.Context(), httpx.Actor(r), id)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
+	defer export.Close()
+	b := export.Backup
+	if export.Incremental {
+		return httpx.StreamBody(w, *b.FileName, func(out io.Writer) error {
+			return h.service.WriteFull(r.Context(), export, out)
+		})
+	}
 	modified := b.CreatedAt
 	if b.FinishedAt != nil {
 		modified = *b.FinishedAt
 	}
-	return httpx.StreamFile(w, r, *b.FileName, modified, file)
+	return httpx.StreamFile(w, r, *b.FileName, modified, export.File)
 }
 
 func (h *Handler) restore(w http.ResponseWriter, r *http.Request) error {

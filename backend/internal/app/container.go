@@ -164,12 +164,8 @@ func (c *Container) buildBackups() {
 	if c.certificates == nil {
 		c.certificates = backup.ProbeCertificate(config.CertificateProbeAddr, c.Config.PublicHost)
 	}
-	objects, ok := c.fileStore.(backup.Objects)
-	if !ok {
-		objects = c.Storage
-	}
 	c.Backups = backup.NewService(backup.Deps{
-		Repo: backup.NewRepository(c.DB), DB: c.DB, Database: c.dumper, Objects: objects, Keys: c.Keyring, Settings: c.Settings,
+		Repo: backup.NewRepository(c.DB), DB: c.DB, Database: c.dumper, Objects: c.Uploads, Keys: c.Keyring, Settings: c.Settings,
 		Cache: c.Cache, Passwords: c.Auth, Admins: c.Users, Notifier: c.Notifications, Audit: c.Audit, Jobs: c.Jobs,
 		Clock: c.Clock, Logger: c.Logger, Dir: c.Config.BackupDir, Certificates: c.certificates,
 		Migrate: func(ctx context.Context) error { return c.DB.MigrateUp(ctx, c.Logger) },
@@ -213,7 +209,9 @@ func (c *Container) buildLearning() {
 	}
 	c.Uploads = upload.NewService(upload.Deps{
 		Repo: upload.NewRepository(c.DB), Store: c.fileStore, Settings: c.Settings, Limiter: c.Cache, Clock: c.Clock,
+		Logger: c.Logger,
 	})
+	c.Settings.RegisterChange(setting.GroupStorage, c.scheduleObjectMigration)
 	c.Grading = grading.NewService(grading.Deps{
 		Repo: grading.NewRepository(c.DB), DB: c.DB, Classrooms: c.Classrooms, Academic: c.Academic, Settings: c.Settings,
 		Audit: c.Audit, Jobs: c.Jobs, Printouts: printouts{settings: c.Settings, uploads: c.Uploads, logger: c.Logger},
@@ -273,4 +271,10 @@ func (c *Container) buildCommunication() {
 func (c *Container) Close() {
 	_ = c.Cache.Close()
 	c.DB.Close()
+}
+
+func (c *Container) scheduleObjectMigration(ctx context.Context) error {
+	opts := upload.MigrateObjectsArgs{}.InsertOpts()
+	opts.ScheduledAt = c.Clock.Now().Add(config.ObjectMigrationDelay)
+	return c.Jobs.Enqueue(ctx, upload.MigrateObjectsArgs{}, &opts)
 }

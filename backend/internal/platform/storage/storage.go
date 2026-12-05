@@ -20,7 +20,15 @@ import (
 	"pjj/internal/platform/config"
 )
 
-var ErrObjectMissing = errors.New("storage: object not found")
+var (
+	ErrObjectMissing      = errors.New("storage: object not found")
+	ErrBackendUnavailable = errors.New("storage: backend not configured")
+)
+
+const (
+	BackendLocal    = "local"
+	BackendExternal = "external"
+)
 
 type Target struct {
 	Endpoint  string
@@ -36,6 +44,7 @@ func (t Target) fingerprint() string {
 
 type Source interface {
 	ExternalTarget(ctx context.Context) (*Target, error)
+	ConfiguredExternal(ctx context.Context) (*Target, error)
 }
 
 type bucket struct {
@@ -90,21 +99,14 @@ func (m *Manager) localBucket() *bucket {
 	return m.localBkt
 }
 
-func (m *Manager) active(ctx context.Context) (*bucket, error) {
-	external, err := m.source.ExternalTarget(ctx)
-	if err != nil {
-		return nil, err
-	}
+func (m *Manager) externalBucket(target Target) *bucket {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if external == nil {
-		return m.localBucket(), nil
+	if m.current == nil || m.current.target.fingerprint() != target.fingerprint() {
+		client := newExternalClient(target)
+		m.current = &bucket{target: target, ops: client, presign: s3.NewPresignClient(client)}
 	}
-	if m.current == nil || m.current.target.fingerprint() != external.fingerprint() {
-		client := newExternalClient(*external)
-		m.current = &bucket{target: *external, ops: client, presign: s3.NewPresignClient(client)}
-	}
-	return m.current, nil
+	return m.current
 }
 
 func (m *Manager) Local() *Bucket {
@@ -113,52 +115,83 @@ func (m *Manager) Local() *Bucket {
 	return &Bucket{inner: m.localBucket()}
 }
 
-func (m *Manager) Active(ctx context.Context) (*Bucket, error) {
-	b, err := m.active(ctx)
+func (m *Manager) ActiveBackend(ctx context.Context) (string, error) {
+	external, err := m.source.ExternalTarget(ctx)
+	if err != nil {
+		return "", err
+	}
+	if external == nil {
+		return BackendLocal, nil
+	}
+	return BackendExternal, nil
+}
+
+func (m *Manager) Backends(ctx context.Context) ([]string, error) {
+	external, err := m.source.ConfiguredExternal(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &Bucket{inner: b}, nil
+	if external == nil {
+		return []string{BackendLocal}, nil
+	}
+	return []string{BackendLocal, BackendExternal}, nil
 }
 
-func (m *Manager) Put(ctx context.Context, key string, body io.Reader, size int64, contentType string) error {
-	b, err := m.Active(ctx)
+func (m *Manager) In(ctx context.Context, backend string) (*Bucket, error) {
+	switch backend {
+	case BackendLocal:
+		return m.Local(), nil
+	case BackendExternal:
+		target, err := m.source.ConfiguredExternal(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if target == nil {
+			return nil, ErrBackendUnavailable
+		}
+		return &Bucket{inner: m.externalBucket(*target)}, nil
+	}
+	return nil, ErrBackendUnavailable
+}
+
+func (m *Manager) PutIn(ctx context.Context, backend, key string, body io.Reader, size int64, contentType string) error {
+	b, err := m.In(ctx, backend)
 	if err != nil {
 		return err
 	}
 	return b.Put(ctx, key, body, size, contentType)
 }
 
-func (m *Manager) Get(ctx context.Context, key string) (io.ReadCloser, error) {
-	b, err := m.Active(ctx)
+func (m *Manager) GetFrom(ctx context.Context, backend, key string) (io.ReadCloser, error) {
+	b, err := m.In(ctx, backend)
 	if err != nil {
 		return nil, err
 	}
 	return b.Get(ctx, key)
 }
 
-func (m *Manager) Walk(ctx context.Context, fn func(Object) error) error {
-	b, err := m.Active(ctx)
-	if err != nil {
-		return err
-	}
-	return b.Walk(ctx, fn)
-}
-
-func (m *Manager) Delete(ctx context.Context, key string) error {
-	b, err := m.Active(ctx)
+func (m *Manager) DeleteFrom(ctx context.Context, backend, key string) error {
+	b, err := m.In(ctx, backend)
 	if err != nil {
 		return err
 	}
 	return b.Delete(ctx, key)
 }
 
-func (m *Manager) PresignDownload(ctx context.Context, key, filename, contentType string, inline bool) (string, error) {
-	b, err := m.Active(ctx)
+func (m *Manager) PresignFrom(ctx context.Context, backend, key, filename, contentType string, inline bool) (string, error) {
+	b, err := m.In(ctx, backend)
 	if err != nil {
 		return "", err
 	}
 	return b.PresignDownload(ctx, key, filename, contentType, inline)
+}
+
+func (m *Manager) WalkIn(ctx context.Context, backend string, fn func(Object) error) error {
+	b, err := m.In(ctx, backend)
+	if err != nil {
+		return err
+	}
+	return b.Walk(ctx, fn)
 }
 
 type Bucket struct {
@@ -222,9 +255,21 @@ func (b *Bucket) PresignDownload(ctx context.Context, key, filename, contentType
 	return req.URL, nil
 }
 
+type Migration struct {
+	Backend string
+	Pending int64
+}
+
+type FileRef struct {
+	Key     string
+	Backend string
+	Size    int64
+}
+
 type Object struct {
-	Key  string
-	Size int64
+	Key          string
+	Size         int64
+	LastModified time.Time
 }
 
 func (b *Bucket) Walk(ctx context.Context, fn func(Object) error) error {
@@ -235,7 +280,7 @@ func (b *Bucket) Walk(ctx context.Context, fn func(Object) error) error {
 			return err
 		}
 		for _, item := range page.Contents {
-			if err := fn(Object{Key: aws.ToString(item.Key), Size: aws.ToInt64(item.Size)}); err != nil {
+			if err := fn(Object{Key: aws.ToString(item.Key), Size: aws.ToInt64(item.Size), LastModified: aws.ToTime(item.LastModified)}); err != nil {
 				return err
 			}
 		}

@@ -57,10 +57,21 @@ func (s storageSource) ExternalTarget(ctx context.Context) (*storage.Target, err
 	return externalTarget(ctx, s.settings)
 }
 
+func (s storageSource) ConfiguredExternal(ctx context.Context) (*storage.Target, error) {
+	if s.settings.String(ctx, setting.KeyStorageEndpoint) == "" || s.settings.String(ctx, setting.KeyStorageBucket) == "" {
+		return nil, nil
+	}
+	return configuredTarget(ctx, s.settings)
+}
+
 func externalTarget(ctx context.Context, r setting.Reader) (*storage.Target, error) {
 	if r.String(ctx, setting.KeyStorageDriver) != setting.StorageExternal {
 		return nil, nil
 	}
+	return configuredTarget(ctx, r)
+}
+
+func configuredTarget(ctx context.Context, r setting.Reader) (*storage.Target, error) {
 	accessKey, err := r.Secret(ctx, setting.KeyStorageAccessKey)
 	if err != nil {
 		return nil, err

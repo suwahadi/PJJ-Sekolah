@@ -75,6 +75,32 @@ func (r *Repository) DeletePurging(ctx context.Context, id uuid.UUID) (int64, er
 	return r.db.Q(ctx).DeletePurgingFile(ctx, id)
 }
 
+func (r *Repository) CountOutsideBackend(ctx context.Context, backend string) (int64, error) {
+	return r.db.Q(ctx).CountFilesOutsideBackend(ctx, backend)
+}
+
+func (r *Repository) OutsideBackend(ctx context.Context, backend string, after uuid.UUID, batch int32) ([]File, error) {
+	rows, err := r.db.Q(ctx).ListFilesOutsideBackend(ctx, query.ListFilesOutsideBackendParams{Backend: backend, After: after, Batch: batch})
+	return filesFrom(rows), err
+}
+
+func (r *Repository) MoveBackend(ctx context.Context, id uuid.UUID, source, target string) (int64, error) {
+	return r.db.Q(ctx).MoveFileBackend(ctx, query.MoveFileBackendParams{ID: id, Source: source, Target: target})
+}
+
+func (r *Repository) Live(ctx context.Context, after uuid.UUID, batch int32) ([]File, error) {
+	rows, err := r.db.Q(ctx).ListLiveFiles(ctx, query.ListLiveFilesParams{After: after, Batch: batch})
+	return filesFrom(rows), err
+}
+
+func (r *Repository) AdoptBackend(ctx context.Context, backend string, keys []string) (int64, error) {
+	return r.db.Q(ctx).AdoptFileBackend(ctx, query.AdoptFileBackendParams{Backend: backend, ObjectKeys: keys})
+}
+
+func (r *Repository) KeysInBackend(ctx context.Context, backend string, keys []string) ([]string, error) {
+	return r.db.Q(ctx).ListFileKeysInBackend(ctx, query.ListFileKeysInBackendParams{Backend: backend, ObjectKeys: keys})
+}
+
 func filesFrom(rows []query.File) []File {
 	out := make([]File, len(rows))
 	for i, row := range rows {

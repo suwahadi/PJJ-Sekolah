@@ -33,3 +33,17 @@ func StreamFile(w http.ResponseWriter, r *http.Request, fileName string, modifie
 	http.ServeContent(w, r, fileName, modified, content)
 	return nil
 }
+
+func StreamBody(w http.ResponseWriter, fileName string, write func(io.Writer) error) error {
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return err
+	}
+	w.Header().Set("Content-Type", ContentTypeBinary)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fileName}))
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	if err := write(w); err != nil {
+		panic(http.ErrAbortHandler)
+	}
+	return nil
+}

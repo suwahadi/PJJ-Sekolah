@@ -116,55 +116,106 @@ func (p *PushRecorder) Send(_ context.Context, keys push.Keys, _ string, sub pus
 }
 
 type Store struct {
-	mu      sync.Mutex
-	Objects map[string][]byte
+	mu       sync.Mutex
+	Objects  map[string][]byte
+	Remote   map[string][]byte
+	Active   string
+	External bool
 }
 
-func (s *Store) Put(_ context.Context, key string, body io.Reader, _ int64, _ string) error {
+func (s *Store) bucket(backend string) (map[string][]byte, error) {
+	switch backend {
+	case storage.BackendLocal:
+		return s.Objects, nil
+	case storage.BackendExternal:
+		if !s.External {
+			return nil, storage.ErrBackendUnavailable
+		}
+		if s.Remote == nil {
+			s.Remote = map[string][]byte{}
+		}
+		return s.Remote, nil
+	}
+	return nil, storage.ErrBackendUnavailable
+}
+
+func (s *Store) ActiveBackend(context.Context) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.Active == "" {
+		return storage.BackendLocal, nil
+	}
+	return s.Active, nil
+}
+
+func (s *Store) Backends(context.Context) ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.External {
+		return []string{storage.BackendLocal, storage.BackendExternal}, nil
+	}
+	return []string{storage.BackendLocal}, nil
+}
+
+func (s *Store) PutIn(_ context.Context, backend, key string, body io.Reader, _ int64, _ string) error {
 	data, err := io.ReadAll(body)
 	if err != nil {
 		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.Objects[key] = data
+	objects, err := s.bucket(backend)
+	if err != nil {
+		return err
+	}
+	objects[key] = data
 	return nil
 }
 
-func (s *Store) Get(_ context.Context, key string) (io.ReadCloser, error) {
+func (s *Store) GetFrom(_ context.Context, backend, key string) (io.ReadCloser, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	data, ok := s.Objects[key]
+	objects, err := s.bucket(backend)
+	if err != nil {
+		return nil, err
+	}
+	data, ok := objects[key]
 	if !ok {
-		return nil, fmt.Errorf("object %s not found", key)
+		return nil, fmt.Errorf("object %s: %w", key, storage.ErrObjectMissing)
 	}
 	return io.NopCloser(bytes.NewReader(data)), nil
 }
 
-func (s *Store) Delete(_ context.Context, key string) error {
+func (s *Store) DeleteFrom(_ context.Context, backend, key string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.Objects, key)
+	objects, err := s.bucket(backend)
+	if err != nil {
+		return err
+	}
+	delete(objects, key)
 	return nil
 }
 
-func (s *Store) PresignDownload(_ context.Context, key, _, _ string, _ bool) (string, error) {
-	return "https://files.test/" + key, nil
+func (s *Store) PresignFrom(_ context.Context, backend, key, _, _ string, _ bool) (string, error) {
+	return "https://files.test/" + backend + "/" + key, nil
 }
 
-func (s *Store) Walk(_ context.Context, fn func(storage.Object) error) error {
+func (s *Store) WalkIn(_ context.Context, backend string, fn func(storage.Object) error) error {
 	s.mu.Lock()
-	keys := make([]string, 0, len(s.Objects))
-	for key := range s.Objects {
-		keys = append(keys, key)
+	objects, err := s.bucket(backend)
+	if err != nil {
+		s.mu.Unlock()
+		return err
+	}
+	listed := make([]storage.Object, 0, len(objects))
+	for key, data := range objects {
+		listed = append(listed, storage.Object{Key: key, Size: int64(len(data))})
 	}
 	s.mu.Unlock()
-	sort.Strings(keys)
-	for _, key := range keys {
-		s.mu.Lock()
-		size := int64(len(s.Objects[key]))
-		s.mu.Unlock()
-		if err := fn(storage.Object{Key: key, Size: size}); err != nil {
+	sort.Slice(listed, func(i, j int) bool { return listed[i].Key < listed[j].Key })
+	for _, object := range listed {
+		if err := fn(object); err != nil {
 			return err
 		}
 	}
@@ -176,6 +227,20 @@ func (s *Store) Has(key string) bool {
 	defer s.mu.Unlock()
 	_, ok := s.Objects[key]
 	return ok
+}
+
+func (s *Store) HasRemote(key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.Remote[key]
+	return ok
+}
+
+func (s *Store) Switch(backend string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.External = s.External || backend == storage.BackendExternal
+	s.Active = backend
 }
 
 const (

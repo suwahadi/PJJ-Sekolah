@@ -77,6 +77,11 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	if status.LastDownloadAt, err = s.repo.LastDownload(ctx); err != nil {
 		return Status{}, err
 	}
+	if migration, err := s.objects.MigrationStatus(ctx); err == nil {
+		status.Storage = &migration
+	} else {
+		s.logger.WarnContext(ctx, "storage status unavailable", "error", err)
+	}
 	if s.certificates != nil {
 		if expiry, err := s.certificates(ctx); err == nil {
 			status.CertificateExpiry = expiry

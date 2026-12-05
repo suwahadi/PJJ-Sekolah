@@ -12,6 +12,35 @@ import (
 	"github.com/google/uuid"
 )
 
+const adoptFileBackend = `-- name: AdoptFileBackend :execrows
+UPDATE files SET backend = $1
+WHERE object_key = ANY($2::text[])
+`
+
+type AdoptFileBackendParams struct {
+	Backend    string
+	ObjectKeys []string
+}
+
+func (q *Queries) AdoptFileBackend(ctx context.Context, arg AdoptFileBackendParams) (int64, error) {
+	result, err := q.db.Exec(ctx, adoptFileBackend, arg.Backend, arg.ObjectKeys)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const countFilesOutsideBackend = `-- name: CountFilesOutsideBackend :one
+SELECT count(*) FROM files WHERE backend <> $1 AND purging_at IS NULL
+`
+
+func (q *Queries) CountFilesOutsideBackend(ctx context.Context, backend string) (int64, error) {
+	row := q.db.QueryRow(ctx, countFilesOutsideBackend, backend)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countPendingFiles = `-- name: CountPendingFiles :one
 SELECT count(*) FROM files
 WHERE owner_id = $1 AND attached_at IS NULL AND purging_at IS NULL AND created_at >= $2::timestamptz
@@ -30,9 +59,9 @@ func (q *Queries) CountPendingFiles(ctx context.Context, arg CountPendingFilesPa
 }
 
 const createFile = `-- name: CreateFile :one
-INSERT INTO files (object_key, original_name, extension, mime, size, sha256, owner_id, purpose, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at
+INSERT INTO files (object_key, original_name, extension, mime, size, sha256, owner_id, purpose, created_at, backend)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend
 `
 
 type CreateFileParams struct {
@@ -45,6 +74,7 @@ type CreateFileParams struct {
 	OwnerID      uuid.UUID
 	Purpose      string
 	CreatedAt    time.Time
+	Backend      string
 }
 
 func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, error) {
@@ -58,6 +88,7 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, e
 		arg.OwnerID,
 		arg.Purpose,
 		arg.CreatedAt,
+		arg.Backend,
 	)
 	var i File
 	err := row.Scan(
@@ -74,6 +105,7 @@ func (q *Queries) CreateFile(ctx context.Context, arg CreateFileParams) (File, e
 		&i.CreatedAt,
 		&i.LastClaimedAt,
 		&i.PurgingAt,
+		&i.Backend,
 	)
 	return i, err
 }
@@ -91,7 +123,7 @@ func (q *Queries) DeletePurgingFile(ctx context.Context, id uuid.UUID) (int64, e
 }
 
 const getFile = `-- name: GetFile :one
-SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at FROM files WHERE id = $1
+SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend FROM files WHERE id = $1
 `
 
 func (q *Queries) GetFile(ctx context.Context, id uuid.UUID) (File, error) {
@@ -111,12 +143,43 @@ func (q *Queries) GetFile(ctx context.Context, id uuid.UUID) (File, error) {
 		&i.CreatedAt,
 		&i.LastClaimedAt,
 		&i.PurgingAt,
+		&i.Backend,
 	)
 	return i, err
 }
 
+const listFileKeysInBackend = `-- name: ListFileKeysInBackend :many
+SELECT object_key FROM files
+WHERE backend = $1 AND object_key = ANY($2::text[])
+`
+
+type ListFileKeysInBackendParams struct {
+	Backend    string
+	ObjectKeys []string
+}
+
+func (q *Queries) ListFileKeysInBackend(ctx context.Context, arg ListFileKeysInBackendParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listFileKeysInBackend, arg.Backend, arg.ObjectKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var object_key string
+		if err := rows.Scan(&object_key); err != nil {
+			return nil, err
+		}
+		items = append(items, object_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFilesByIDs = `-- name: ListFilesByIDs :many
-SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at FROM files WHERE id = ANY($1::uuid[])
+SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend FROM files WHERE id = ANY($1::uuid[])
 `
 
 func (q *Queries) ListFilesByIDs(ctx context.Context, ids []uuid.UUID) ([]File, error) {
@@ -142,6 +205,102 @@ func (q *Queries) ListFilesByIDs(ctx context.Context, ids []uuid.UUID) ([]File, 
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFilesOutsideBackend = `-- name: ListFilesOutsideBackend :many
+SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend FROM files
+WHERE backend <> $1 AND purging_at IS NULL AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ListFilesOutsideBackendParams struct {
+	Backend string
+	After   uuid.UUID
+	Batch   int32
+}
+
+func (q *Queries) ListFilesOutsideBackend(ctx context.Context, arg ListFilesOutsideBackendParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, listFilesOutsideBackend, arg.Backend, arg.After, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.ObjectKey,
+			&i.OriginalName,
+			&i.Extension,
+			&i.Mime,
+			&i.Size,
+			&i.Sha256,
+			&i.OwnerID,
+			&i.Purpose,
+			&i.AttachedAt,
+			&i.CreatedAt,
+			&i.LastClaimedAt,
+			&i.PurgingAt,
+			&i.Backend,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLiveFiles = `-- name: ListLiveFiles :many
+SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend FROM files
+WHERE purging_at IS NULL AND id > $1::uuid
+ORDER BY id
+LIMIT $2
+`
+
+type ListLiveFilesParams struct {
+	After uuid.UUID
+	Batch int32
+}
+
+func (q *Queries) ListLiveFiles(ctx context.Context, arg ListLiveFilesParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, listLiveFiles, arg.After, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.ObjectKey,
+			&i.OriginalName,
+			&i.Extension,
+			&i.Mime,
+			&i.Size,
+			&i.Sha256,
+			&i.OwnerID,
+			&i.Purpose,
+			&i.AttachedAt,
+			&i.CreatedAt,
+			&i.LastClaimedAt,
+			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}
@@ -154,7 +313,7 @@ func (q *Queries) ListFilesByIDs(ctx context.Context, ids []uuid.UUID) ([]File, 
 }
 
 const listStalePurgingFiles = `-- name: ListStalePurgingFiles :many
-SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at FROM files WHERE purging_at IS NOT NULL AND purging_at < $1 ORDER BY purging_at LIMIT $2
+SELECT id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend FROM files WHERE purging_at IS NOT NULL AND purging_at < $1 ORDER BY purging_at LIMIT $2
 `
 
 type ListStalePurgingFilesParams struct {
@@ -185,6 +344,7 @@ func (q *Queries) ListStalePurgingFiles(ctx context.Context, arg ListStalePurgin
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}
@@ -215,7 +375,7 @@ WHERE id IN (
     LIMIT $4
     FOR UPDATE SKIP LOCKED
 )
-RETURNING id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at
+RETURNING id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend
 `
 
 type MarkDetachedFilesPurgingParams struct {
@@ -253,6 +413,7 @@ func (q *Queries) MarkDetachedFilesPurging(ctx context.Context, arg MarkDetached
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}
@@ -293,7 +454,7 @@ WHERE id IN (
     LIMIT $3
     FOR UPDATE SKIP LOCKED
 )
-RETURNING id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at
+RETURNING id, object_key, original_name, extension, mime, size, sha256, owner_id, purpose, attached_at, created_at, last_claimed_at, purging_at, backend
 `
 
 type MarkOrphanFilesPurgingParams struct {
@@ -325,6 +486,7 @@ func (q *Queries) MarkOrphanFilesPurging(ctx context.Context, arg MarkOrphanFile
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}
@@ -334,4 +496,23 @@ func (q *Queries) MarkOrphanFilesPurging(ctx context.Context, arg MarkOrphanFile
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveFileBackend = `-- name: MoveFileBackend :execrows
+UPDATE files SET backend = $1
+WHERE id = $2 AND backend = $3 AND purging_at IS NULL
+`
+
+type MoveFileBackendParams struct {
+	Target string
+	ID     uuid.UUID
+	Source string
+}
+
+func (q *Queries) MoveFileBackend(ctx context.Context, arg MoveFileBackendParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveFileBackend, arg.Target, arg.ID, arg.Source)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

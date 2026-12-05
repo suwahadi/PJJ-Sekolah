@@ -373,7 +373,7 @@ func (q *Queries) GradeSubmission(ctx context.Context, arg GradeSubmissionParams
 }
 
 const listAssignmentAttachments = `-- name: ListAssignmentAttachments :many
-SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at FROM assignment_attachments a JOIN files f ON f.id = a.file_id
+SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at, f.backend FROM assignment_attachments a JOIN files f ON f.id = a.file_id
 WHERE a.assignment_id = $1 ORDER BY a.position
 `
 
@@ -400,6 +400,7 @@ func (q *Queries) ListAssignmentAttachments(ctx context.Context, assignmentID uu
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}
@@ -630,7 +631,7 @@ func (q *Queries) ListStudentSubmissions(ctx context.Context, arg ListStudentSub
 }
 
 const listSubmissionFiles = `-- name: ListSubmissionFiles :many
-SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at FROM submission_files x JOIN files f ON f.id = x.file_id
+SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at, f.backend FROM submission_files x JOIN files f ON f.id = x.file_id
 WHERE x.submission_id = $1 ORDER BY x.position
 `
 
@@ -657,6 +658,7 @@ func (q *Queries) ListSubmissionFiles(ctx context.Context, submissionID uuid.UUI
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}

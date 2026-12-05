@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -22,8 +23,6 @@ import (
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/fault"
 )
-
-const objectContentType = "application/octet-stream"
 
 func (s *Service) RequestRestore(ctx context.Context, actor access.Actor, id uuid.UUID, password string) (Backup, error) {
 	if err := s.passwords.ConfirmPassword(ctx, actor, password); err != nil {
@@ -184,11 +183,16 @@ func (s *Service) RestoreFile(ctx context.Context, path, checksum string) error 
 	if manifest.SchemaVersion > latest {
 		return errSchemaNewer
 	}
+	if err := s.checkStoredObjects(path, manifest); err != nil {
+		return err
+	}
 	snapshot, err := s.repo.All(ctx)
 	if err != nil {
 		return err
 	}
-	if err := s.apply(ctx, path, manifest); err != nil {
+	started := s.clock.Now()
+	restored, err := s.apply(ctx, path, manifest)
+	if err != nil {
 		return err
 	}
 	s.db.Reset()
@@ -204,32 +208,118 @@ func (s *Service) RestoreFile(ctx context.Context, path, checksum string) error 
 	if err := s.cache.Publish(ctx, config.RestoreChannel, s.clock.Now().UTC().Format(time.RFC3339Nano)); err != nil {
 		return failAt(failRestore, err)
 	}
-	return s.settings.Reload(ctx)
+	if err := s.settings.Reload(ctx); err != nil {
+		return err
+	}
+	s.settleObjects(ctx, restored, started)
+	return nil
 }
 
-func (s *Service) apply(ctx context.Context, path string, manifest Manifest) error {
+func (s *Service) checkStoredObjects(path string, manifest Manifest) error {
+	if manifest.Format != formatObjects {
+		return nil
+	}
+	entries, _, err := s.objectList(path)
+	if err != nil {
+		return failAt(errCorrupt.Code, err)
+	}
+	if missing := s.missingStored(entries); missing > 0 {
+		return errObjectsMissing.WithParam("count", missing)
+	}
+	return nil
+}
+
+type restoredObjects struct {
+	backend string
+	keys    []string
+}
+
+func (s *Service) settleObjects(ctx context.Context, restored restoredObjects, started time.Time) {
+	keep := make(map[string]bool, len(restored.keys))
+	for _, key := range restored.keys {
+		keep[key] = true
+	}
+	if len(restored.keys) > 0 {
+		if err := s.objects.AdoptRestored(ctx, restored.backend, restored.keys); err != nil {
+			s.logger.ErrorContext(ctx, "restored objects not adopted", "error", err)
+			return
+		}
+	}
+	removed, err := s.objects.Reconcile(ctx, started, keep)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "bucket reconcile after restore failed", "removed", removed, "error", err)
+		return
+	}
+	s.logger.InfoContext(ctx, "bucket reconciled after restore", "restored", len(restored.keys), "removed", removed)
+}
+
+func (s *Service) apply(ctx context.Context, path string, manifest Manifest) (restoredObjects, error) {
+	var restored restoredObjects
 	opened, err := s.openArchive(path)
 	if err != nil {
-		return err
+		return restored, err
 	}
 	defer opened.Close()
 	for {
 		name, entry, err := opened.archive.Next()
 		if errors.Is(err, io.EOF) {
-			return nil
+			return restored, nil
 		}
 		if err != nil {
-			return failAt(errCorrupt.Code, err)
+			return restored, failAt(errCorrupt.Code, err)
 		}
 		switch {
-		case strings.HasPrefix(name, objectPrefix) && len(name) > len(objectPrefix):
-			if err := s.objects.Put(ctx, strings.TrimPrefix(name, objectPrefix), entry, manifest.size(name), objectContentType); err != nil {
-				return failAt(failObjects, err)
+		case name == objectsEntry:
+			if err := s.restoreStored(ctx, entry, &restored); err != nil {
+				return restored, err
 			}
+		case strings.HasPrefix(name, objectPrefix) && len(name) > len(objectPrefix):
+			key := strings.TrimPrefix(name, objectPrefix)
+			backend, err := s.objects.RestoreObject(ctx, key, entry, manifest.size(name))
+			if err != nil {
+				return restored, failAt(failObjects, err)
+			}
+			restored.backend = backend
+			restored.keys = append(restored.keys, key)
 		case name == databaseEntry:
 			if err := s.database.Restore(ctx, entry); err != nil {
-				return failAt(failRestore, err)
+				return restored, failAt(failRestore, err)
 			}
 		}
 	}
+}
+
+func (s *Service) restoreStored(ctx context.Context, list io.Reader, restored *restoredObjects) error {
+	raw, err := io.ReadAll(io.LimitReader(list, maxManifestLen))
+	if err != nil {
+		return failAt(errCorrupt.Code, err)
+	}
+	var entries []ObjectEntry
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return failAt(errCorrupt.Code, err)
+	}
+	for _, entry := range entries {
+		if err := s.restoreOne(ctx, entry, restored); err != nil {
+			return failAt(failObjects, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) restoreOne(ctx context.Context, entry ObjectEntry, restored *restoredObjects) error {
+	stored, err := s.openStored(entry)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stored.Close() }()
+	backend, err := s.objects.RestoreObject(ctx, entry.Key, stored, entry.Size)
+	if err != nil {
+		return err
+	}
+	if err := stored.Verify(); err != nil {
+		return err
+	}
+	restored.backend = backend
+	restored.keys = append(restored.keys, entry.Key)
+	return nil
 }

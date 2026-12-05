@@ -236,6 +236,7 @@
   "backup.corrupt": "File backup rusak atau tidak bisa dibuka dengan kunci aplikasi ini.",
   "backup.failed_dump": "Gagal menyalin database.",
   "backup.failed_objects": "Gagal menyalin file dari penyimpanan.",
+  "backup.objects_missing": "{count} file milik backup ini tidak ada di penyimpanan backup. Pulihkan dari salinan lengkap yang diunduh lewat panel.",
   "backup.failed_write": "Gagal menulis file backup ke disk.",
   "backup.failed_restore": "Gagal memulihkan database. Database tetap seperti sebelum pemulihan.",
   "backup.interrupted": "Backup terhenti sebelum selesai, misalnya karena server dimulai ulang.",

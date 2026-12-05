@@ -48,13 +48,14 @@ type File struct {
 	AttachedAt   *time.Time
 	CreatedAt    time.Time
 	PurgingAt    *time.Time
+	Backend      string
 }
 
 func FromRow(row query.File) File {
 	return File{
 		ID: row.ID, ObjectKey: row.ObjectKey, OriginalName: row.OriginalName, Extension: row.Extension, Mime: row.Mime,
 		Size: row.Size, SHA256: row.Sha256, OwnerID: row.OwnerID, Purpose: row.Purpose, AttachedAt: row.AttachedAt,
-		CreatedAt: row.CreatedAt, PurgingAt: row.PurgingAt,
+		CreatedAt: row.CreatedAt, PurgingAt: row.PurgingAt, Backend: row.Backend,
 	}
 }
 

@@ -4246,19 +4246,19 @@ paths:
       tags:
       - system
       operationId: downloadBackup
-      description: Records downloaded_at and writes an audit entry. 409 when the backup has not succeeded or the file is gone.
+      description: Records downloaded_at and writes an audit entry. 409 when the backup has not succeeded or the file is gone. The response is always a self-contained archive with the database and every file, suitable for offsite copies. Backups that keep their files in the incremental object store are assembled on the fly, so they are sent without Content-Length and without range support.
       parameters:
       - $ref: '#/components/parameters/ID'
       responses:
         '200':
-          description: Encrypted backup archive, streamed. Range requests are supported.
+          description: Encrypted self-contained backup archive, streamed.
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
         '206':
-          description: Partial content
+          description: Partial content, only for backups written before the incremental object store.
           content:
             application/octet-stream:
               schema:
@@ -7412,6 +7412,7 @@ components:
       - certificate_expires_at
       - certificate_expiring
       - maintenance_mode
+      - storage
       properties:
         version:
           type: string
@@ -7460,6 +7461,22 @@ components:
           description: True when the certificate expires within the warning window defined in platform/config, or has already expired
         maintenance_mode:
           type: boolean
+        storage:
+          description: Active object storage backend and the number of files still stored on the other backend. Null when the storage settings cannot be read.
+          oneOf:
+          - type: 'null'
+          - type: object
+            required:
+            - backend
+            - pending_objects
+            properties:
+              backend:
+                type: string
+                enum:
+                - local
+                - external
+              pending_objects:
+                type: integer
     WebManifest:
       type: object
       required:
