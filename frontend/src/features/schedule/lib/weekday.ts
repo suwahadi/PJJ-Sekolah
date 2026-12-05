@@ -14,3 +14,5 @@ export function weekdayLabel(weekday: number): string {
   const key = keys[weekday];
   return key ? t(key) : String(weekday);
 }
+
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];

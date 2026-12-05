@@ -10,6 +10,7 @@ import { useClassroomContext } from "../../classroom/components/classroom-contex
 import { ClassroomScheduleCard } from "../../schedule/components/classroom-schedule-card";
 import { useMeetings } from "../api/meetings";
 import { MeetingState } from "../components/meeting-state";
+import { CreateBar } from "../../classroom/components/create-bar";
 
 function MeetingRow({ meeting, manage, latest }: { meeting: Meeting; manage: boolean; latest: boolean }) {
   const date = meeting.publish_at ?? meeting.created_at;
@@ -52,6 +53,9 @@ export default function MeetingsTab() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-label={t("meeting.list_label")} className="flex flex-col gap-3">
+        {classroom.can_manage && (
+          <CreateBar to={`/classrooms/${classroom.id}/meetings/new`} label={t("meeting.create_title")} />
+        )}
         <QueryView query={meetings}>
           {(items) =>
             items.length === 0 ? (

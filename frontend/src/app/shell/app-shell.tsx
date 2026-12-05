@@ -13,7 +13,7 @@ import { Loading } from "../../shared/ui/feedback";
 import { Icon } from "../../shared/ui/icon";
 import { Avatar } from "../../shared/ui/surface";
 import { NotificationBell } from "../../features/notification/components/notification-bell";
-import { accountItem, type NavItem, navigation } from "./navigation";
+import { accountItem, type NavItem, navigationFor } from "./navigation";
 
 function useActiveSemester() {
   return useQuery({
@@ -114,7 +114,7 @@ export function AppShell() {
   if (!user) {
     return null;
   }
-  const items = navigation[user.role];
+  const items = navigationFor(user);
   const mobileItems = [...items.filter((item) => item.mobile).slice(0, 4), accountItem];
   return (
     <div className="min-h-dvh lg:flex">

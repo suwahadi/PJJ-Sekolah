@@ -10,6 +10,7 @@ import { Card } from "../../../shared/ui/surface";
 import { useClassroomContext } from "../../classroom/components/classroom-context";
 import { useAssignments } from "../api/assignments";
 import { StudentAssignmentStatus, isPastDue } from "../components/assignment-status";
+import { CreateBar } from "../../classroom/components/create-bar";
 
 function orderAssignments(items: Assignment[]): Assignment[] {
   const open = items.filter((item) => !isPastDue(item)).sort((a, b) => a.due_at.localeCompare(b.due_at));
@@ -48,6 +49,9 @@ export default function AssignmentsTab() {
   const assignments = useAssignments(classroom.id);
   return (
     <section aria-label={t("classroom.tab_assignments")} className="flex flex-col gap-3">
+      {classroom.can_manage && (
+        <CreateBar to={`/classrooms/${classroom.id}/assignments/new`} label={t("assignment.create_title")} />
+      )}
       <QueryView query={assignments}>
         {(items) =>
           items.length === 0 ? (

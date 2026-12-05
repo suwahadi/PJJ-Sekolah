@@ -9,6 +9,7 @@ import { Card } from "../../../shared/ui/surface";
 import { useClassroomContext } from "../../classroom/components/classroom-context";
 import { useQuizzes } from "../api/quizzes";
 import { QuizPhaseBadge, StudentQuizBadge, quizPhase } from "../components/quiz-status";
+import { CreateBar } from "../../classroom/components/create-bar";
 
 const phaseOrder = { open: 0, upcoming: 1, draft: 2, closed: 3 } as const;
 
@@ -40,6 +41,9 @@ export default function QuizzesTab() {
   const quizzes = useQuizzes(classroom.id);
   return (
     <section aria-label={t("classroom.tab_quizzes")} className="flex flex-col gap-3">
+      {classroom.can_manage && (
+        <CreateBar to={`/classrooms/${classroom.id}/quizzes/new`} label={t("quiz.create_title")} />
+      )}
       <QueryView query={quizzes}>
         {(items) =>
           items.length === 0 ? (

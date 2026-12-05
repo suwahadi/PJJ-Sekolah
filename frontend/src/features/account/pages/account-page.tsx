@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { accountItem, navigation } from "../../../app/shell/navigation";
+import { accountItem, navigationFor } from "../../../app/shell/navigation";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
@@ -37,11 +37,11 @@ function Identity() {
 
 function MoreMenu() {
   const me = useMe();
-  const role = me.data?.user.role;
-  if (!role) {
+  const user = me.data?.user;
+  if (!user) {
     return null;
   }
-  const hidden = navigation[role].filter((item) => !item.mobile);
+  const hidden = navigationFor(user).filter((item) => !item.mobile);
   if (hidden.length === 0) {
     return null;
   }

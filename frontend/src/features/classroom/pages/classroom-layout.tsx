@@ -28,7 +28,7 @@ export default function ClassroomLayout() {
                   icon: "attendance" as const,
                 },
                 { to: `${base}/members`, label: t("classroom.tab_members"), icon: "users" as const },
-                { to: `${base}/settings`, label: t("classroom.tab_settings"), icon: "settings" as const },
+                { to: `${base}/schedule`, label: t("classroom.tab_schedule"), icon: "calendar" as const },
               ]
             : []),
         ];

@@ -2,7 +2,7 @@ import { useParams } from "react-router";
 
 import { formatDate } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
-import { QueryView } from "../../../shared/ui/feedback";
+import { QueryView, Loading } from "../../../shared/ui/feedback";
 import { PageHeader } from "../../../shared/ui/layout";
 import { Card, CardTitle } from "../../../shared/ui/surface";
 import { CheckInCard } from "../../attendance/components/check-in-card";
@@ -64,7 +64,9 @@ export default function MeetingPage() {
                 )}
               </div>
               <aside className="flex flex-col gap-6">
-                {room?.can_manage ? (
+                {!room ? (
+                  <Loading />
+                ) : room.can_manage ? (
                   <MeetingTeacherPanel meeting={data} />
                 ) : (
                   <CheckInCard meetingId={data.id} />

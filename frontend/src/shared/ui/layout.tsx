@@ -192,3 +192,37 @@ export function ConfirmDialog({
     </Dialog>
   );
 }
+
+export function Segmented<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: { id: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-2 overflow-x-auto pb-1">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={value === item.id}
+          onClick={() => onChange(item.id)}
+          className={cn(
+            "min-h-11 shrink-0 rounded-full px-4 text-[15px] font-bold transition-colors",
+            value === item.id
+              ? "bg-brand text-brand-on"
+              : "border border-line bg-surface text-soft hover:border-line-strong",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}

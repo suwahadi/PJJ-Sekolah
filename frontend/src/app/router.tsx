@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, type ReactNode } from "react";
 import { createBrowserRouter } from "react-router";
 
 import ChangePasswordPage from "../features/auth/pages/change-password-page";
@@ -28,9 +28,27 @@ const SchedulePage = lazy(() => import("../features/schedule/pages/schedule-page
 const AnnouncementsPage = lazy(() => import("../features/announcement/pages/announcements-page"));
 const AnnouncementPage = lazy(() => import("../features/announcement/pages/announcement-page"));
 const NotificationsPage = lazy(() => import("../features/notification/pages/notifications-page"));
+const MeetingFormPage = lazy(() => import("../features/material/pages/meeting-form-page"));
+const AssignmentFormPage = lazy(() => import("../features/assignment/pages/assignment-form-page"));
+const QuizFormPage = lazy(() => import("../features/quiz/pages/quiz-form-page"));
+const AttendanceTab = lazy(() => import("../features/attendance/pages/attendance-tab"));
+const MembersTab = lazy(() => import("../features/classroom/pages/members-tab"));
+const ScheduleTab = lazy(() => import("../features/schedule/pages/schedule-tab"));
+const QuestionBankPage = lazy(() => import("../features/questionbank/pages/question-bank-page"));
+const QuestionFormPage = lazy(() => import("../features/questionbank/pages/question-form-page"));
+const QuestionImportPage = lazy(() => import("../features/questionbank/pages/question-import-page"));
+const AnnouncementFormPage = lazy(() => import("../features/announcement/pages/announcement-form-page"));
+const ManagedAnnouncementsPage = lazy(
+  () => import("../features/announcement/pages/managed-announcements-page"),
+);
+const HomeroomPage = lazy(() => import("../features/homeroom/pages/homeroom-page"));
 const NotificationRedirectPage = lazy(
   () => import("../features/notification/pages/notification-redirect-page"),
 );
+
+function staff(element: ReactNode) {
+  return <RequireAuth roles={["teacher", "admin"]}>{element}</RequireAuth>;
+}
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
@@ -74,7 +92,31 @@ export const router = createBrowserRouter([
           { path: "quizzes", element: <QuizzesTab /> },
           { path: "grades", element: <GradesTab /> },
           { path: "discussions", element: <DiscussionsTab /> },
+          { path: "attendance", element: staff(<AttendanceTab />) },
+          { path: "members", element: staff(<MembersTab />) },
+          { path: "schedule", element: staff(<ScheduleTab />) },
         ],
+      },
+      { path: "classrooms/:classroomId/meetings/new", element: staff(<MeetingFormPage />) },
+      { path: "meetings/:meetingId/edit", element: staff(<MeetingFormPage />) },
+      { path: "classrooms/:classroomId/assignments/new", element: staff(<AssignmentFormPage />) },
+      { path: "assignments/:assignmentId/edit", element: staff(<AssignmentFormPage />) },
+      { path: "classrooms/:classroomId/quizzes/new", element: staff(<QuizFormPage />) },
+      { path: "quizzes/:quizId/edit", element: staff(<QuizFormPage />) },
+      { path: "question-bank", element: staff(<QuestionBankPage />) },
+      { path: "question-bank/:subjectId/new", element: staff(<QuestionFormPage />) },
+      { path: "question-bank/:subjectId/import", element: staff(<QuestionImportPage />) },
+      { path: "questions/:questionId/edit", element: staff(<QuestionFormPage />) },
+      { path: "announcements/new", element: staff(<AnnouncementFormPage />) },
+      { path: "announcements/manage", element: staff(<ManagedAnnouncementsPage />) },
+      { path: "announcements/:announcementId/edit", element: staff(<AnnouncementFormPage />) },
+      {
+        path: "homeroom",
+        element: (
+          <RequireAuth roles={["teacher"]}>
+            <HomeroomPage />
+          </RequireAuth>
+        ),
       },
       { path: "meetings/:meetingId", element: <MeetingPage /> },
       { path: "assignments/:assignmentId", element: <AssignmentPage /> },

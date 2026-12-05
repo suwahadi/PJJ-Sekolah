@@ -1,17 +1,34 @@
 import { t } from "../../../shared/lib/i18n";
-import { Button } from "../../../shared/ui/button";
+import { Button, ButtonLink } from "../../../shared/ui/button";
 import { EmptyState, QueryView } from "../../../shared/ui/feedback";
 import { PageHeader } from "../../../shared/ui/layout";
+import { useMe } from "../../auth/api/auth";
 import { useAnnouncementFeed, usePinnedAnnouncements } from "../api/announcements";
 import { AnnouncementCard } from "../components/announcement-card";
 
 export default function AnnouncementsPage() {
   const pinned = usePinnedAnnouncements();
   const feed = useAnnouncementFeed();
+  const me = useMe();
+  const canPost = me.data?.user.role === "teacher" || me.data?.user.role === "admin";
   const pinnedIds = new Set((pinned.data ?? []).map((item) => item.id));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("nav.announcements")} />
+      <PageHeader
+        title={t("nav.announcements")}
+        actions={
+          canPost ? (
+            <>
+              <ButtonLink to="/announcements/manage" icon="list">
+                {t("announcement.managed_title")}
+              </ButtonLink>
+              <ButtonLink to="/announcements/new" variant="primary" icon="plus">
+                {t("announcement.create_title")}
+              </ButtonLink>
+            </>
+          ) : undefined
+        }
+      />
       {pinned.data && pinned.data.length > 0 && (
         <section className="flex flex-col gap-3" aria-label={t("announcement.pinned")}>
           {pinned.data.map((item) => (

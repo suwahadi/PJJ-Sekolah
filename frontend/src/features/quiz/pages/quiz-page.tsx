@@ -5,7 +5,7 @@ import { errorMessage } from "../../../shared/lib/errors";
 import { formatDateTime, formatNumber } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
-import { QueryView } from "../../../shared/ui/feedback";
+import { QueryView, Loading } from "../../../shared/ui/feedback";
 import { Icon } from "../../../shared/ui/icon";
 import { Chip, PageHeader } from "../../../shared/ui/layout";
 import { Alert, Card, CardTitle, Stat } from "../../../shared/ui/surface";
@@ -126,7 +126,13 @@ export default function QuizPage() {
                 <p className="text-[16px] leading-relaxed whitespace-pre-line">{data.instructions}</p>
               </Card>
             )}
-            {room?.can_manage ? <QuizTeacherView quiz={data} /> : <StudentQuiz quiz={data} />}
+            {!room ? (
+              <Loading />
+            ) : room.can_manage ? (
+              <QuizTeacherView quiz={data} />
+            ) : (
+              <StudentQuiz quiz={data} />
+            )}
           </div>
         );
       }}

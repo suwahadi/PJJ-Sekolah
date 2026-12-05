@@ -108,14 +108,14 @@ export function Stat({
   label: string;
   value: ReactNode;
   hint?: ReactNode;
-  tone?: "ok" | "danger";
+  tone?: "ok" | "danger" | undefined;
 }) {
   return (
-    <Card className="flex flex-col gap-1 px-5 py-4">
-      <span className="text-sm font-semibold text-muted">{label}</span>
+    <Card className="flex min-w-0 flex-col gap-1 px-3.5 py-3 sm:px-5 sm:py-4">
+      <span className="truncate text-xs font-semibold text-muted sm:text-sm">{label}</span>
       <span
         className={cn(
-          "text-3xl font-extrabold tracking-tight",
+          "text-2xl font-extrabold tracking-tight sm:text-3xl",
           tone === "ok" ? "text-ok" : tone === "danger" ? "text-danger" : "text-brand-text",
         )}
       >

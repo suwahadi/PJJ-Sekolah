@@ -1,48 +1,22 @@
 import { type FormEvent, useRef, useState } from "react";
 import { useParams } from "react-router";
 
-import type { Assignment, FileInfo, Submission } from "../../../shared/api/types";
+import type { Assignment, FileInfo } from "../../../shared/api/types";
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
-import { formatDateTime, formatNumber } from "../../../shared/lib/format";
+import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
-import { QueryView } from "../../../shared/ui/feedback";
+import { QueryView, Loading } from "../../../shared/ui/feedback";
 import { TextAreaField } from "../../../shared/ui/field";
 import { Chip, PageHeader } from "../../../shared/ui/layout";
-import { Alert, Badge, Card, CardTitle } from "../../../shared/ui/surface";
+import { Alert, Card, CardTitle } from "../../../shared/ui/surface";
 import { useClassroom } from "../../classroom/api/classrooms";
 import { FileList } from "../../upload/components/file-list";
 import { FilePicker } from "../../upload/components/file-picker";
 import { useAssignment, useSubmissionHistory, useSubmitAssignment } from "../api/assignments";
 import { StudentAssignmentStatus, isPastDue } from "../components/assignment-status";
 import { AssignmentTeacherView } from "../components/assignment-teacher-view";
-
-function SubmissionCard({ submission, maxScore }: { submission: Submission; maxScore: number }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-bold">{t("assignment.version", { version: submission.version })}</span>
-        <span className="text-sm text-muted">{formatDateTime(submission.submitted_at)}</span>
-        {submission.is_late && <Badge tone="warn">{t("assignment.late")}</Badge>}
-        {submission.is_current && <Badge tone="brand">{t("assignment.current_version")}</Badge>}
-      </div>
-      {submission.text && (
-        <p className="text-[15px] leading-relaxed whitespace-pre-line">{submission.text}</p>
-      )}
-      {submission.files && <FileList files={submission.files} />}
-      {submission.score !== null && (
-        <div className="rounded-xl bg-ok-bg px-4 py-3 text-ok">
-          <p className="text-lg font-extrabold">
-            {t("assignment.score_of", { score: formatNumber(submission.score, 1), max: maxScore })}
-          </p>
-          {submission.feedback && (
-            <p className="mt-1 text-[15px] whitespace-pre-line text-ink">{submission.feedback}</p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+import { SubmissionCard } from "../components/submission-card";
 
 function SubmitForm({ assignment }: { assignment: Assignment }) {
   const submit = useSubmitAssignment(assignment.id);
@@ -183,7 +157,9 @@ export default function AssignmentPage() {
                   {data.attachments && <FileList files={data.attachments} />}
                 </Card>
               </div>
-              {room?.can_manage ? (
+              {!room ? (
+                <Loading />
+              ) : room.can_manage ? (
                 <AssignmentTeacherView assignment={data} />
               ) : (
                 <StudentSubmissions assignment={data} />

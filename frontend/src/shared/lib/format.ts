@@ -69,3 +69,55 @@ export function formatBytes(bytes: number): string {
   }
   return `${formatNumber(value, unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
+
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+function zoneParts(date: Date): [number, number, number, number, number] {
+  if (!zone) {
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes()];
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  return [pick("year"), pick("month"), pick("day"), pick("hour"), pick("minute")];
+}
+
+export function toDateTimeInput(value: string | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const [y, m, d, h, min] = zoneParts(new Date(value));
+  return `${y}-${pad2(m)}-${pad2(d)}T${pad2(h)}:${pad2(min)}`;
+}
+
+export function fromDateTimeInput(value: string): string {
+  if (!value) {
+    return "";
+  }
+  if (!zone) {
+    return new Date(value).toISOString();
+  }
+  const [datePart = "", timePart = ""] = value.split("T");
+  const [y = 1970, m = 1, d = 1] = datePart.split("-").map(Number);
+  const [h = 0, min = 0] = timePart.split(":").map(Number);
+  const wanted = Date.UTC(y, m - 1, d, h, min);
+  let guess = wanted;
+  for (let step = 0; step < 2; step += 1) {
+    const [gy, gm, gd, gh, gmin] = zoneParts(new Date(guess));
+    guess += wanted - Date.UTC(gy, gm - 1, gd, gh, gmin);
+  }
+  return new Date(guess).toISOString();
+}
+
+export function currentMonth(now: number): string {
+  const [y, m] = zoneParts(new Date(now));
+  return `${y}-${pad2(m)}`;
+}
