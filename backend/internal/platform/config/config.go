@@ -42,6 +42,11 @@ const (
 	PresignTTL              = 5 * time.Minute
 	DatabaseMaxConns        = 40
 	DatabaseMinConns        = 4
+	DatabaseConnLifetime    = 30 * time.Minute
+	DatabaseConnJitter      = 5 * time.Minute
+	DatabaseConnIdleTime    = 5 * time.Minute
+	DatabaseHealthCheck     = 30 * time.Second
+	NoStatementTimeout      = time.Duration(0)
 	SSEHeartbeat            = 25 * time.Second
 	ServerTimeSyncPeriod    = 30 * time.Second
 	MaxIdempotencyKeyLen    = 128

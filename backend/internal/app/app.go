@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"time"
 
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/database"
@@ -23,9 +24,9 @@ func Run(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 	switch args[0] {
 	case "api":
-		return runWithContainer(ctx, logger, func(c *Container) error { return c.ServeAPI(ctx) })
+		return runWithContainer(ctx, logger, config.APIStatementTimeout, func(c *Container) error { return c.ServeAPI(ctx) })
 	case "worker":
-		return runWithContainer(ctx, logger, func(c *Container) error { return c.RunWorker(ctx) })
+		return runWithContainer(ctx, logger, config.WorkerStatementTimeout, func(c *Container) error { return c.RunWorker(ctx) })
 	case "migrate":
 		return runMigrate(ctx, logger, args[1:])
 	case "admin":
@@ -37,12 +38,12 @@ func Run(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 }
 
-func runWithContainer(ctx context.Context, logger *slog.Logger, fn func(*Container) error) error {
+func runWithContainer(ctx context.Context, logger *slog.Logger, statementTimeout time.Duration, fn func(*Container) error) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
 	}
-	container, err := NewContainer(ctx, cfg, logger)
+	container, err := NewContainer(ctx, cfg, logger, statementTimeout)
 	if err != nil {
 		return err
 	}
@@ -55,7 +56,7 @@ func runMigrate(ctx context.Context, logger *slog.Logger, args []string) error {
 	if err != nil {
 		return err
 	}
-	db, err := database.Open(ctx, cfg.DatabaseURL)
+	db, err := database.Open(ctx, cfg.DatabaseURL, config.NoStatementTimeout)
 	if err != nil {
 		return err
 	}
@@ -86,7 +87,7 @@ func runAdmin(ctx context.Context, logger *slog.Logger, args []string, stdout io
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
-	return runWithContainer(ctx, logger, func(c *Container) error {
+	return runWithContainer(ctx, logger, config.NoStatementTimeout, func(c *Container) error {
 		created, password, err := c.Users.CreateAdmin(ctx, *username, *fullName)
 		if err != nil {
 			return err
@@ -100,7 +101,7 @@ func runBackup(ctx context.Context, logger *slog.Logger, args []string, stdout i
 	if len(args) != 2 || args[0] != "restore" {
 		return errUsage
 	}
-	return runWithContainer(ctx, logger, func(c *Container) error {
+	return runWithContainer(ctx, logger, config.NoStatementTimeout, func(c *Container) error {
 		if err := c.Backups.RestoreFile(ctx, args[1], ""); err != nil {
 			return err
 		}

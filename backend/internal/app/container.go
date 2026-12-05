@@ -75,8 +75,8 @@ type Container struct {
 	certificates  func(ctx context.Context) (*time.Time, error)
 }
 
-func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Container, error) {
-	db, err := database.Open(ctx, cfg.DatabaseURL)
+func NewContainer(ctx context.Context, cfg config.Config, logger *slog.Logger, statementTimeout time.Duration) (*Container, error) {
+	db, err := database.Open(ctx, cfg.DatabaseURL, statementTimeout)
 	if err != nil {
 		return nil, err
 	}
