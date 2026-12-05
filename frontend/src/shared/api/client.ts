@@ -37,9 +37,9 @@ export function readCookie(name: string): string | null {
   return null;
 }
 
-interface Envelope<T> {
+export interface Envelope<T, M = unknown> {
   data: T;
-  meta?: unknown;
+  meta?: M;
 }
 
 interface ErrorEnvelope {
@@ -52,7 +52,8 @@ export async function request<T>(
   options: RequestOptions = {},
 ): Promise<Envelope<T>> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (options.body !== undefined) {
+  const isForm = options.body instanceof FormData;
+  if (options.body !== undefined && !isForm) {
     headers["Content-Type"] = "application/json";
   }
   if (method !== "GET") {
@@ -71,7 +72,12 @@ export async function request<T>(
       method,
       headers,
       credentials: "same-origin",
-      body: options.body === undefined ? null : JSON.stringify(options.body),
+      body:
+        options.body === undefined
+          ? null
+          : isForm
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
       signal: options.signal ?? null,
     });
   } catch (cause) {
@@ -94,9 +100,22 @@ export async function request<T>(
   return payload as Envelope<T>;
 }
 
+export function query(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) =>
     request<T>("GET", path, signal ? { signal } : {}).then((r) => r.data),
+  page: <T, M>(path: string) => request<T>("GET", path).then((r) => r as Envelope<T, M>),
+  upload: <T>(path: string, form: FormData) => request<T>("POST", path, { body: form }).then((r) => r.data),
   post: <T>(path: string, body?: unknown, idempotencyKey?: string) =>
     request<T>("POST", path, { body, ...(idempotencyKey ? { idempotencyKey } : {}) }).then((r) => r.data),
   put: <T>(path: string, body?: unknown, idempotencyKey?: string) =>

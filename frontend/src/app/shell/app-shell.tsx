@@ -12,6 +12,7 @@ import { t } from "../../shared/lib/i18n";
 import { Loading } from "../../shared/ui/feedback";
 import { Icon } from "../../shared/ui/icon";
 import { Avatar } from "../../shared/ui/surface";
+import { NotificationBell } from "../../features/notification/components/notification-bell";
 import { accountItem, type NavItem, navigation } from "./navigation";
 
 function useActiveSemester() {
@@ -98,7 +99,7 @@ function BottomLink({ item }: { item: NavItem }) {
       {({ isActive }) => (
         <>
           <Icon name={item.icon} strokeWidth={isActive ? 2.4 : 2} className="size-[22px]" />
-          {t(item.label)}
+          {t(item.short ?? item.label)}
         </>
       )}
     </NavLink>
@@ -131,6 +132,7 @@ export function AppShell() {
           {items.map((item) => (
             <SideLink key={item.to} item={item} />
           ))}
+          <NotificationBell variant="side" />
         </nav>
         <div className="mt-auto flex flex-col gap-3 border-t border-white/15 pt-5">
           <NavLink to={accountItem.to} className="flex items-center gap-3 rounded-xl p-1 hover:bg-white/8">
@@ -153,6 +155,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 py-3 text-brand-on lg:hidden">
           <SchoolMark compact />
+          <NotificationBell variant="top" />
         </header>
         {!online && (
           <div

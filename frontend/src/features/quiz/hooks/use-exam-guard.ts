@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-import { type ExamEventResponse, type ExamEventType, reportExamEvent } from "../lib/exam-events";
+import type { ExamEventResult, ExamEventType } from "../../../shared/api/types";
+import { reportExamEvent } from "../lib/exam-events";
 
 const DEVTOOLS_GAP_PX = 160;
 const DEVTOOLS_POLL_MS = 2000;
@@ -10,7 +11,8 @@ export interface ExamGuardOptions {
   enabled: boolean;
   requireFullscreen: boolean;
   blockCopy: boolean;
-  onReport?: (response: ExamEventResponse) => void;
+  detectDevtools: boolean;
+  onReport?: (response: ExamEventResult) => void;
 }
 
 export interface ExamGuardState {
@@ -24,7 +26,7 @@ function fullscreenAvailable(): boolean {
 }
 
 export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
-  const { attemptId, enabled, requireFullscreen, blockCopy, onReport } = options;
+  const { attemptId, enabled, requireFullscreen, blockCopy, detectDevtools, onReport } = options;
   const [otherTabActive, setOtherTabActive] = useState(false);
   const reportRef = useRef(onReport);
 
@@ -39,7 +41,7 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
     let lastReported = 0;
     const report = (type: ExamEventType, meta: Record<string, string | number | boolean> = {}) => {
       const now = Date.now();
-      if (type !== "copy_attempt" && type !== "paste_attempt" && now - lastReported < 1000) {
+      if (type !== "copy" && type !== "paste" && type !== "context_menu" && now - lastReported < 1000) {
         return;
       }
       lastReported = now;
@@ -54,8 +56,8 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
         report("visibility_hidden");
       }
     };
-    const onBlur = () => report("window_blur");
-    const onPageHide = () => report("page_hide");
+    const onBlur = () => report("blur");
+    const onPageHide = () => report("pagehide");
     const onFullscreen = () => {
       if (requireFullscreen && !document.fullscreenElement) {
         report("fullscreen_exit");
@@ -64,12 +66,12 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
     const block = (type: ExamEventType) => (event: Event) => {
       if (blockCopy) {
         event.preventDefault();
-        report(type);
       }
+      report(type);
     };
-    const onCopy = block("copy_attempt");
-    const onCut = block("copy_attempt");
-    const onPaste = block("paste_attempt");
+    const onCopy = block("copy");
+    const onCut = block("copy");
+    const onPaste = block("paste");
     const onContextMenu = block("context_menu");
     const onSelectStart = (event: Event) => {
       if (blockCopy) {
@@ -89,10 +91,13 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
 
     let devtoolsFlagged = false;
     const devtoolsTimer = window.setInterval(() => {
+      if (!detectDevtools) {
+        return;
+      }
       const gap = Math.max(window.outerWidth - window.innerWidth, window.outerHeight - window.innerHeight);
       const suspected = gap > DEVTOOLS_GAP_PX;
       if (suspected && !devtoolsFlagged) {
-        report("devtools_suspected", { gap });
+        report("devtools", { gap });
       }
       devtoolsFlagged = suspected;
     }, DEVTOOLS_POLL_MS);
@@ -105,7 +110,7 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
           channel.postMessage("taken");
         } else if (message.data === "taken") {
           setOtherTabActive(true);
-          report("second_tab");
+          report("multiple_tabs");
         }
       };
       channel.postMessage("hello");
@@ -124,7 +129,7 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
       window.clearInterval(devtoolsTimer);
       channel?.close();
     };
-  }, [attemptId, enabled, requireFullscreen, blockCopy]);
+  }, [attemptId, enabled, requireFullscreen, blockCopy, detectDevtools]);
 
   return {
     otherTabActive,

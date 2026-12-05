@@ -11,6 +11,7 @@ import { PageHeader } from "../../../shared/ui/layout";
 import { Alert, Avatar, Badge, Card, CardTitle } from "../../../shared/ui/surface";
 import { useLogout, useMe } from "../../auth/api/auth";
 import { ChangePasswordForm } from "../../auth/pages/change-password-page";
+import { NotificationSettings } from "../../notification/components/notification-settings";
 import { useEndSession, useSessions } from "../api/sessions";
 
 function Identity() {
@@ -116,6 +117,7 @@ export default function AccountPage() {
           </Card>
         </div>
         <div className="flex flex-col gap-6">
+          <NotificationSettings />
           <Sessions />
           <Button icon="logout" onClick={() => logout.mutate()} className="w-full lg:hidden">
             {t("auth.logout")}

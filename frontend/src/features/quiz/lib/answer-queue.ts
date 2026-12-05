@@ -2,8 +2,9 @@ import { ApiError, NetworkError, api } from "../../../shared/api/client";
 import { ANSWER_STORE, allRecords, deleteRecord, putRecord } from "../../../shared/lib/idb";
 
 export interface AnswerBody {
-  option_id?: string;
-  essay_text?: string;
+  option_id?: string | null;
+  essay_text?: string | null;
+  revision: number;
 }
 
 export interface PendingAnswer {
@@ -89,8 +90,12 @@ async function removeIfUnchanged(answer: PendingAnswer): Promise<void> {
 }
 
 export async function pendingCount(attemptId: string): Promise<number> {
+  return (await pendingAnswers(attemptId)).length;
+}
+
+export async function pendingAnswers(attemptId: string): Promise<PendingAnswer[]> {
   const queue = await allRecords<PendingAnswer>(ANSWER_STORE);
-  return queue.filter((item) => item.attemptId === attemptId).length;
+  return queue.filter((item) => item.attemptId === attemptId);
 }
 
 export async function saveAnswer(

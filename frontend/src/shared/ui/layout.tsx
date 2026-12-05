@@ -17,8 +17,10 @@ export function PageHeader({
   crumbs,
   meta,
   actions,
+  description,
 }: {
   title: string;
+  description?: string;
   eyebrow?: ReactNode;
   crumbs?: Crumb[];
   meta?: ReactNode;
@@ -47,6 +49,7 @@ export function PageHeader({
         )}
         {eyebrow && <div className="text-sm font-semibold text-muted">{eyebrow}</div>}
         <h1 className="text-2xl font-extrabold tracking-tight md:text-[32px]">{title}</h1>
+        {description && <p className="max-w-2xl text-[15px] leading-relaxed text-muted">{description}</p>}
         {meta && <div className="flex flex-wrap gap-2 text-sm font-semibold text-soft">{meta}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}

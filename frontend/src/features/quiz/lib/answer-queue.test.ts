@@ -23,20 +23,20 @@ describe("answer queue", () => {
       }
       sent.push(answer);
     };
-    const offline = await saveAnswer("attempt-1", "item-1", { option_id: "a" }, send);
+    const offline = await saveAnswer("attempt-1", "item-1", { option_id: "a", revision: 1 }, send);
     expect(offline.remaining).toBe(1);
     expect(await pendingCount("attempt-1")).toBe(1);
 
     online = true;
-    const flushed = await saveAnswer("attempt-1", "item-2", { option_id: "b" }, send);
+    const flushed = await saveAnswer("attempt-1", "item-2", { option_id: "b", revision: 2 }, send);
     expect(flushed.sent).toBe(2);
     expect(await pendingCount("attempt-1")).toBe(0);
     expect(sent.map((a) => a.itemId)).toEqual(["item-1", "item-2"]);
   });
 
   it("keeps only the latest answer per question with a fresh idempotency key", async () => {
-    const first = await queueAnswer("attempt-1", "item-1", { option_id: "a" });
-    const second = await queueAnswer("attempt-1", "item-1", { option_id: "b" });
+    const first = await queueAnswer("attempt-1", "item-1", { option_id: "a", revision: 1 });
+    const second = await queueAnswer("attempt-1", "item-1", { option_id: "b", revision: 2 });
     expect(second.idempotencyKey).not.toBe(first.idempotencyKey);
     expect(await pendingCount("attempt-1")).toBe(1);
   });
@@ -45,7 +45,7 @@ describe("answer queue", () => {
     const send = async () => {
       throw new ApiError(409, "quiz.attempt_closed", "closed");
     };
-    const result = await saveAnswer("attempt-1", "item-1", { option_id: "a" }, send);
+    const result = await saveAnswer("attempt-1", "item-1", { option_id: "a", revision: 1 }, send);
     expect(result.rejected).toHaveLength(1);
     expect(await pendingCount("attempt-1")).toBe(0);
   });

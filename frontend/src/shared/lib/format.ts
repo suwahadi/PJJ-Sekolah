@@ -38,6 +38,10 @@ export function formatTime(value: string | Date): string {
   return new Intl.DateTimeFormat(LOCALE, opts({ hour: "2-digit", minute: "2-digit" })).format(toDate(value));
 }
 
+export function formatClockTime(value: string): string {
+  return value.slice(0, 5).replace(":", ".");
+}
+
 export function formatPlainDate(value: string): string {
   const [y, m, d] = value.split("-").map(Number);
   return new Intl.DateTimeFormat(LOCALE, {

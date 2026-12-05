@@ -340,7 +340,9 @@ Arsitekturnya modular monolith: satu binary Go dengan tiga perintah, `api`, `wor
 - React Router (data mode) dan TanStack Query.
 - Tailwind CSS v4 dengan token desain di `src/app/styles.css`. Warna utama mengikuti `branding.primary_color` (bawaan `#12403c`, hijau tinta) dengan aksen kuning saffron `#f4b740` dan latar krem. Warna teks di atas warna utama dan warna judul dihitung otomatis supaya kontras tetap WCAG AA meskipun sekolah memilih warna terang.
 - Font Plus Jakarta Sans (OFL) di-host sendiri: satu file variable subset latin (±27 KB), di-cache service worker. Tidak ada font eksternal.
-- Tata letak: guru dan admin memakai sidebar di layar lebar; di HP semua peran memakai bottom nav (maksimal empat menu ditambah Akun). Halaman mengerjakan kuis berjalan dalam mode fokus tanpa menu navigasi.
+- Tata letak: semua peran memakai sidebar di layar lebar; di HP semua peran memakai bottom nav (maksimal empat menu ditambah Akun, menu lain ada di halaman Akun). Halaman mengerjakan kuis berjalan dalam mode fokus tanpa menu navigasi.
+- Beranda siswa berisi jadwal hari ini, notifikasi terbaru, dan pengumuman. Daftar tugas dan kuis tidak dirangkum di beranda karena butuh satu request per ruang belajar; siswa diarahkan lewat notifikasi dan tab ruang belajar.
+- Halaman kuis siswa memakai `my_attempt_count` dan `my_best_score`. Tombol mulai selalu memanggil `POST /quizzes/{id}/attempts`, yang melanjutkan percobaan terbuka atau menolak bila kesempatan habis.
 - `vite-plugin-pwa` (Workbox) untuk cache aset dan materi.
 - IndexedDB untuk antrean jawaban offline.
 - KaTeX dimuat hanya di halaman yang butuh.
