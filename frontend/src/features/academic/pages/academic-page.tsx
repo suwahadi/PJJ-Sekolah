@@ -23,7 +23,7 @@ export default function AcademicPage() {
   ];
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("nav.academic")} description={t("academic.page_intro")} />
+      <PageHeader title={t("nav.academic")} />
       <Segmented items={sections} value={section} onChange={setSection} label={t("nav.academic")} />
       <div role="tabpanel">
         {section === "years" && <YearsSection />}

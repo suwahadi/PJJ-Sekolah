@@ -52,7 +52,7 @@ export default function MyGradesPage() {
   const classrooms = useClassrooms();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("nav.grades")} description={t("grade.page_intro")} />
+      <PageHeader title={t("nav.grades")} />
       <QueryView query={classrooms} loading={<Loading />}>
         {(items) =>
           items.length === 0 ? (

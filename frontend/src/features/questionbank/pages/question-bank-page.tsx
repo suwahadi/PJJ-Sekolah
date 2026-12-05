@@ -158,7 +158,6 @@ export default function QuestionBankPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("nav.question_bank")}
-        description={t("question.page_intro")}
         actions={
           subjectId ? (
             <>
