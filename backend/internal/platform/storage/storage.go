@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
@@ -161,8 +162,18 @@ func (b *Bucket) Put(ctx context.Context, key string, body io.Reader, size int64
 		Body:          body,
 		ContentLength: aws.Int64(size),
 		ContentType:   aws.String(contentType),
-	})
+	}, streamingOptions(body)...)
 	return err
+}
+
+func streamingOptions(body io.Reader) []func(*s3.Options) {
+	if _, seekable := body.(io.ReadSeeker); seekable {
+		return nil
+	}
+	return []func(*s3.Options){
+		s3.WithAPIOptions(v4.SwapComputePayloadSHA256ForUnsignedPayloadMiddleware),
+		func(o *s3.Options) { o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired },
+	}
 }
 
 func (b *Bucket) Get(ctx context.Context, key string) (io.ReadCloser, error) {
