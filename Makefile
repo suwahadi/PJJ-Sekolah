@@ -17,9 +17,15 @@ E2E_ENV := APP_PUBLIC_HOST='http://localhost:4173' \
 	BACKUP_DIR='$(E2E_BACKUPS)' \
 	APP_MASTER_KEY='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 
+LOADTEST_IMAGE := grafana/k6:2.4.0
+SCENARIO ?= quiz
+LOADTEST_VARS := BASE_URL INSECURE_TLS STUDENTS CLASS_SIZE NISN_BASE RUN STUDENT_PASSWORD \
+	ADMIN_USERNAME ADMIN_PASSWORD ADMIN_NEW_PASSWORD QUESTIONS GRADE QUIZ_MINUTES SEED_VUS \
+	RAMP_SECONDS ANSWER_INTERVAL WINDOW_SECONDS FILE_KB OFFSET MAX_VUS MAX_DURATION
+
 export GOTOOLCHAIN := $(GO_TOOLCHAIN)
 
-.PHONY: dev down check test test-deps lint fmt sqlc openapi migrate-new build tools comments vuln e2e
+.PHONY: dev down check test test-deps lint fmt sqlc openapi migrate-new build tools comments vuln e2e loadtest
 
 tools:
 	cd $(BACKEND) && GOBIN=$(BIN) go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
@@ -75,6 +81,8 @@ comments:
 		|| (echo "Comments are not allowed in deploy files." && exit 1)
 	@! grep -rnE '^\s*#[^!]' deploy/scripts \
 		|| (echo "Comments are not allowed in scripts." && exit 1)
+	@! grep -rnE '(^\s*//|/\*|\s//\s)' deploy/loadtest \
+		|| (echo "Comments are not allowed in load tests." && exit 1)
 
 check: lint comments test
 
@@ -105,3 +113,7 @@ migrate-new:
 
 build:
 	APP_IMAGE_TAG=$$(git rev-parse --short HEAD) $(COMPOSE) build
+
+loadtest:
+	docker run --rm --network host -v $(CURDIR)/deploy/loadtest:/scripts:ro \
+		$(foreach var,$(LOADTEST_VARS),-e $(var)) $(LOADTEST_IMAGE) run /scripts/$(SCENARIO).js
