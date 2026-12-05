@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, api } from "../../../shared/api/client";
 import type { Me } from "../../../shared/api/types";
+import { clearLocalData } from "../../../shared/lib/local-data";
+import { flushAnswers } from "../../quiz/lib/answer-queue";
+import { flushExamEvents } from "../../quiz/lib/exam-events";
 
 export const meQueryKey = ["auth", "me"] as const;
 
@@ -42,8 +45,12 @@ export function useChangePassword() {
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<undefined>("/auth/logout"),
-    onSettled: () => {
+    mutationFn: async () => {
+      await Promise.allSettled([flushAnswers(), flushExamEvents()]);
+      return api.post<undefined>("/auth/logout");
+    },
+    onSettled: async () => {
+      await clearLocalData();
       client.setQueryData(meQueryKey, null);
       client.clear();
     },
