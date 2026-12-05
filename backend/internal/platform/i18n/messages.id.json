@@ -51,6 +51,7 @@
   "import.column_missing": "Kolom {column} tidak ditemukan. Gunakan template yang disediakan.",
   "import.has_errors": "Masih ada baris yang salah. Perbaiki file lalu unggah ulang.",
   "import.already_processed": "Impor ini sudah diproses.",
+  "import.interrupted": "Impor terhenti sebelum selesai. Tidak ada akun yang dibuat. Unggah ulang file untuk mencoba lagi.",
   "import.column.nip": "NIP / Kode Guru",
   "import.column.nisn": "NISN",
   "import.column.full_name": "Nama Lengkap",

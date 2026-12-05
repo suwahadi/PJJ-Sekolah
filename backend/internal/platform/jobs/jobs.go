@@ -47,13 +47,16 @@ func NewWorker(db *database.DB, workers *river.Workers, periodic []Periodic, log
 		)
 	}
 	client, err := river.NewClient(riverpgxv5.New(db.Pool()), &river.Config{
-		Logger:       logger,
-		Schema:       config.JobSchema,
-		Workers:      workers,
-		PeriodicJobs: periodicJobs,
-		MaxAttempts:  config.JobMaxAttempts,
+		Logger:               logger,
+		Schema:               config.JobSchema,
+		Workers:              workers,
+		PeriodicJobs:         periodicJobs,
+		MaxAttempts:          config.JobMaxAttempts,
+		RescueStuckJobsAfter: config.BackupJobTimeout + time.Hour,
 		Queues: map[string]river.QueueConfig{
-			river.QueueDefault: {MaxWorkers: config.WorkerConcurrency},
+			river.QueueDefault:   {MaxWorkers: config.WorkerConcurrency},
+			config.QueueCritical: {MaxWorkers: config.CriticalConcurrency},
+			config.QueuePush:     {MaxWorkers: config.PushConcurrency},
 		},
 	})
 	if err != nil {

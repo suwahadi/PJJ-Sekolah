@@ -254,17 +254,18 @@ type FinalGrade struct {
 }
 
 type ImportJob struct {
-	ID          uuid.UUID
-	Entity      string
-	Status      string
-	FileName    string
-	TotalRows   int32
-	ValidRows   json.RawMessage
-	RowErrors   json.RawMessage
-	FailureCode *string
-	CreatedBy   uuid.UUID
-	CreatedAt   time.Time
-	CommittedAt *time.Time
+	ID           uuid.UUID
+	Entity       string
+	Status       string
+	FileName     string
+	TotalRows    int32
+	ValidRows    json.RawMessage
+	RowErrors    json.RawMessage
+	FailureCode  *string
+	CreatedBy    uuid.UUID
+	CreatedAt    time.Time
+	CommittedAt  *time.Time
+	CommittingAt *time.Time
 }
 
 type Major struct {

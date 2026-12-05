@@ -2,9 +2,12 @@ package user
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+
+	"pjj/internal/platform/config"
 )
 
 type ImportCommitArgs struct {
@@ -22,6 +25,10 @@ type ImportCommitWorker struct {
 	Service *Service
 }
 
+func (w *ImportCommitWorker) Timeout(*river.Job[ImportCommitArgs]) time.Duration {
+	return config.LongJobTimeout
+}
+
 func (w *ImportCommitWorker) Work(ctx context.Context, job *river.Job[ImportCommitArgs]) error {
 	return w.Service.RunImport(ctx, job.Args.ImportID)
 }
@@ -37,5 +44,19 @@ type PurgeImportsWorker struct {
 
 func (w *PurgeImportsWorker) Work(ctx context.Context, _ *river.Job[PurgeImportsArgs]) error {
 	_, err := w.Service.PurgeImports(ctx)
+	return err
+}
+
+type RecoverImportsArgs struct{}
+
+func (RecoverImportsArgs) Kind() string { return "user.recover_imports" }
+
+type RecoverImportsWorker struct {
+	river.WorkerDefaults[RecoverImportsArgs]
+	Service *Service
+}
+
+func (w *RecoverImportsWorker) Work(ctx context.Context, _ *river.Job[RecoverImportsArgs]) error {
+	_, err := w.Service.RecoverStuckImports(ctx)
 	return err
 }

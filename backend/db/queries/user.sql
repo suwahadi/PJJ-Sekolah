@@ -56,7 +56,11 @@ RETURNING *;
 SELECT * FROM import_jobs WHERE id = $1;
 
 -- name: MarkImportCommitting :execrows
-UPDATE import_jobs SET status = 'committing' WHERE id = $1 AND status = 'previewed';
+UPDATE import_jobs SET status = 'committing', committing_at = $2 WHERE id = $1 AND status = 'previewed';
+
+-- name: FailStuckImports :execrows
+UPDATE import_jobs SET status = 'failed', failure_code = sqlc.arg(failure_code)
+WHERE status = 'committing' AND (committing_at IS NULL OR committing_at < sqlc.arg(before)::timestamptz);
 
 -- name: MarkImportCommitted :exec
 UPDATE import_jobs SET status = 'committed', committed_at = $2, failure_code = NULL WHERE id = $1;

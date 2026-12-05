@@ -73,6 +73,7 @@ const (
 	CriticalConcurrency     = 10
 	PushConcurrency         = 10
 	LongJobTimeout          = 15 * time.Minute
+	StuckImportAfter        = 2 * LongJobTimeout
 	APIStatementTimeout     = 15 * time.Second
 	WorkerStatementTimeout  = 15 * time.Minute
 	BackupSpaceFactor       = 1.2
