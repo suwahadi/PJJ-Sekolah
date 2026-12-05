@@ -107,6 +107,7 @@ function Sessions() {
         confirmLabel={t("account.end_session")}
         danger
         pending={end.isPending}
+        error={end.error}
         onConfirm={() => target && end.mutate(target, { onSuccess: () => setTarget(null) })}
         onClose={() => setTarget(null)}
       />

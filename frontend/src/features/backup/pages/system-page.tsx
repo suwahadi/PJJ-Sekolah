@@ -5,7 +5,7 @@ import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { formatBytes, formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, buttonClass } from "../../../shared/ui/button";
-import { EmptyState, Loading, QueryView } from "../../../shared/ui/feedback";
+import { EmptyState, ErrorState, Loading, QueryView } from "../../../shared/ui/feedback";
 import { TextField } from "../../../shared/ui/field";
 import { Icon } from "../../../shared/ui/icon";
 import { Dialog, PageHeader } from "../../../shared/ui/layout";
@@ -221,6 +221,10 @@ export default function SystemPage() {
           </div>
           {backups.isPending ? (
             <Loading />
+          ) : backups.isError ? (
+            <div className="p-4">
+              <ErrorState error={backups.error} onRetry={() => void backups.refetch()} />
+            </div>
           ) : items.length === 0 ? (
             <EmptyState icon="database" title={t("backup.empty")} />
           ) : (

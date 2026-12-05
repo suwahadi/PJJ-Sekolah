@@ -315,6 +315,7 @@ export function QuizTeacherView({ quiz }: { quiz: Quiz }) {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() =>
           remove.mutate(quiz.id, {
             onSuccess: () => void navigate(`/classrooms/${quiz.classroom_id}/quizzes`, { replace: true }),

@@ -45,7 +45,8 @@ export function useExamGuard(options: ExamGuardOptions): ExamGuardState {
         return;
       }
       lastReported = now;
-      void reportExamEvent(attemptId, type, meta).then((response) => {
+      const keepalive = type === "pagehide" || type === "visibility_hidden";
+      void reportExamEvent(attemptId, type, meta, keepalive).then((response) => {
         if (response) {
           reportRef.current?.(response);
         }

@@ -173,6 +173,7 @@ export function YearsSection() {
           }
           confirmLabel={t("ui.delete")}
           pending={deleteYear.isPending}
+          error={deleteYear.error}
           onConfirm={() => deleteYear.mutate(pending.year.id, { onSuccess: close })}
           onClose={close}
         />
@@ -185,6 +186,7 @@ export function YearsSection() {
           message={confirmError ? errorMessage(confirmError) : t("academic.delete_semester_body")}
           confirmLabel={t("ui.delete")}
           pending={deleteSemester.isPending}
+          error={deleteSemester.error}
           onConfirm={() => deleteSemester.mutate(pending.semester.id, { onSuccess: close })}
           onClose={close}
         />
@@ -196,6 +198,7 @@ export function YearsSection() {
           message={confirmError ? errorMessage(confirmError) : t("academic.activate_body")}
           confirmLabel={t("academic.activate")}
           pending={action.isPending}
+          error={action.error}
           onConfirm={() =>
             action.mutate({ id: pending.semester.id, action: { kind: "activate" } }, { onSuccess: close })
           }
@@ -209,6 +212,7 @@ export function YearsSection() {
           message={confirmError ? errorMessage(confirmError) : t("academic.lock_body")}
           confirmLabel={t("academic.lock_grades")}
           pending={action.isPending}
+          error={action.error}
           onConfirm={() =>
             action.mutate({ id: pending.semester.id, action: { kind: "lock" } }, { onSuccess: close })
           }

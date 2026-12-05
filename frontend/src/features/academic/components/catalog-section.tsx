@@ -137,6 +137,7 @@ export function CatalogSection({ kind }: { kind: Kind }) {
         }
         confirmLabel={t("ui.delete")}
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: closeDelete })}
         onClose={closeDelete}
       />

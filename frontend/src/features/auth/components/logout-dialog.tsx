@@ -12,6 +12,7 @@ export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => 
       confirmLabel={t("auth.logout")}
       danger
       pending={logout.isPending}
+      error={logout.error}
       onConfirm={() => logout.mutate()}
       onClose={onClose}
     />

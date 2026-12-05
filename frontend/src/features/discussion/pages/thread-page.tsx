@@ -60,6 +60,7 @@ function PostItem({ post, threadId }: { post: Post; threadId: string }) {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() => remove.mutate(post.id, { onSuccess: () => setConfirm(false) })}
         onClose={() => setConfirm(false)}
       />
@@ -164,6 +165,7 @@ export default function ThreadPage() {
               confirmLabel={t("ui.delete")}
               danger
               pending={removeThread.isPending}
+              error={removeThread.error}
               onConfirm={() =>
                 removeThread.mutate(data.id, {
                   onSuccess: () => void navigate(`/classrooms/${data.classroom_id}/discussions`),

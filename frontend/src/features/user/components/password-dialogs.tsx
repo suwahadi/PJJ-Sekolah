@@ -55,6 +55,7 @@ export function ResetPasswordFlow({
         }
         confirmLabel={t("homeroom.reset_password")}
         pending={reset.isPending}
+        error={reset.error}
         onConfirm={() =>
           target &&
           reset.mutate(target.id, {

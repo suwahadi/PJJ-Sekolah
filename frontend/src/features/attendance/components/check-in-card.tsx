@@ -1,7 +1,9 @@
+import { useRefetchAt } from "../../../shared/hooks/use-refetch-at";
 import { errorMessage } from "../../../shared/lib/errors";
 import { formatTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
+import { ErrorState } from "../../../shared/ui/feedback";
 import { Icon } from "../../../shared/ui/icon";
 import { Alert, Badge, Card } from "../../../shared/ui/surface";
 import { useCheckIn, useMeetingAttendance } from "../api/attendance";
@@ -11,6 +13,10 @@ export function CheckInCard({ meetingId }: { meetingId: string }) {
   const attendance = useMeetingAttendance(meetingId);
   const checkIn = useCheckIn(meetingId);
   const view = attendance.data;
+  useRefetchAt([view?.session.opens_at, view?.session.closes_at], attendance.refetch);
+  if (attendance.isError) {
+    return <ErrorState error={attendance.error} onRetry={() => void attendance.refetch()} />;
+  }
   if (!view) {
     return null;
   }
@@ -23,7 +29,7 @@ export function CheckInCard({ meetingId }: { meetingId: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-extrabold">{t("attendance.title")}</h2>
-          <p className="text-[15px] text-muted">
+          <p className="text-base text-muted">
             {record
               ? t("attendance.recorded_at", { time: formatTime(record.recorded_at) })
               : view.is_open

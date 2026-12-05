@@ -146,6 +146,7 @@ export function AttendanceManager({ meetingId }: { meetingId: string }) {
         message={t("attendance.close_confirm")}
         confirmLabel={t("attendance.close_action")}
         pending={close.isPending}
+        error={close.error}
         onConfirm={() => close.mutate(view.session.id, { onSuccess: () => setClosing(false) })}
         onClose={() => setClosing(false)}
       />

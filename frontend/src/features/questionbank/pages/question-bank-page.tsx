@@ -140,6 +140,7 @@ function QuestionList({ subjectId, filter }: { subjectId: string; filter: Questi
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() => target?.id && remove.mutate(target.id, { onSuccess: () => setTarget(null) })}
         onClose={() => setTarget(null)}
       />

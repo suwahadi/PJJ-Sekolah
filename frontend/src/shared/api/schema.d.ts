@@ -2783,6 +2783,11 @@ export interface components {
       my_attempt_count?: number;
       /** @description Students only */
       my_best_score?: number | null;
+      /**
+       * Format: uuid
+       * @description Students only
+       */
+      open_attempt_id?: string | null;
     };
     /** @enum {string} */
     AttemptStatus: "in_progress" | "locked" | "submitted" | "void";

@@ -211,11 +211,10 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
       <ConfirmDialog
         open={dialog === "logout"}
         title={t("users.logout_all")}
-        message={
-          logout.isError ? errorMessage(logout.error) : t("users.logout_body", { name: account.full_name })
-        }
+        message={t("users.logout_body", { name: account.full_name })}
         confirmLabel={t("users.logout_all")}
         pending={logout.isPending}
+        error={logout.error}
         onConfirm={() => logout.mutate(account.id, { onSuccess: () => setDialog(null) })}
         onClose={close}
       />
@@ -232,6 +231,7 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
         }
         confirmLabel={account.is_active ? t("users.deactivate") : t("users.activate")}
         pending={status.isPending}
+        error={status.error}
         onConfirm={() => status.mutate({ id: account.id, active: !account.is_active }, { onSuccess: close })}
         onClose={close}
       />

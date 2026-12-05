@@ -24,6 +24,7 @@ export interface RequestOptions {
   body?: unknown;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  keepalive?: boolean;
 }
 
 export function readCookie(name: string): string | null {
@@ -79,6 +80,7 @@ export async function request<T>(
             ? (options.body as FormData)
             : JSON.stringify(options.body),
       signal: options.signal ?? null,
+      keepalive: options.keepalive ?? false,
     });
   } catch (cause) {
     throw new NetworkError(String(cause));

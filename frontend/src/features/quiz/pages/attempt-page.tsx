@@ -6,7 +6,6 @@ import type { AttemptView, ExamEventResult } from "../../../shared/api/types";
 import { usePublicSettings } from "../../../shared/hooks/use-branding";
 import { useOnline } from "../../../shared/hooks/use-online";
 import { cn } from "../../../shared/lib/cn";
-import { errorMessage } from "../../../shared/lib/errors";
 import { formatTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
@@ -30,7 +29,7 @@ function ExamFrame({ view, children }: { view: AttemptView; children: React.Reac
   const school = settings.data?.["school.name"] || settings.data?.["branding.app_name"] || t("app.name");
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-brand px-4 py-3 text-brand-on md:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-brand px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-brand-on md:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-accent text-[#12403c] sm:grid">
             <Icon name="school" />
@@ -46,16 +45,22 @@ function ExamFrame({ view, children }: { view: AttemptView; children: React.Reac
   );
 }
 
+const LAST_MINUTE_MS = 60_000;
+
 function Timer({ remaining }: { remaining: number }) {
   const low = remaining <= LOW_TIME_MS;
+  const notice =
+    remaining <= 0 ? "" : remaining <= LAST_MINUTE_MS ? t("quiz.last_minute") : low ? t("quiz.low_time") : "";
   return (
     <div
       role="timer"
-      aria-label={t("quiz.time_left")}
       className={cn("rounded-xl px-3 py-1.5 text-right", low ? "bg-accent text-[#12403c]" : "bg-white/12")}
     >
-      <div className="text-[11px] font-semibold opacity-80">{t("quiz.time_left")}</div>
+      <div className="text-[13px] font-semibold opacity-80">{t("quiz.time_left")}</div>
       <div className="text-[22px] leading-tight font-extrabold tabular-nums">{formatClock(remaining)}</div>
+      <span aria-live="polite" className="sr-only">
+        {notice}
+      </span>
     </div>
   );
 }
@@ -63,18 +68,18 @@ function Timer({ remaining }: { remaining: number }) {
 function SaveStatus({ state, savedAt, pending }: { state: string; savedAt: number | null; pending: number }) {
   if (pending > 0) {
     return (
-      <span className="flex items-center gap-1.5 text-[13px] font-semibold text-accent">
+      <span className="flex items-center gap-1.5 text-sm font-semibold text-accent">
         <Icon name="offline" className="size-4" />
         {t("exam.pending_answers", { count: pending })}
       </span>
     );
   }
   if (state === "saving") {
-    return <span className="text-[13px] opacity-80">{t("quiz.saving")}</span>;
+    return <span className="text-sm opacity-80">{t("quiz.saving")}</span>;
   }
   if (savedAt) {
     return (
-      <span className="flex items-center gap-1.5 text-[13px] opacity-90">
+      <span className="flex items-center gap-1.5 text-sm opacity-90">
         <Icon name="check" className="size-4 text-[#7fd3a8]" />
         {t("quiz.saved_at", { time: formatTime(new Date(savedAt)) })}
       </span>
@@ -88,7 +93,11 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
   const online = useOnline();
   const attempt = view.attempt;
   const items = [...view.items].sort((a, b) => a.position - b.position);
-  const { answers, update, saveState, savedAt, pending, settle } = useAttemptAnswers(attempt.id, items);
+  const refresh = useCallback(() => {
+    void client.invalidateQueries({ queryKey: quizKeys.attempt(attempt.id) });
+  }, [client, attempt.id]);
+  const { answers, update, saveState, savedAt, pending, rejected, dismissRejected, settle } =
+    useAttemptAnswers(attempt.id, items, refresh);
   const submit = useSubmitAttempt(attempt.id);
   const submitKey = useRef(crypto.randomUUID());
   const [current, setCurrent] = useState(0);
@@ -97,10 +106,6 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
   const [blocked, setBlocked] = useState(false);
   const [strikes, setStrikes] = useState<ExamEventResult | null>(null);
   const [started, setStarted] = useState(!view.anti_cheat.require_fullscreen);
-
-  const refresh = useCallback(() => {
-    void client.invalidateQueries({ queryKey: quizKeys.attempt(attempt.id) });
-  }, [client, attempt.id]);
 
   const guard = useExamGuard({
     attemptId: attempt.id,
@@ -161,7 +166,7 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-4 p-6">
         <Card className="flex flex-col gap-4 p-6">
           <h1 className="text-xl font-extrabold">{t("quiz.fullscreen_title")}</h1>
-          <p className="text-[15px] leading-relaxed text-soft">
+          <p className="text-base leading-relaxed text-soft">
             {guard.fullscreenSupported ? t("quiz.fullscreen_body") : t("quiz.fullscreen_unsupported")}
           </p>
           <Button
@@ -190,6 +195,7 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
       current={current}
       onGo={setCurrent}
       layout={layout}
+      onSubmit={() => setConfirming(true)}
     />
   );
 
@@ -200,6 +206,22 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
         <SaveStatus state={saveState} savedAt={savedAt} pending={pending} />
         <Timer remaining={remaining} />
       </div>
+      {rejected > 0 && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 bg-danger-bg px-4 py-2.5 text-sm font-semibold text-danger md:px-8"
+        >
+          <span>{t("exam.rejected_answers", { count: rejected })}</span>
+          <button
+            type="button"
+            onClick={dismissRejected}
+            aria-label={t("ui.close")}
+            className="grid size-11 shrink-0 place-items-center"
+          >
+            <Icon name="x" className="size-4" />
+          </button>
+        </div>
+      )}
       {!online && (
         <div role="status" className="bg-warn-bg px-4 py-2.5 text-sm font-semibold text-warn md:px-8">
           {t("exam.offline_saved")}
@@ -269,7 +291,7 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
           </p>
         </aside>
       </main>
-      <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2.5 border-t border-line bg-surface pt-3 pr-[max(16px,env(safe-area-inset-right))] pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] lg:hidden">
         <Button
           aria-label={t("quiz.previous")}
           onClick={() => setCurrent((index) => Math.max(0, index - 1))}
@@ -306,11 +328,11 @@ function ActiveAttempt({ view }: { view: AttemptView }) {
             </p>
             <p>{t("quiz.submit_final")}</p>
             {blocked && <Alert tone="warn">{t("quiz.submit_blocked_offline")}</Alert>}
-            {submit.isError && <Alert tone="danger">{errorMessage(submit.error)}</Alert>}
           </div>
         }
         confirmLabel={t("quiz.submit")}
         pending={submit.isPending}
+        error={submit.error}
         onConfirm={() => void finish()}
         onClose={() => {
           setConfirming(false);
@@ -329,7 +351,7 @@ function LockedAttempt({ view }: { view: AttemptView }) {
           <Icon name="lock" className="size-7" />
         </span>
         <h1 className="text-xl font-extrabold">{t("exam.locked")}</h1>
-        <p className="text-[15px] text-soft">
+        <p className="text-base text-soft">
           {t("quiz.locked_detail", { count: view.attempt.violation_count })}
         </p>
         <ButtonLink to={`/quizzes/${view.attempt.quiz_id}`}>{t("quiz.back_to_quiz")}</ButtonLink>

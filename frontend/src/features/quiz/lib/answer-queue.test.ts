@@ -47,6 +47,21 @@ describe("answer queue", () => {
     };
     const result = await saveAnswer("attempt-1", "item-1", { option_id: "a", revision: 1 }, send);
     expect(result.rejected).toHaveLength(1);
+    expect(result.rejected[0]?.code).toBe("quiz.attempt_closed");
     expect(await pendingCount("attempt-1")).toBe(0);
+  });
+
+  it("keeps answers in memory when IndexedDB cannot open", async () => {
+    const original = globalThis.indexedDB;
+    Object.defineProperty(globalThis, "indexedDB", { value: undefined, configurable: true });
+    try {
+      const result = await saveAnswer("attempt-2", "item-1", { option_id: "a", revision: 1 }, async () => {
+        throw new NetworkError("offline");
+      });
+      expect(result.remaining).toBe(1);
+      expect(await pendingCount("attempt-2")).toBe(1);
+    } finally {
+      Object.defineProperty(globalThis, "indexedDB", { value: original, configurable: true });
+    }
   });
 });

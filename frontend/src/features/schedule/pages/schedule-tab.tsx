@@ -159,6 +159,7 @@ export default function ScheduleTab() {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() => target && remove.mutate(target.id, { onSuccess: () => setTarget(null) })}
         onClose={() => setTarget(null)}
       />

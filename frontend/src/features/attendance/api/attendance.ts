@@ -12,6 +12,8 @@ export const attendanceKeys = {
   meeting: (meetingId: string) => ["meetings", meetingId, "attendance"] as const,
 };
 
+const NO_SESSION_POLL_MS = 60_000;
+
 export function useMeetingAttendance(meetingId: string) {
   return useQuery({
     queryKey: attendanceKeys.meeting(meetingId),
@@ -25,6 +27,7 @@ export function useMeetingAttendance(meetingId: string) {
         throw error;
       }
     },
+    refetchInterval: (query) => (query.state.data ? false : NO_SESSION_POLL_MS),
   });
 }
 

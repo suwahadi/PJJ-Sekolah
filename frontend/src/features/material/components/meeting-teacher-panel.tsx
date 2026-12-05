@@ -2,13 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import type { Meeting } from "../../../shared/api/types";
-import { errorMessage } from "../../../shared/lib/errors";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
 import { QueryView } from "../../../shared/ui/feedback";
 import { ConfirmDialog } from "../../../shared/ui/layout";
-import { Alert, Card, CardTitle } from "../../../shared/ui/surface";
+import { Card, CardTitle } from "../../../shared/ui/surface";
 import { AttendanceManager } from "../../attendance/components/attendance-manager";
 import { useDeleteMeeting, useMeetingViews } from "../api/meetings";
 import { MeetingState } from "./meeting-state";
@@ -76,7 +75,6 @@ export function MeetingTeacherPanel({ meeting }: { meeting: Meeting }) {
             {t("ui.delete")}
           </Button>
         </div>
-        {remove.isError && <Alert tone="danger">{errorMessage(remove.error)}</Alert>}
       </Card>
       <AttendanceManager meetingId={meeting.id} />
       <Views meetingId={meeting.id} />
@@ -87,6 +85,7 @@ export function MeetingTeacherPanel({ meeting }: { meeting: Meeting }) {
         confirmLabel={t("ui.delete")}
         danger
         pending={remove.isPending}
+        error={remove.error}
         onConfirm={() =>
           remove.mutate(meeting.id, {
             onSuccess: () => void navigate(`/classrooms/${meeting.classroom_id}`, { replace: true }),
