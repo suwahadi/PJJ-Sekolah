@@ -1286,7 +1286,7 @@ export interface paths {
     };
     get: operations["listAttempts"];
     put?: never;
-    /** @description Starts a new attempt, or resumes the open one, and binds it to the current session. The deadline is the earlier of the duration and the quiz close time. Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never included, and review (correct option and explanation) is only present when the quiz allows review and has closed. Scores are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting the device clock. watermark is present when the quiz enables it. */
+    /** @description Starts a new attempt, or resumes the open one, and binds it to the current session. The deadline is the earlier of the duration and the quiz close time. Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never included, and review (correct option and explanation) is only present when the quiz allows review, closes_at plus the submit grace has passed, and no attempt on the quiz can still be answered. Scores are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting the device clock. watermark is present when the quiz enables it. */
     post: operations["startAttempt"];
     delete?: never;
     options?: never;
@@ -1367,7 +1367,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never included, and review (correct option and explanation) is only present when the quiz allows review and has closed. Scores are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting the device clock. watermark is present when the quiz enables it. Staff receive the review for every item. */
+    /** @description Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never included, and review (correct option and explanation) is only present when the quiz allows review, closes_at plus the submit grace has passed, and no attempt on the quiz can still be answered. Scores are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting the device clock. watermark is present when the quiz enables it. Staff receive the review for every item. */
     get: operations["getAttempt"];
     put?: never;
     post?: never;
@@ -1437,7 +1437,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Audited. Unlocks a locked attempt, resets strikes, releases the device binding, and adds `minutes` extra minutes. When the timer does not run while locked, the locked time is added back. */
+    /** @description Audited. Unlocks a locked attempt, resets strikes, releases the device binding, and adds `minutes` extra minutes. When the timer does not run while locked, the locked time is added back. Fails with quiz.time_up once the attempt is past its deadline plus the submit grace. */
     post: operations["unlockAttempt"];
     delete?: never;
     options?: never;
@@ -1454,7 +1454,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Audited. Adds `minutes` to the deadline of an open attempt. */
+    /** @description Audited. Adds `minutes` to the deadline of an open attempt. Fails with quiz.time_up once the attempt is past its deadline plus the submit grace. */
     post: operations["extendAttempt"];
     delete?: never;
     options?: never;
@@ -2781,8 +2781,13 @@ export interface components {
       attempt_count?: number;
       /** @description Students only */
       my_attempt_count?: number;
-      /** @description Students only */
+      /** @description Students only. Null unless the quiz shows scores. */
       my_best_score?: number | null;
+      /**
+       * Format: uuid
+       * @description Students only. The in-progress or locked attempt of the viewer, when one exists.
+       */
+      open_attempt_id?: string | null;
     };
     /** @enum {string} */
     AttemptStatus: "in_progress" | "locked" | "submitted" | "void";
@@ -2929,6 +2934,7 @@ export interface components {
       full_name: string;
       nisn: string | null;
       assignment_avg: number | null;
+      /** @description In the student view, quizzes that hide scores count only after closes_at plus the submit grace. */
       quiz_avg: number | null;
       attendance_pct: number | null;
       assignment_count: number;

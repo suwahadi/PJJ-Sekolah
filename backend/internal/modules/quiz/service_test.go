@@ -355,8 +355,8 @@ func TestAutoSubmitEssayGradingAndAnalysis(t *testing.T) {
 			}
 		}
 	}
-	if err := f.env.Quizzes.AutoSubmit(ctx, attempts[0].ID); err != nil {
-		t.Fatal(err)
+	if wait, err := f.env.Quizzes.AutoSubmit(ctx, attempts[0].ID); err != nil || wait <= 0 {
+		t.Fatal(wait, err)
 	}
 	if still, _ := f.env.Quizzes.View(ctx, f.teacher, attempts[0].ID); still.Attempt.Status != quiz.AttemptInProgress {
 		t.Fatal("auto submit before the deadline must only reschedule")

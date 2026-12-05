@@ -24,7 +24,6 @@ import (
 
 type Classrooms interface {
 	Access(ctx context.Context, actor access.Actor, classroomID uuid.UUID) (classroom.Membership, error)
-	Members(ctx context.Context, actor access.Actor, classroomID uuid.UUID) (classroom.Membership, []classroom.Member, error)
 }
 
 type Questions interface {
@@ -132,11 +131,21 @@ func (s *Service) Get(ctx context.Context, actor access.Actor, id uuid.UUID) (Qu
 	if err != nil {
 		return Quiz{}, err
 	}
-	if membership.IsStudent {
-		item.QuestionIDs = nil
-		item.MyAttemptCount, err = s.repo.StudentAttemptCount(ctx, id, actor.UserID)
+	if !membership.IsStudent {
+		return item, nil
 	}
-	return item, err
+	item.QuestionIDs = nil
+	if item.MyAttemptCount, err = s.repo.StudentAttemptCount(ctx, id, actor.UserID); err != nil {
+		return Quiz{}, err
+	}
+	open, err := s.repo.OpenAttempt(ctx, id, actor.UserID)
+	if err != nil {
+		return Quiz{}, err
+	}
+	if open != nil {
+		item.OpenAttemptID = &open.ID
+	}
+	return item, nil
 }
 
 func (s *Service) antiCheat(ctx context.Context, in AntiCheatInput) (AntiCheat, error) {

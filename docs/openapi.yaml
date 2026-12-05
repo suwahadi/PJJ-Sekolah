@@ -2614,7 +2614,7 @@ paths:
       description: Starts a new attempt, or resumes the open one, and binds it to the current session. The deadline is the earlier
         of the duration and the quiz close time. Attempt view. For students, option IDs are opaque values unique to this attempt,
         correct options are never included, and review (correct option and explanation) is only present when the quiz allows
-        review and has closed. Scores are only present when the quiz shows scores. server_now lets the client display the remaining
+        review, closes_at plus the submit grace has passed, and no attempt on the quiz can still be answered. Scores are only present when the quiz shows scores. server_now lets the client display the remaining
         time without trusting the device clock. watermark is present when the quiz enables it.
       parameters:
       - $ref: '#/components/parameters/ID'
@@ -2782,7 +2782,8 @@ paths:
       - attempts
       operationId: getAttempt
       description: Attempt view. For students, option IDs are opaque values unique to this attempt, correct options are never
-        included, and review (correct option and explanation) is only present when the quiz allows review and has closed. Scores
+        included, and review (correct option and explanation) is only present when the quiz allows review, closes_at plus the submit grace
+        has passed, and no attempt on the quiz can still be answered. Scores
         are only present when the quiz shows scores. server_now lets the client display the remaining time without trusting
         the device clock. watermark is present when the quiz enables it. Staff receive the review for every item.
       parameters:
@@ -2972,7 +2973,8 @@ paths:
       - proctoring
       operationId: unlockAttempt
       description: Audited. Unlocks a locked attempt, resets strikes, releases the device binding, and adds `minutes` extra
-        minutes. When the timer does not run while locked, the locked time is added back.
+        minutes. When the timer does not run while locked, the locked time is added back. Fails with quiz.time_up once
+        the attempt is past its deadline plus the submit grace.
       parameters:
       - $ref: '#/components/parameters/ID'
       - $ref: '#/components/parameters/CSRF'
@@ -3007,7 +3009,8 @@ paths:
       tags:
       - proctoring
       operationId: extendAttempt
-      description: Audited. Adds `minutes` to the deadline of an open attempt.
+      description: Audited. Adds `minutes` to the deadline of an open attempt. Fails with quiz.time_up once the attempt
+        is past its deadline plus the submit grace.
       parameters:
       - $ref: '#/components/parameters/ID'
       - $ref: '#/components/parameters/CSRF'
@@ -6098,7 +6101,13 @@ components:
           type:
           - number
           - 'null'
-          description: Students only
+          description: Students only. Null unless the quiz shows scores.
+        open_attempt_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Students only. The in-progress or locked attempt of the viewer, when one exists.
     AttemptStatus:
       type: string
       enum:
@@ -6492,6 +6501,7 @@ components:
           type:
           - number
           - 'null'
+          description: In the student view, quizzes that hide scores count only after closes_at plus the submit grace.
         attendance_pct:
           type:
           - number

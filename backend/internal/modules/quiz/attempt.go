@@ -6,11 +6,13 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"math/rand/v2"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
 
 	"pjj/internal/modules/questionbank"
 	"pjj/internal/modules/setting"
@@ -18,7 +20,6 @@ import (
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/fault"
-	"pjj/internal/platform/jobs"
 )
 
 func newSeed() int64 {
@@ -158,7 +159,31 @@ func (s *Service) Start(ctx context.Context, actor access.Actor, quizID uuid.UUI
 }
 
 func (s *Service) scheduleAutoSubmit(ctx context.Context, attempt Attempt) error {
-	return s.jobs.Enqueue(ctx, AutoSubmitArgs{AttemptID: attempt.ID}, jobs.At(attempt.DeadlineAt.Add(s.grace(ctx))))
+	return s.jobs.Enqueue(ctx, AutoSubmitArgs{AttemptID: attempt.ID}, &river.InsertOpts{
+		ScheduledAt: attempt.DeadlineAt.Add(s.grace(ctx)),
+		UniqueOpts:  river.UniqueOpts{ByArgs: true},
+	})
+}
+
+func (s *Service) timerPaused(ctx context.Context, attempt Attempt) bool {
+	return attempt.Status == AttemptLocked && !s.settings.Bool(ctx, setting.KeyTimerRunsWhenLocked)
+}
+
+func (s *Service) dueAt(ctx context.Context, attempt Attempt, q Quiz) time.Time {
+	due := attempt.DeadlineAt
+	if s.timerPaused(ctx, attempt) && q.ClosesAt.After(due) {
+		due = q.ClosesAt
+	}
+	return due.Add(s.grace(ctx))
+}
+
+func (s *Service) reviewOpen(ctx context.Context, q Quiz) (bool, error) {
+	cutoff := s.clock.Now().Add(-s.grace(ctx))
+	if cutoff.Before(q.ClosesAt) {
+		return false, nil
+	}
+	live, err := s.repo.HasLiveAttempt(ctx, q.ID, cutoff, s.settings.Bool(ctx, setting.KeyTimerRunsWhenLocked))
+	return !live, err
 }
 
 func (s *Service) bind(ctx context.Context, actor access.Actor, attempt *Attempt) error {
@@ -193,11 +218,11 @@ func (s *Service) View(ctx context.Context, actor access.Actor, attemptID uuid.U
 	if err != nil {
 		return View{}, err
 	}
-	q, err := s.repo.Get(ctx, attempt.QuizID)
+	q, err := s.repo.Settings(ctx, attempt.QuizID)
 	if err != nil {
 		return View{}, err
 	}
-	membership, members, err := s.classrooms.Members(ctx, actor, q.ClassroomID)
+	membership, err := s.classrooms.Access(ctx, actor, q.ClassroomID)
 	if err != nil {
 		return View{}, err
 	}
@@ -215,19 +240,18 @@ func (s *Service) View(ctx context.Context, actor access.Actor, attemptID uuid.U
 		}
 		submitted := attempt.Status == AttemptSubmitted
 		view.ShowScore = submitted && q.ShowScore
-		view.ShowReview = submitted && q.ShowReview && q.ClosedAt(s.clock.Now())
+		if submitted && q.ShowReview {
+			if view.ShowReview, err = s.reviewOpen(ctx, q); err != nil {
+				return View{}, err
+			}
+		}
 		view.ShowKeys = view.ShowReview
 	default:
 		return View{}, fault.ErrNotFound
 	}
 	view.Attempt = attempt
-	for _, member := range members {
-		if member.ID == attempt.StudentID {
-			view.Identity = Identity{Name: member.FullName}
-			if member.NISN != nil {
-				view.Identity.Identifier = *member.NISN
-			}
-		}
+	if view.Identity, err = s.repo.Student(ctx, attempt.StudentID); err != nil {
+		return View{}, err
 	}
 	if view.Items, err = s.repo.Items(ctx, attemptID); err != nil {
 		return View{}, err
@@ -339,7 +363,7 @@ func (s *Service) Event(ctx context.Context, actor access.Actor, attemptID uuid.
 		if !attempt.Open() {
 			return errAttemptClosed
 		}
-		q, err := s.repo.Get(ctx, attempt.QuizID)
+		q, err := s.repo.Settings(ctx, attempt.QuizID)
 		if err != nil {
 			return err
 		}
@@ -425,6 +449,7 @@ func (s *Service) finish(ctx context.Context, attempt Attempt, reason string) (A
 	if err != nil {
 		return Attempt{}, err
 	}
+	scores := make(map[uuid.UUID]float64, len(items))
 	for _, item := range items {
 		answer, ok := answers[item.ID]
 		if !ok || item.Snapshot.Type != typeMCQ {
@@ -434,18 +459,20 @@ func (s *Service) finish(ctx context.Context, attempt Attempt, reason string) (A
 		if correct := item.Snapshot.correctOption(); correct != nil && answer.OptionID != nil && *answer.OptionID == *correct {
 			points = float64(item.MaxPoints)
 		}
-		if err := s.repo.SetAnswerScore(ctx, answer.ID, points); err != nil {
-			return Attempt{}, err
-		}
+		scores[answer.ID] = points
 		answer.Score = &points
 		answers[item.ID] = answer
+	}
+	if err := s.repo.SetAnswerScores(ctx, scores); err != nil {
+		return Attempt{}, err
 	}
 	total, needsReview := score(items, answers)
 	return s.repo.Submit(ctx, attempt.ID, s.clock.Now(), reason, total, needsReview)
 }
 
-func (s *Service) AutoSubmit(ctx context.Context, attemptID uuid.UUID) error {
-	return s.db.InTx(ctx, func(ctx context.Context) error {
+func (s *Service) AutoSubmit(ctx context.Context, attemptID uuid.UUID) (time.Duration, error) {
+	var wait time.Duration
+	err := s.db.InTx(ctx, func(ctx context.Context) error {
 		attempt, err := s.repo.LockAttempt(ctx, attemptID)
 		if database.IsNotFound(err) || fault.HasCode(err, fault.ErrNotFound.Code) {
 			return nil
@@ -453,24 +480,37 @@ func (s *Service) AutoSubmit(ctx context.Context, attemptID uuid.UUID) error {
 		if err != nil || !attempt.Open() {
 			return err
 		}
-		due := attempt.DeadlineAt.Add(s.grace(ctx))
-		if s.clock.Now().Before(due) {
-			return s.scheduleAutoSubmit(ctx, attempt)
+		q, err := s.repo.Settings(ctx, attempt.QuizID)
+		if err != nil {
+			return err
+		}
+		if remaining := s.dueAt(ctx, attempt, q).Sub(s.clock.Now()); remaining > 0 {
+			wait = remaining
+			return nil
 		}
 		_, err = s.finish(ctx, attempt, ReasonTimeout)
 		return err
 	})
+	return wait, err
 }
 
 func (s *Service) SweepOverdue(ctx context.Context) (int, error) {
-	ids, err := s.repo.Overdue(ctx, s.clock.Now().Add(-s.grace(ctx)), config.AttemptSweepBatch)
+	timerRuns := s.settings.Bool(ctx, setting.KeyTimerRunsWhenLocked)
+	ids, err := s.repo.Overdue(ctx, s.clock.Now().Add(-s.grace(ctx)), timerRuns, config.AttemptSweepBatch)
 	if err != nil {
 		return 0, err
 	}
+	submitted := 0
+	var failures []error
 	for _, id := range ids {
-		if err := s.AutoSubmit(ctx, id); err != nil {
-			return 0, err
+		wait, err := s.AutoSubmit(ctx, id)
+		if err != nil {
+			failures = append(failures, err)
+			continue
+		}
+		if wait == 0 {
+			submitted++
 		}
 	}
-	return len(ids), nil
+	return submitted, errors.Join(failures...)
 }

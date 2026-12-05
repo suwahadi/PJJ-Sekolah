@@ -250,7 +250,7 @@ func (c *Container) buildAssessment() {
 		Settings: c.Settings, Limiter: c.Cache, Audit: c.Audit, Jobs: c.Jobs, Clock: c.Clock, Locks: c.Grading,
 		Notifier: c.Notifications,
 	})
-	c.Uploads.RegisterAccess(upload.PurposeQuestion, anyAccess(c.Questions.StaffFileAccess, c.Quizzes.AttemptFileAccess))
+	c.Uploads.RegisterAccess(upload.PurposeQuestion, anyAccess(c.Quizzes.AttemptFileAccess, c.Questions.StaffFileAccess))
 }
 
 func (c *Container) buildCommunication() {

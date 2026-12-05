@@ -124,6 +124,7 @@ type Quiz struct {
 	AttemptCount     int
 	MyAttemptCount   int
 	MyBestScore      *float64
+	OpenAttemptID    *uuid.UUID
 }
 
 func (q Quiz) OpenAt(now time.Time) bool {

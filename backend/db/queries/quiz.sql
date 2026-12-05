@@ -2,7 +2,8 @@
 SELECT q.*,
     (SELECT count(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.status <> 'void')::int AS attempt_count,
     (SELECT count(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.student_id = sqlc.narg(viewer_id) AND a.status <> 'void')::int AS my_attempt_count,
-    (SELECT max(a.score) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.student_id = sqlc.narg(viewer_id) AND a.status = 'submitted')::numeric AS my_best_score
+    (SELECT max(a.score) FROM quiz_attempts a WHERE q.show_score AND a.quiz_id = q.id AND a.student_id = sqlc.narg(viewer_id) AND a.status = 'submitted')::numeric AS my_best_score,
+    (SELECT a.id FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.student_id = sqlc.narg(viewer_id) AND a.status IN ('in_progress', 'locked') LIMIT 1)::uuid AS open_attempt_id
 FROM quizzes q
 WHERE q.classroom_id = sqlc.arg(classroom_id)
   AND (NOT sqlc.arg(published_only)::boolean OR q.status = 'published')
@@ -53,10 +54,9 @@ INSERT INTO quiz_attempts (quiz_id, student_id, attempt_no, seed, session_id, st
 VALUES ($1, $2, $3, $4, $5, 'in_progress', $6, $7)
 RETURNING *;
 
--- name: CreateAttemptItem :one
+-- name: CreateAttemptItems :copyfrom
 INSERT INTO attempt_items (attempt_id, position, question_id, snapshot, option_map, max_points, file_ids)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING *;
+VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: GetAttempt :one
 SELECT * FROM quiz_attempts WHERE id = $1;
@@ -87,8 +87,10 @@ SELECT * FROM attempt_answers WHERE item_id = $1;
 -- name: GetAnswer :one
 SELECT * FROM attempt_answers WHERE id = $1;
 
--- name: SetAnswerScore :exec
-UPDATE attempt_answers SET score = $2 WHERE id = $1;
+-- name: SetAnswerScores :exec
+UPDATE attempt_answers SET score = v.score
+FROM (SELECT unnest(sqlc.arg(ids)::uuid[]) AS id, unnest(sqlc.arg(scores)::numeric[]) AS score) AS v
+WHERE attempt_answers.id = v.id;
 
 -- name: GradeAnswer :one
 UPDATE attempt_answers SET score = $2, graded_by = $3, graded_at = $4 WHERE id = $1 RETURNING *;
@@ -138,7 +140,22 @@ WHERE a.quiz_id = $1
 ORDER BY u.full_name, a.attempt_no;
 
 -- name: ListOverdueAttempts :many
-SELECT id FROM quiz_attempts WHERE status IN ('in_progress', 'locked') AND deadline_at < $1 ORDER BY deadline_at LIMIT $2;
+SELECT a.id FROM quiz_attempts a
+JOIN quizzes q ON q.id = a.quiz_id
+WHERE a.status IN ('in_progress', 'locked') AND a.deadline_at < sqlc.arg(cutoff)
+  AND (a.status = 'in_progress' OR sqlc.arg(timer_runs_when_locked)::boolean OR q.closes_at < sqlc.arg(cutoff))
+ORDER BY a.deadline_at
+LIMIT sqlc.arg(batch);
+
+-- name: QuizHasLiveAttempt :one
+SELECT EXISTS (
+    SELECT 1 FROM quiz_attempts
+    WHERE quiz_id = sqlc.arg(quiz_id) AND status IN ('in_progress', 'locked')
+      AND (deadline_at > sqlc.arg(cutoff) OR (status = 'locked' AND NOT sqlc.arg(timer_runs_when_locked)::boolean))
+);
+
+-- name: GetAttemptStudent :one
+SELECT full_name, nisn FROM users WHERE id = $1;
 
 -- name: ListUngradedEssays :many
 SELECT x.*, i.snapshot, i.max_points, a.student_id, u.full_name AS student_name
@@ -161,7 +178,7 @@ ORDER BY a.id, i.position;
 -- name: StudentHasAttemptFile :one
 SELECT EXISTS (
     SELECT 1 FROM attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id
-    WHERE a.student_id = $1 AND sqlc.arg(file_id)::uuid = ANY (i.file_ids)
+    WHERE a.student_id = $1 AND i.file_ids @> ARRAY[sqlc.arg(file_id)::uuid]
 );
 
 -- name: DeleteExamEventsBefore :execrows

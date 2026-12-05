@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/database/query"
@@ -39,22 +40,46 @@ func (r *Repository) List(ctx context.Context, classroomID uuid.UUID, viewer *uu
 		}
 		item.AttemptCount, item.MyAttemptCount = int(row.AttemptCount), int(row.MyAttemptCount)
 		item.MyBestScore = database.FloatFromNumeric(row.MyBestScore)
+		if row.OpenAttemptID != uuid.Nil {
+			id := row.OpenAttemptID
+			item.OpenAttemptID = &id
+		}
 		out[i] = item
 	}
 	return out, nil
 }
 
-func (r *Repository) Get(ctx context.Context, id uuid.UUID) (Quiz, error) {
+func (r *Repository) Settings(ctx context.Context, id uuid.UUID) (Quiz, error) {
 	row, err := r.db.Q(ctx).GetQuiz(ctx, id)
 	if err != nil {
 		return Quiz{}, database.MapError(err)
 	}
-	out, err := quizFromRow(row)
+	return quizFromRow(row)
+}
+
+func (r *Repository) Get(ctx context.Context, id uuid.UUID) (Quiz, error) {
+	out, err := r.Settings(ctx, id)
 	if err != nil {
 		return Quiz{}, err
 	}
 	out.QuestionIDs, err = r.db.Q(ctx).ListQuizQuestionIDs(ctx, id)
 	return out, err
+}
+
+func (r *Repository) HasLiveAttempt(ctx context.Context, quizID uuid.UUID, cutoff time.Time, timerRunsWhenLocked bool) (bool, error) {
+	return r.db.Q(ctx).QuizHasLiveAttempt(ctx, query.QuizHasLiveAttemptParams{QuizID: quizID, Cutoff: cutoff, TimerRunsWhenLocked: timerRunsWhenLocked})
+}
+
+func (r *Repository) Student(ctx context.Context, id uuid.UUID) (Identity, error) {
+	row, err := r.db.Q(ctx).GetAttemptStudent(ctx, id)
+	if err != nil {
+		return Identity{}, database.MapError(err)
+	}
+	out := Identity{Name: row.FullName}
+	if row.Nisn != nil {
+		out.Identifier = *row.Nisn
+	}
+	return out, nil
 }
 
 type quizRow struct {
@@ -174,6 +199,7 @@ func (r *Repository) CreateAttempt(ctx context.Context, quizID, studentID, sessi
 	if err != nil {
 		return Attempt{}, database.MapError(err)
 	}
+	params := make([]query.CreateAttemptItemsParams, len(items))
 	for i, item := range items {
 		snapshot, err := json.Marshal(item.snapshot)
 		if err != nil {
@@ -187,12 +213,13 @@ func (r *Repository) CreateAttempt(ctx context.Context, quizID, studentID, sessi
 		if fileIDs == nil {
 			fileIDs = []uuid.UUID{}
 		}
-		if _, err := q.CreateAttemptItem(ctx, query.CreateAttemptItemParams{
+		params[i] = query.CreateAttemptItemsParams{
 			AttemptID: row.ID, Position: int32(i), QuestionID: item.questionID, Snapshot: snapshot, OptionMap: optionMap,
 			MaxPoints: int32(item.maxPoints), FileIds: fileIDs,
-		}); err != nil {
-			return Attempt{}, err
 		}
+	}
+	if _, err := q.CreateAttemptItems(ctx, params); err != nil {
+		return Attempt{}, database.MapError(err)
 	}
 	return attemptFromRow(row), nil
 }
@@ -274,8 +301,16 @@ func (r *Repository) Answer(ctx context.Context, id uuid.UUID) (Answer, error) {
 	return answerFromRow(row), nil
 }
 
-func (r *Repository) SetAnswerScore(ctx context.Context, id uuid.UUID, score float64) error {
-	return r.db.Q(ctx).SetAnswerScore(ctx, query.SetAnswerScoreParams{ID: id, Score: database.NumericFromFloat(score)})
+func (r *Repository) SetAnswerScores(ctx context.Context, scores map[uuid.UUID]float64) error {
+	if len(scores) == 0 {
+		return nil
+	}
+	params := query.SetAnswerScoresParams{Ids: make([]uuid.UUID, 0, len(scores)), Scores: make([]pgtype.Numeric, 0, len(scores))}
+	for id, score := range scores {
+		params.Ids = append(params.Ids, id)
+		params.Scores = append(params.Scores, database.NumericFromFloat(score))
+	}
+	return r.db.Q(ctx).SetAnswerScores(ctx, params)
 }
 
 func (r *Repository) GradeAnswer(ctx context.Context, id uuid.UUID, score float64, by uuid.UUID, at time.Time) (Answer, error) {
@@ -383,8 +418,8 @@ func (r *Repository) QuizAttempts(ctx context.Context, quizID uuid.UUID) ([]Atte
 	return out, nil
 }
 
-func (r *Repository) Overdue(ctx context.Context, cutoff time.Time, limit int) ([]uuid.UUID, error) {
-	return r.db.Q(ctx).ListOverdueAttempts(ctx, query.ListOverdueAttemptsParams{DeadlineAt: cutoff, Limit: int32(limit)})
+func (r *Repository) Overdue(ctx context.Context, cutoff time.Time, timerRunsWhenLocked bool, limit int) ([]uuid.UUID, error) {
+	return r.db.Q(ctx).ListOverdueAttempts(ctx, query.ListOverdueAttemptsParams{Cutoff: cutoff, TimerRunsWhenLocked: timerRunsWhenLocked, Batch: int32(limit)})
 }
 
 func (r *Repository) UngradedEssays(ctx context.Context, quizID uuid.UUID) ([]Essay, error) {

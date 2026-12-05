@@ -128,13 +128,7 @@ func (q *Queries) CreateAttempt(ctx context.Context, arg CreateAttemptParams) (Q
 	return i, err
 }
 
-const createAttemptItem = `-- name: CreateAttemptItem :one
-INSERT INTO attempt_items (attempt_id, position, question_id, snapshot, option_map, max_points, file_ids)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, attempt_id, position, question_id, snapshot, option_map, max_points, file_ids
-`
-
-type CreateAttemptItemParams struct {
+type CreateAttemptItemsParams struct {
 	AttemptID  uuid.UUID
 	Position   int32
 	QuestionID uuid.UUID
@@ -142,30 +136,6 @@ type CreateAttemptItemParams struct {
 	OptionMap  json.RawMessage
 	MaxPoints  int32
 	FileIds    []uuid.UUID
-}
-
-func (q *Queries) CreateAttemptItem(ctx context.Context, arg CreateAttemptItemParams) (AttemptItem, error) {
-	row := q.db.QueryRow(ctx, createAttemptItem,
-		arg.AttemptID,
-		arg.Position,
-		arg.QuestionID,
-		arg.Snapshot,
-		arg.OptionMap,
-		arg.MaxPoints,
-		arg.FileIds,
-	)
-	var i AttemptItem
-	err := row.Scan(
-		&i.ID,
-		&i.AttemptID,
-		&i.Position,
-		&i.QuestionID,
-		&i.Snapshot,
-		&i.OptionMap,
-		&i.MaxPoints,
-		&i.FileIds,
-	)
-	return i, err
 }
 
 const createQuiz = `-- name: CreateQuiz :one
@@ -395,6 +365,22 @@ func (q *Queries) GetAttemptItem(ctx context.Context, arg GetAttemptItemParams) 
 		&i.MaxPoints,
 		&i.FileIds,
 	)
+	return i, err
+}
+
+const getAttemptStudent = `-- name: GetAttemptStudent :one
+SELECT full_name, nisn FROM users WHERE id = $1
+`
+
+type GetAttemptStudentRow struct {
+	FullName string
+	Nisn     *string
+}
+
+func (q *Queries) GetAttemptStudent(ctx context.Context, id uuid.UUID) (GetAttemptStudentRow, error) {
+	row := q.db.QueryRow(ctx, getAttemptStudent, id)
+	var i GetAttemptStudentRow
+	err := row.Scan(&i.FullName, &i.Nisn)
 	return i, err
 }
 
@@ -681,16 +667,22 @@ func (q *Queries) ListAttemptItems(ctx context.Context, attemptID uuid.UUID) ([]
 }
 
 const listOverdueAttempts = `-- name: ListOverdueAttempts :many
-SELECT id FROM quiz_attempts WHERE status IN ('in_progress', 'locked') AND deadline_at < $1 ORDER BY deadline_at LIMIT $2
+SELECT a.id FROM quiz_attempts a
+JOIN quizzes q ON q.id = a.quiz_id
+WHERE a.status IN ('in_progress', 'locked') AND a.deadline_at < $1
+  AND (a.status = 'in_progress' OR $2::boolean OR q.closes_at < $1)
+ORDER BY a.deadline_at
+LIMIT $3
 `
 
 type ListOverdueAttemptsParams struct {
-	DeadlineAt time.Time
-	Limit      int32
+	Cutoff              time.Time
+	TimerRunsWhenLocked bool
+	Batch               int32
 }
 
 func (q *Queries) ListOverdueAttempts(ctx context.Context, arg ListOverdueAttemptsParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, listOverdueAttempts, arg.DeadlineAt, arg.Limit)
+	rows, err := q.db.Query(ctx, listOverdueAttempts, arg.Cutoff, arg.TimerRunsWhenLocked, arg.Batch)
 	if err != nil {
 		return nil, err
 	}
@@ -811,7 +803,8 @@ const listQuizzes = `-- name: ListQuizzes :many
 SELECT q.id, q.classroom_id, q.title, q.instructions, q.opens_at, q.closes_at, q.duration_minutes, q.max_attempts, q.shuffle_questions, q.shuffle_options, q.show_score, q.show_review, q.selection_mode, q.package_rules, q.anti_cheat, q.status, q.created_by, q.created_at, q.updated_at,
     (SELECT count(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.status <> 'void')::int AS attempt_count,
     (SELECT count(*) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.student_id = $1 AND a.status <> 'void')::int AS my_attempt_count,
-    (SELECT max(a.score) FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.student_id = $1 AND a.status = 'submitted')::numeric AS my_best_score
+    (SELECT max(a.score) FROM quiz_attempts a WHERE q.show_score AND a.quiz_id = q.id AND a.student_id = $1 AND a.status = 'submitted')::numeric AS my_best_score,
+    (SELECT a.id FROM quiz_attempts a WHERE a.quiz_id = q.id AND a.student_id = $1 AND a.status IN ('in_progress', 'locked') LIMIT 1)::uuid AS open_attempt_id
 FROM quizzes q
 WHERE q.classroom_id = $2
   AND (NOT $3::boolean OR q.status = 'published')
@@ -847,6 +840,7 @@ type ListQuizzesRow struct {
 	AttemptCount     int32
 	MyAttemptCount   int32
 	MyBestScore      pgtype.Numeric
+	OpenAttemptID    uuid.UUID
 }
 
 func (q *Queries) ListQuizzes(ctx context.Context, arg ListQuizzesParams) ([]ListQuizzesRow, error) {
@@ -881,6 +875,7 @@ func (q *Queries) ListQuizzes(ctx context.Context, arg ListQuizzesParams) ([]Lis
 			&i.AttemptCount,
 			&i.MyAttemptCount,
 			&i.MyBestScore,
+			&i.OpenAttemptID,
 		); err != nil {
 			return nil, err
 		}
@@ -1003,24 +998,47 @@ func (q *Queries) NextAttemptNumber(ctx context.Context, arg NextAttemptNumberPa
 	return column_1, err
 }
 
-const setAnswerScore = `-- name: SetAnswerScore :exec
-UPDATE attempt_answers SET score = $2 WHERE id = $1
+const quizHasLiveAttempt = `-- name: QuizHasLiveAttempt :one
+SELECT EXISTS (
+    SELECT 1 FROM quiz_attempts
+    WHERE quiz_id = $1 AND status IN ('in_progress', 'locked')
+      AND (deadline_at > $2 OR (status = 'locked' AND NOT $3::boolean))
+)
 `
 
-type SetAnswerScoreParams struct {
-	ID    uuid.UUID
-	Score pgtype.Numeric
+type QuizHasLiveAttemptParams struct {
+	QuizID              uuid.UUID
+	Cutoff              time.Time
+	TimerRunsWhenLocked bool
 }
 
-func (q *Queries) SetAnswerScore(ctx context.Context, arg SetAnswerScoreParams) error {
-	_, err := q.db.Exec(ctx, setAnswerScore, arg.ID, arg.Score)
+func (q *Queries) QuizHasLiveAttempt(ctx context.Context, arg QuizHasLiveAttemptParams) (bool, error) {
+	row := q.db.QueryRow(ctx, quizHasLiveAttempt, arg.QuizID, arg.Cutoff, arg.TimerRunsWhenLocked)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const setAnswerScores = `-- name: SetAnswerScores :exec
+UPDATE attempt_answers SET score = v.score
+FROM (SELECT unnest($1::uuid[]) AS id, unnest($2::numeric[]) AS score) AS v
+WHERE attempt_answers.id = v.id
+`
+
+type SetAnswerScoresParams struct {
+	Ids    []uuid.UUID
+	Scores []pgtype.Numeric
+}
+
+func (q *Queries) SetAnswerScores(ctx context.Context, arg SetAnswerScoresParams) error {
+	_, err := q.db.Exec(ctx, setAnswerScores, arg.Ids, arg.Scores)
 	return err
 }
 
 const studentHasAttemptFile = `-- name: StudentHasAttemptFile :one
 SELECT EXISTS (
     SELECT 1 FROM attempt_items i JOIN quiz_attempts a ON a.id = i.attempt_id
-    WHERE a.student_id = $1 AND $2::uuid = ANY (i.file_ids)
+    WHERE a.student_id = $1 AND i.file_ids @> ARRAY[$2::uuid]
 )
 `
 

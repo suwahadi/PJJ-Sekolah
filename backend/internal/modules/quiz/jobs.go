@@ -19,7 +19,11 @@ type AutoSubmitWorker struct {
 }
 
 func (w *AutoSubmitWorker) Work(ctx context.Context, job *river.Job[AutoSubmitArgs]) error {
-	return w.Service.AutoSubmit(ctx, job.Args.AttemptID)
+	wait, err := w.Service.AutoSubmit(ctx, job.Args.AttemptID)
+	if err != nil || wait <= 0 {
+		return err
+	}
+	return river.JobSnooze(wait)
 }
 
 type SweepArgs struct{}
