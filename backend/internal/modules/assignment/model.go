@@ -27,6 +27,7 @@ const (
 	codeFileSize       = "assignment.file_too_large"
 	auditEntity        = "submission"
 	auditGrade         = "submission.graded"
+	auditFilesPurged   = "submission.files_purged"
 )
 
 var (

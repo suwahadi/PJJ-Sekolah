@@ -26,12 +26,30 @@ func (s *Service) partialPath(id uuid.UUID) string {
 	return filepath.Join(s.dir, "."+id.String()+partialSuffix)
 }
 
-func (s *Service) ensureSpace(ctx context.Context) error {
+func (s *Service) spaceNeeded(ctx context.Context, includeFiles bool) (uint64, error) {
 	last, err := s.repo.LatestSucceeded(ctx)
-	if err != nil || last == nil || last.SizeBytes == nil {
+	if err != nil {
+		return 0, err
+	}
+	var need uint64
+	if last != nil && last.SizeBytes != nil {
+		need = uint64(float64(*last.SizeBytes) * config.BackupSpaceFactor)
+	}
+	if !includeFiles {
+		return need, nil
+	}
+	fresh, err := s.newObjectBytes(ctx)
+	if err != nil {
+		return 0, failAt(failObjects, err)
+	}
+	return need + uint64(float64(fresh)*config.BackupSpaceFactor), nil
+}
+
+func (s *Service) ensureSpace(ctx context.Context, includeFiles bool) error {
+	need, err := s.spaceNeeded(ctx, includeFiles)
+	if err != nil || need == 0 {
 		return err
 	}
-	need := uint64(float64(*last.SizeBytes) * config.BackupSpaceFactor)
 	if enough, err := s.hasSpace(need); err != nil || enough {
 		return err
 	}

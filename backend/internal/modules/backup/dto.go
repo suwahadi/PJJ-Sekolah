@@ -80,6 +80,12 @@ type statusResponse struct {
 	CertificateExpiresAt *time.Time      `json:"certificate_expires_at"`
 	CertificateExpiring  bool            `json:"certificate_expiring"`
 	MaintenanceMode      bool            `json:"maintenance_mode"`
+	Storage              *storageStatus  `json:"storage"`
+}
+
+type storageStatus struct {
+	Backend        string `json:"backend"`
+	PendingObjects int64  `json:"pending_objects"`
 }
 
 func toStatus(s Status) statusResponse {
@@ -91,6 +97,9 @@ func toStatus(s Status) statusResponse {
 	}
 	if s.Disk != nil {
 		out.Disk = &diskResponse{TotalBytes: s.Disk.TotalBytes, FreeBytes: s.Disk.FreeBytes}
+	}
+	if s.Storage != nil {
+		out.Storage = &storageStatus{Backend: s.Storage.Backend, PendingObjects: s.Storage.Pending}
 	}
 	return out
 }

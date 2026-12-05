@@ -9,6 +9,7 @@ import (
 
 	"pjj/internal/platform/database/query"
 	"pjj/internal/platform/fault"
+	"pjj/internal/platform/storage"
 )
 
 const (
@@ -45,6 +46,7 @@ var (
 	errChecksum        = fault.New(fault.Conflict, "backup.checksum_mismatch")
 	errCorrupt         = fault.New(fault.Conflict, "backup.corrupt")
 	errDiskFull        = fault.New(fault.Unavailable, "backup.disk_full")
+	errObjectsMissing  = fault.New(fault.Conflict, "backup.objects_missing")
 )
 
 type Backup query.Backup
@@ -76,6 +78,7 @@ type Status struct {
 	CertificateExpiring bool
 	Maintenance         bool
 	BackupEnabled       bool
+	Storage             *storage.Migration
 }
 
 type stage struct {

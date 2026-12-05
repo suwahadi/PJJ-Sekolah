@@ -218,6 +218,34 @@ func (q *Queries) DeleteAssignment(ctx context.Context, id uuid.UUID) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const deleteExpiredSubmissionFiles = `-- name: DeleteExpiredSubmissionFiles :execrows
+DELETE FROM submission_files
+WHERE (submission_id, file_id) IN (
+    SELECT x.submission_id, x.file_id
+    FROM submission_files x
+    JOIN submissions s ON s.id = x.submission_id
+    JOIN assignments a ON a.id = s.assignment_id
+    JOIN classrooms c ON c.id = a.classroom_id
+    JOIN semesters m ON m.id = c.semester_id
+    JOIN academic_years y ON y.id = m.academic_year_id
+    WHERE m.grades_locked_at IS NOT NULL AND y.ends_on < $1::date
+    LIMIT $2
+)
+`
+
+type DeleteExpiredSubmissionFilesParams struct {
+	EndedBefore time.Time
+	Batch       int32
+}
+
+func (q *Queries) DeleteExpiredSubmissionFiles(ctx context.Context, arg DeleteExpiredSubmissionFilesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredSubmissionFiles, arg.EndedBefore, arg.Batch)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAssignment = `-- name: GetAssignment :one
 SELECT id, classroom_id, title, instructions, due_at, max_score, submission_type, allowed_types, max_file_mb, max_files, allow_late, status, publish_at, created_by, created_at, updated_at FROM assignments WHERE id = $1
 `
@@ -373,7 +401,7 @@ func (q *Queries) GradeSubmission(ctx context.Context, arg GradeSubmissionParams
 }
 
 const listAssignmentAttachments = `-- name: ListAssignmentAttachments :many
-SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at FROM assignment_attachments a JOIN files f ON f.id = a.file_id
+SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at, f.backend FROM assignment_attachments a JOIN files f ON f.id = a.file_id
 WHERE a.assignment_id = $1 ORDER BY a.position
 `
 
@@ -400,6 +428,7 @@ func (q *Queries) ListAssignmentAttachments(ctx context.Context, assignmentID uu
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}
@@ -630,7 +659,7 @@ func (q *Queries) ListStudentSubmissions(ctx context.Context, arg ListStudentSub
 }
 
 const listSubmissionFiles = `-- name: ListSubmissionFiles :many
-SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at FROM submission_files x JOIN files f ON f.id = x.file_id
+SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at, f.backend FROM submission_files x JOIN files f ON f.id = x.file_id
 WHERE x.submission_id = $1 ORDER BY x.position
 `
 
@@ -657,6 +686,7 @@ func (q *Queries) ListSubmissionFiles(ctx context.Context, submissionID uuid.UUI
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}

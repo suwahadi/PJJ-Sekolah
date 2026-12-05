@@ -47,6 +47,8 @@ Beranda admin menampilkan peringatan bila backup gagal, backup belum diunduh mel
 
 Backup hanya tersimpan di disk server yang sama. Bila server rusak, satu-satunya salinan yang selamat adalah backup yang sudah Anda unduh.
 
+File di server bersifat bertahap: setiap arsip hanya berisi database dan daftar file, sedangkan isi file disimpan sekali di `BACKUP_HOST_DIR/objects`. Jangan menyalin arsip `.pjjbak` langsung dari folder itu untuk salinan luar server. Selalu unduh lewat panel, karena hasil unduhan adalah arsip lengkap berisi database dan semua file.
+
 ## 4. Update aplikasi
 
 ```sh
@@ -86,7 +88,7 @@ Setelah pemulihan, semua pengguna perlu login ulang.
 
 ## 6. Pindah ke server baru
 
-1. Unduh backup terbaru dari server lama.
+1. Unduh backup terbaru dari server lama lewat panel (bukan salin dari folder backup).
 2. Pasang server baru sesuai bagian 2.
 3. Ganti `APP_MASTER_KEY` di `deploy/.env` server baru dengan kunci dari server lama, lalu jalankan `docker compose --project-directory deploy -f deploy/compose.yaml up -d`.
 4. Salin file backup ke `/var/backups/pjj/` di server baru, ubah pemiliknya dengan `chown 10001:10001 <file>`, lalu pulihkan dengan `restore.sh` (bagian 5).

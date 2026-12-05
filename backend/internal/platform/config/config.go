@@ -69,6 +69,15 @@ const (
 	OrphanClaimGrace           = OrphanFileTTL - time.Hour
 	FilePurgeBudget            = 5 * time.Minute
 	StalePurgingAfter          = time.Hour
+	ObjectMigrationBatch       = 100
+	ObjectMigrationBudget      = 10 * time.Minute
+	ObjectMigrationCheck       = time.Hour
+	ObjectMigrationDelay       = 30 * time.Second
+	ObjectReconcileTimeout     = time.Hour
+	ObjectReconcileGrace       = 48 * time.Hour
+	ObjectReconcileBatch       = 500
+	ObjectReconcileEvery       = 7 * 24 * time.Hour
+	SubmissionRetentionBatch   = 500
 	UploadReadTimeout          = 15 * time.Minute
 	ImageEncodeSlots           = 2
 	HashMemoryBudgetKiB        = 256 << 10

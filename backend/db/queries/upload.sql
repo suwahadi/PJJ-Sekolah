@@ -1,6 +1,6 @@
 -- name: CreateFile :one
-INSERT INTO files (object_key, original_name, extension, mime, size, sha256, owner_id, purpose, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO files (object_key, original_name, extension, mime, size, sha256, owner_id, purpose, created_at, backend)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING *;
 
 -- name: GetFile :one
@@ -56,3 +56,30 @@ SELECT * FROM files WHERE purging_at IS NOT NULL AND purging_at < $1 ORDER BY pu
 
 -- name: DeletePurgingFile :execrows
 DELETE FROM files WHERE id = $1 AND purging_at IS NOT NULL;
+
+-- name: CountFilesOutsideBackend :one
+SELECT count(*) FROM files WHERE backend <> $1 AND purging_at IS NULL;
+
+-- name: ListFilesOutsideBackend :many
+SELECT * FROM files
+WHERE backend <> sqlc.arg(backend) AND purging_at IS NULL AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(batch);
+
+-- name: MoveFileBackend :execrows
+UPDATE files SET backend = sqlc.arg(target)
+WHERE id = sqlc.arg(id) AND backend = sqlc.arg(source) AND purging_at IS NULL;
+
+-- name: ListLiveFiles :many
+SELECT * FROM files
+WHERE purging_at IS NULL AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(batch);
+
+-- name: AdoptFileBackend :execrows
+UPDATE files SET backend = sqlc.arg(backend)
+WHERE object_key = ANY(sqlc.arg(object_keys)::text[]);
+
+-- name: ListFileKeysInBackend :many
+SELECT object_key FROM files
+WHERE backend = sqlc.arg(backend) AND object_key = ANY(sqlc.arg(object_keys)::text[]);

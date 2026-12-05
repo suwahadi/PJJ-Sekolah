@@ -6,6 +6,7 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"pjj/internal/modules/assignment"
 	"pjj/internal/modules/attendance"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/auth"
@@ -33,6 +34,9 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &user.RecoverImportsWorker{Service: c.Users})
 	river.AddWorker(workers, &upload.PurgeOrphansWorker{Service: c.Uploads})
 	river.AddWorker(workers, &upload.PurgeDetachedWorker{Service: c.Uploads})
+	river.AddWorker(workers, &upload.MigrateObjectsWorker{Service: c.Uploads})
+	river.AddWorker(workers, &upload.ReconcileBucketWorker{Service: c.Uploads})
+	river.AddWorker(workers, &assignment.PurgeFilesWorker{Service: c.Assignments})
 	river.AddWorker(workers, &attendance.FinalizeWorker{Service: c.Attendance})
 	river.AddWorker(workers, &grading.RefreshWorker{Service: c.Grading})
 	river.AddWorker(workers, &grading.SnapshotWorker{Service: c.Grading})
@@ -58,6 +62,9 @@ func (c *Container) periodicJobs() []jobs.Periodic {
 		{Every: config.LongJobTimeout, Args: user.RecoverImportsArgs{}, RunOnStart: true},
 		{Every: time.Hour, Args: upload.PurgeOrphansArgs{}},
 		{Every: 24 * time.Hour, Args: upload.PurgeDetachedArgs{}},
+		{Every: config.ObjectMigrationCheck, Args: upload.MigrateObjectsArgs{}},
+		{Every: config.ObjectReconcileEvery, Args: upload.ReconcileBucketArgs{}},
+		{Every: 24 * time.Hour, Args: assignment.PurgeFilesArgs{}},
 		{Every: time.Minute, Args: attendance.FinalizeArgs{}, RunOnStart: true},
 		{Every: time.Minute, Args: quiz.SweepArgs{}, RunOnStart: true},
 		{Every: 24 * time.Hour, Args: quiz.PurgeEventsArgs{}},

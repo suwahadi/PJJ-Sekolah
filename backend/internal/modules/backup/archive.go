@@ -18,12 +18,14 @@ import (
 const (
 	archiveMagic   = "PJJBAK\x00\x01"
 	archiveFormat  = 1
+	formatObjects  = 2
 	tagEntry       = 'E'
 	tagEnd         = 'Z'
 	maxEntryName   = 1024
 	manifestEntry  = "manifest.json"
 	databaseEntry  = "database.dump"
 	objectPrefix   = "objects/"
+	objectsEntry   = "objects.json"
 	maxManifestLen = 64 << 20
 )
 
@@ -128,7 +130,6 @@ func (a *archiveWriter) Add(name string, r io.Reader) error {
 }
 
 func (a *archiveWriter) Finish(m Manifest) error {
-	m.Format = archiveFormat
 	m.Entries = a.sums
 	raw, err := json.Marshal(m)
 	if err != nil {
@@ -234,6 +235,18 @@ func (c *countingHash) Write(p []byte) (int, error) {
 	return c.Hash.Write(p)
 }
 
+func parseManifest(r io.Reader) (*Manifest, error) {
+	raw, err := io.ReadAll(io.LimitReader(r, maxManifestLen))
+	if err != nil {
+		return nil, err
+	}
+	var parsed Manifest
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return nil, errArchiveCorrupt
+	}
+	return &parsed, nil
+}
+
 func verifyArchive(r io.Reader) (Manifest, error) {
 	archive, err := newArchiveReader(r)
 	if err != nil {
@@ -253,15 +266,9 @@ func verifyArchive(r io.Reader) (Manifest, error) {
 			return Manifest{}, errArchiveCorrupt
 		}
 		if name == manifestEntry {
-			raw, err := io.ReadAll(io.LimitReader(entry, maxManifestLen))
-			if err != nil {
+			if manifest, err = parseManifest(entry); err != nil {
 				return Manifest{}, err
 			}
-			var parsed Manifest
-			if err := json.Unmarshal(raw, &parsed); err != nil {
-				return Manifest{}, errArchiveCorrupt
-			}
-			manifest = &parsed
 			continue
 		}
 		digest := &countingHash{Hash: sha256.New()}
@@ -270,7 +277,7 @@ func verifyArchive(r io.Reader) (Manifest, error) {
 		}
 		seen = append(seen, EntrySum{Name: name, Size: digest.size, SHA256: hex.EncodeToString(digest.Sum(nil))})
 	}
-	if manifest == nil || manifest.Format != archiveFormat || len(manifest.Entries) != len(seen) {
+	if manifest == nil || (manifest.Format != archiveFormat && manifest.Format != formatObjects) || len(manifest.Entries) != len(seen) {
 		return Manifest{}, errArchiveCorrupt
 	}
 	for i, entry := range seen {

@@ -3,7 +3,9 @@ package upload
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -22,10 +24,13 @@ import (
 )
 
 type Store interface {
-	Put(ctx context.Context, key string, body io.Reader, size int64, contentType string) error
-	Get(ctx context.Context, key string) (io.ReadCloser, error)
-	Delete(ctx context.Context, key string) error
-	PresignDownload(ctx context.Context, key, filename, contentType string, inline bool) (string, error)
+	ActiveBackend(ctx context.Context) (string, error)
+	Backends(ctx context.Context) ([]string, error)
+	PutIn(ctx context.Context, backend, key string, body io.Reader, size int64, contentType string) error
+	GetFrom(ctx context.Context, backend, key string) (io.ReadCloser, error)
+	DeleteFrom(ctx context.Context, backend, key string) error
+	PresignFrom(ctx context.Context, backend, key, filename, contentType string, inline bool) (string, error)
+	WalkIn(ctx context.Context, backend string, fn func(storage.Object) error) error
 }
 
 type Settings interface {
@@ -45,6 +50,7 @@ type Deps struct {
 	Settings Settings
 	Limiter  Limiter
 	Clock    clock.Clock
+	Logger   *slog.Logger
 }
 
 type Service struct {
@@ -53,6 +59,7 @@ type Service struct {
 	settings Settings
 	limiter  Limiter
 	clock    clock.Clock
+	logger   *slog.Logger
 
 	mu     sync.RWMutex
 	checks map[string]AccessCheck
@@ -60,7 +67,7 @@ type Service struct {
 
 func NewService(d Deps) *Service {
 	return &Service{
-		repo: d.Repo, store: d.Store, settings: d.Settings, limiter: d.Limiter, clock: d.Clock,
+		repo: d.Repo, store: d.Store, settings: d.Settings, limiter: d.Limiter, clock: d.Clock, logger: d.Logger,
 		checks: map[string]AccessCheck{},
 	}
 }
@@ -173,16 +180,20 @@ func (s *Service) Upload(ctx context.Context, actor access.Actor, purpose, fileN
 		content, size, mime, ext = bytes.NewReader(encoded), int64(len(encoded)), "image/webp", "webp"
 		name = replaceExtension(name, ext)
 	}
+	backend, err := s.store.ActiveBackend(ctx)
+	if err != nil {
+		return File{}, err
+	}
 	key := storage.NewObjectKey(purpose)
-	if err := s.store.Put(ctx, key, content, size, mime); err != nil {
+	if err := s.store.PutIn(ctx, backend, key, content, size, mime); err != nil {
 		return File{}, err
 	}
 	created, err := s.repo.Create(ctx, query.CreateFileParams{
 		ObjectKey: key, OriginalName: name, Extension: ext, Mime: mime, Size: size, Sha256: spooledFile.sha256,
-		OwnerID: actor.UserID, Purpose: purpose, CreatedAt: s.clock.Now(),
+		OwnerID: actor.UserID, Purpose: purpose, CreatedAt: s.clock.Now(), Backend: backend,
 	})
 	if err != nil {
-		_ = s.store.Delete(context.WithoutCancel(ctx), key)
+		_ = s.store.DeleteFrom(context.WithoutCancel(ctx), backend, key)
 		return File{}, err
 	}
 	return created, nil
@@ -270,7 +281,7 @@ func (s *Service) DownloadURL(ctx context.Context, actor access.Actor, id uuid.U
 		return "", fault.ErrNotFound
 	}
 	inline = inline && (IsImageExtension(file.Extension) || file.Extension == "pdf")
-	return s.store.PresignDownload(ctx, file.ObjectKey, file.OriginalName, file.Mime, inline)
+	return s.store.PresignFrom(ctx, file.Backend, file.ObjectKey, file.OriginalName, file.Mime, inline)
 }
 
 type purgeBatch func(ctx context.Context, now time.Time) ([]File, error)
@@ -323,7 +334,7 @@ func (s *Service) finishStalePurges(ctx context.Context) (int, error) {
 func (s *Service) deleteMarked(ctx context.Context, files []File) (int, error) {
 	removed := 0
 	for _, file := range files {
-		if err := s.store.Delete(ctx, file.ObjectKey); err != nil {
+		if err := s.store.DeleteFrom(ctx, file.Backend, file.ObjectKey); err != nil && !errors.Is(err, storage.ErrBackendUnavailable) {
 			return removed, err
 		}
 		affected, err := s.repo.DeletePurging(ctx, file.ID)
@@ -340,7 +351,7 @@ func (s *Service) source(ctx context.Context, id uuid.UUID) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	body, err := s.store.Get(ctx, file.ObjectKey)
+	body, err := s.store.GetFrom(ctx, file.Backend, file.ObjectKey)
 	if err != nil {
 		return nil, err
 	}

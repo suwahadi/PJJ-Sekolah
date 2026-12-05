@@ -147,7 +147,7 @@ func (q *Queries) ListMaterialViews(ctx context.Context, meetingID uuid.UUID) ([
 }
 
 const listMeetingAttachments = `-- name: ListMeetingAttachments :many
-SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at FROM meeting_attachments a JOIN files f ON f.id = a.file_id
+SELECT f.id, f.object_key, f.original_name, f.extension, f.mime, f.size, f.sha256, f.owner_id, f.purpose, f.attached_at, f.created_at, f.last_claimed_at, f.purging_at, f.backend FROM meeting_attachments a JOIN files f ON f.id = a.file_id
 WHERE a.meeting_id = $1 ORDER BY a.position
 `
 
@@ -174,6 +174,7 @@ func (q *Queries) ListMeetingAttachments(ctx context.Context, meetingID uuid.UUI
 			&i.CreatedAt,
 			&i.LastClaimedAt,
 			&i.PurgingAt,
+			&i.Backend,
 		); err != nil {
 			return nil, err
 		}

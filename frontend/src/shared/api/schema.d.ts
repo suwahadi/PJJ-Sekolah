@@ -2014,7 +2014,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Records downloaded_at and writes an audit entry. 409 when the backup has not succeeded or the file is gone. */
+    /** @description Records downloaded_at and writes an audit entry. 409 when the backup has not succeeded or the file is gone. The response is always a self-contained archive with the database and every file, suitable for offsite copies. Backups that keep their files in the incremental object store are assembled on the fly, so they are sent without Content-Length and without range support. */
     get: operations["downloadBackup"];
     put?: never;
     post?: never;
@@ -3302,6 +3302,12 @@ export interface components {
       /** @description True when the certificate expires within the warning window defined in platform/config, or has already expired */
       certificate_expiring: boolean;
       maintenance_mode: boolean;
+      /** @description Active object storage backend and the number of files still stored on the other backend. Null when the storage settings cannot be read. */
+      storage: null | {
+        /** @enum {string} */
+        backend: "local" | "external";
+        pending_objects: number;
+      };
     };
     WebManifest: {
       id: string;
@@ -7879,7 +7885,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Encrypted backup archive, streamed. Range requests are supported. */
+      /** @description Encrypted self-contained backup archive, streamed. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -7888,7 +7894,7 @@ export interface operations {
           "application/octet-stream": string;
         };
       };
-      /** @description Partial content */
+      /** @description Partial content, only for backups written before the incremental object store. */
       206: {
         headers: {
           [name: string]: unknown;

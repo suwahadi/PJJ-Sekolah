@@ -223,6 +223,7 @@ type File struct {
 	CreatedAt     time.Time
 	LastClaimedAt *time.Time
 	PurgingAt     *time.Time
+	Backend       string
 }
 
 type FinalGrade struct {

@@ -1,9 +1,11 @@
 package backup
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -30,9 +32,12 @@ import (
 )
 
 type Objects interface {
-	Walk(ctx context.Context, fn func(storage.Object) error) error
-	Get(ctx context.Context, key string) (io.ReadCloser, error)
-	Put(ctx context.Context, key string, body io.Reader, size int64, contentType string) error
+	EachObject(ctx context.Context, fn func(storage.FileRef) error) error
+	OpenObject(ctx context.Context, ref storage.FileRef) (io.ReadCloser, error)
+	RestoreObject(ctx context.Context, key string, body io.Reader, size int64) (string, error)
+	AdoptRestored(ctx context.Context, backend string, keys []string) error
+	Reconcile(ctx context.Context, before time.Time, keep map[string]bool) (int, error)
+	MigrationStatus(ctx context.Context) (storage.Migration, error)
 }
 
 type Keys interface {
@@ -264,7 +269,7 @@ func (s *Service) write(ctx context.Context, b Backup) (finished, error) {
 		return finished{}, err
 	}
 	name := s.fileName(b, s.clock.Now(), s.settings.Location(ctx))
-	if err := s.ensureSpace(ctx); err != nil {
+	if err := s.ensureSpace(ctx, b.IncludeFiles); err != nil {
 		return finished{}, err
 	}
 	partial := s.partialPath(b.ID)
@@ -314,26 +319,25 @@ func (s *Service) pack(ctx context.Context, w io.Writer, b Backup, schema int64)
 	if err != nil {
 		return 0, failAt(failWrite, err)
 	}
-	objects := 0
+	var entries []ObjectEntry
 	if b.IncludeFiles {
-		err := s.objects.Walk(ctx, func(object storage.Object) error {
-			body, err := s.objects.Get(ctx, object.Key)
-			if err != nil {
-				return err
-			}
-			defer func() { _ = body.Close() }()
-			objects++
-			return archive.Add(objectPrefix+object.Key, body)
-		})
-		if err != nil {
+		if entries, err = s.storeObjects(ctx); err != nil {
 			return 0, failAt(failObjects, err)
 		}
+	}
+	list, err := json.Marshal(entries)
+	if err != nil {
+		return 0, failAt(failWrite, err)
+	}
+	if err := archive.Add(objectsEntry, bytes.NewReader(list)); err != nil {
+		return 0, failAt(failWrite, err)
 	}
 	if err := s.addDatabase(ctx, archive); err != nil {
 		return 0, err
 	}
 	manifest := Manifest{
-		AppVersion: config.Version, SchemaVersion: schema, CreatedAt: s.clock.Now().UTC(), IncludeFiles: b.IncludeFiles, Objects: objects,
+		Format: formatObjects, AppVersion: config.Version, SchemaVersion: schema, CreatedAt: s.clock.Now().UTC(),
+		IncludeFiles: b.IncludeFiles, Objects: len(entries),
 	}
 	if err := archive.Finish(manifest); err != nil {
 		return 0, failAt(failWrite, err)
@@ -344,7 +348,7 @@ func (s *Service) pack(ctx context.Context, w io.Writer, b Backup, schema int64)
 	if err := sealed.Close(); err != nil {
 		return 0, failAt(failWrite, err)
 	}
-	return objects, nil
+	return len(entries), nil
 }
 
 func (s *Service) addDatabase(ctx context.Context, archive *archiveWriter) error {
@@ -386,21 +390,36 @@ func (s *Service) pruneKeeping(ctx context.Context, keep int) error {
 			return err
 		}
 	}
-	return nil
+	return s.sweepObjects(ctx)
 }
 
-func (s *Service) Open(ctx context.Context, actor access.Actor, id uuid.UUID) (Backup, *os.File, error) {
+type Export struct {
+	Backup      Backup
+	File        *os.File
+	Incremental bool
+	path        string
+}
+
+func (e *Export) Close() {
+	_ = e.File.Close()
+}
+
+func (s *Service) Open(ctx context.Context, actor access.Actor, id uuid.UUID) (*Export, error) {
 	b, err := s.repo.Get(ctx, id)
 	if err != nil {
-		return Backup{}, nil, err
+		return nil, err
 	}
 	full, err := s.path(b)
 	if err != nil {
-		return Backup{}, nil, err
+		return nil, err
+	}
+	_, incremental, err := s.objectList(full)
+	if err != nil {
+		return nil, failAt(errCorrupt.Code, err)
 	}
 	file, err := os.Open(full)
 	if err != nil {
-		return Backup{}, nil, errFileMissing
+		return nil, errFileMissing
 	}
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
 		if err := s.repo.MarkDownloaded(ctx, b.ID, s.clock.Now()); err != nil {
@@ -410,9 +429,92 @@ func (s *Service) Open(ctx context.Context, actor access.Actor, id uuid.UUID) (B
 	})
 	if err != nil {
 		_ = file.Close()
-		return Backup{}, nil, err
+		return nil, err
 	}
-	return b, file, nil
+	return &Export{Backup: b, File: file, Incremental: incremental, path: full}, nil
+}
+
+func (s *Service) WriteFull(ctx context.Context, export *Export, w io.Writer) error {
+	err := s.writeFull(ctx, export.path, w)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "backup export failed", "backup_id", export.Backup.ID, "error", err)
+	}
+	return err
+}
+
+func (s *Service) writeFull(ctx context.Context, path string, w io.Writer) error {
+	opened, err := s.openArchive(path)
+	if err != nil {
+		return err
+	}
+	defer opened.Close()
+	entries, _, err := readObjectList(opened.archive)
+	if err != nil {
+		return err
+	}
+	sealed, err := crypto.NewSealWriter(w, s.keys.BackupKey())
+	if err != nil {
+		return err
+	}
+	compressed, err := zstd.NewWriter(sealed)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = compressed.Close() }()
+	archive, err := newArchiveWriter(compressed)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if err := s.copyStored(archive, entry); err != nil {
+			return err
+		}
+	}
+	var manifest *Manifest
+	for {
+		name, body, err := opened.archive.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if name == manifestEntry {
+			if manifest, err = parseManifest(body); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := archive.Add(name, body); err != nil {
+			return err
+		}
+	}
+	if manifest == nil {
+		return errArchiveCorrupt
+	}
+	manifest.Format = archiveFormat
+	if err := archive.Finish(*manifest); err != nil {
+		return err
+	}
+	if err := compressed.Close(); err != nil {
+		return err
+	}
+	return sealed.Close()
+}
+
+func (s *Service) copyStored(archive *archiveWriter, entry ObjectEntry) error {
+	stored, err := s.openStored(entry)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stored.Close() }()
+	if err := archive.Add(objectPrefix+entry.Key, stored); err != nil {
+		return err
+	}
+	return stored.Verify()
 }
 
 type countingWriter struct {

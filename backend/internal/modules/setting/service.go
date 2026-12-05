@@ -34,6 +34,8 @@ type Auditor interface {
 
 type FileClaimer func(ctx context.Context, actor access.Actor, ids []uuid.UUID) error
 
+type GroupChange func(ctx context.Context) error
+
 type snapshot struct {
 	values   map[string]any
 	loadedAt time.Time
@@ -51,14 +53,19 @@ type Service struct {
 	mu         sync.RWMutex
 	snap       *snapshot
 	checks     map[string][]GroupCheck
+	changes    map[string][]GroupChange
 	claimFiles FileClaimer
 }
 
 func NewService(repo *Repository, db *database.DB, c *cache.Cache, keyring *crypto.Keyring, clk clock.Clock, auditor Auditor, logger *slog.Logger) *Service {
 	return &Service{
 		repo: repo, db: db, cache: c, keyring: keyring, clock: clk, audit: auditor, logger: logger,
-		checks: map[string][]GroupCheck{},
+		checks: map[string][]GroupCheck{}, changes: map[string][]GroupChange{},
 	}
+}
+
+func (s *Service) RegisterChange(group string, change GroupChange) {
+	s.changes[group] = append(s.changes[group], change)
 }
 
 func (s *Service) RegisterCheck(group string, check GroupCheck) {
@@ -351,6 +358,14 @@ func (s *Service) UpdateGroup(ctx context.Context, actor access.Actor, group str
 		}
 		for _, key := range changedKeys {
 			if err := s.persist(ctx, actor, key, current[key], proposed[key], secrets); err != nil {
+				return err
+			}
+		}
+		if len(changedKeys) == 0 {
+			return nil
+		}
+		for _, change := range s.changes[group] {
+			if err := change(ctx); err != nil {
 				return err
 			}
 		}

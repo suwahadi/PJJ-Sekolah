@@ -1,6 +1,7 @@
 package backup_test
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
@@ -8,11 +9,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"pjj/internal/app/apptest"
 	"pjj/internal/modules/audit"
 	"pjj/internal/modules/backup"
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/setting"
+	"pjj/internal/modules/upload"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/database"
@@ -47,13 +51,39 @@ func runQueued(t *testing.T, env *apptest.Env) {
 	}
 }
 
+func exportFull(t *testing.T, env *apptest.Env, id uuid.UUID) string {
+	t.Helper()
+	ctx := context.Background()
+	export, err := env.Backups.Open(ctx, env.Admin, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer export.Close()
+	if !export.Incremental {
+		t.Fatal("new backups keep their objects in the object store")
+	}
+	path := filepath.Join(t.TempDir(), "full.pjjbak")
+	out, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = out.Close() }()
+	if err := env.Backups.WriteFull(ctx, export, out); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
 func TestBackupAndRestore(t *testing.T) {
 	env := apptest.New(t)
 	env.RequirePGTools(t)
 	ctx := context.Background()
 	school := env.School(t)
-	school.Teacher(t)
-	env.Files.Objects["material/kept"] = []byte("isi materi")
+	teacher := school.Teacher(t)
+	kept, err := env.Uploads.Upload(ctx, teacher, upload.PurposeMaterial, "modul.pdf", bytes.NewReader([]byte("%PDF-1.4\nisi materi\n%%EOF\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if err := env.Backups.Schedule(ctx); err != nil {
 		t.Fatal(err)
@@ -85,7 +115,7 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	latest, _ := database.LatestMigration()
-	if manifest.SchemaVersion != latest || !manifest.IncludeFiles || len(manifest.Entries) != 2 {
+	if manifest.SchemaVersion != latest || !manifest.IncludeFiles || manifest.Format != 2 || manifest.Objects != 1 || len(manifest.Entries) != 2 {
 		t.Fatalf("unexpected manifest %+v", manifest)
 	}
 	if _, err := env.Backups.Inspect(path, "00"); !fault.HasCode(err, "backup.checksum_mismatch") {
@@ -101,14 +131,20 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatalf("tampered files must be rejected, got %v", err)
 	}
 
-	_, file, err := env.Backups.Open(ctx, env.Admin, b.ID)
+	full := exportFull(t, env, b.ID)
+	fullManifest, err := env.Backups.Inspect(full, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = file.Close()
+	if fullManifest.Format != 1 || fullManifest.Objects != 1 || len(fullManifest.Entries) != 2 ||
+		fullManifest.Entries[0].Name != "objects/"+kept.ObjectKey {
+		t.Fatalf("the download must be a self-contained archive, got %+v", fullManifest)
+	}
 
 	later := school.Teacher(t)
-	delete(env.Files.Objects, "material/kept")
+	delete(env.Files.Objects, kept.ObjectKey)
+	stray := "material/" + uuid.Must(uuid.NewV7()).String()
+	env.Files.Objects[stray] = []byte("sisa")
 	env.SetSetting(t, setting.GroupSchool, setting.KeySchoolName, "Nama Setelah Backup")
 
 	if _, err := env.Backups.RequestRestore(ctx, env.Admin, b.ID, "salah"); !fault.HasCode(err, fault.CodeValidation) {
@@ -137,8 +173,11 @@ func TestBackupAndRestore(t *testing.T) {
 	if _, err := env.Users.Get(ctx, access.RoleTeacher, later.UserID); !fault.HasCode(err, fault.ErrNotFound.Code) {
 		t.Fatalf("data created after the backup must be gone, got %v", err)
 	}
-	if !env.Files.Has("material/kept") {
+	if !env.Files.Has(kept.ObjectKey) {
 		t.Fatal("files must be restored")
+	}
+	if env.Files.Has(stray) {
+		t.Fatal("objects unknown to the restored database must be removed")
 	}
 	if env.Settings.String(ctx, setting.KeySchoolName) == "Nama Setelah Backup" || env.Settings.Bool(ctx, setting.KeyMaintenanceMode) {
 		t.Fatal("settings must come from the backup")
@@ -152,8 +191,20 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatalf("the restore must be audited: %v", actions)
 	}
 
+	delete(env.Files.Objects, kept.ObjectKey)
+	env.Files.Objects[stray] = []byte("sisa")
+	if err := env.Backups.RestoreFile(ctx, full, ""); err != nil {
+		t.Fatalf("self-contained archives must restore: %v", err)
+	}
+	if !env.Files.Has(kept.ObjectKey) || env.Files.Has(stray) {
+		t.Fatal("a self-contained archive restores its own objects")
+	}
+	env.Queue.Take()
+
+	stored := filepath.Join(env.Config.BackupDir, "objects", kept.ObjectKey+".obj")
 	env.SetSetting(t, setting.GroupBackup, setting.KeyBackupRetentionCount, 1)
 	for range 2 {
+		env.Clock.Advance(time.Minute)
 		if _, err := env.Backups.Create(ctx, env.Admin); err != nil {
 			t.Fatal(err)
 		}
@@ -168,6 +219,18 @@ func TestBackupAndRestore(t *testing.T) {
 	}
 	if !auditActions(t, env)["backup.create"] {
 		t.Fatal("manual backups must be audited")
+	}
+	if _, err := os.Stat(stored); err != nil {
+		t.Fatalf("objects referenced by a kept backup stay in the store: %v", err)
+	}
+	env.SetSetting(t, setting.GroupBackup, setting.KeyBackupIncludeFiles, false)
+	env.Clock.Advance(time.Minute)
+	if _, err := env.Backups.Create(ctx, env.Admin); err != nil {
+		t.Fatal(err)
+	}
+	runQueued(t, env)
+	if _, err := os.Stat(stored); !os.IsNotExist(err) {
+		t.Fatalf("unreferenced objects must be swept, got %v", err)
 	}
 
 	status, err := env.Backups.Status(ctx)
@@ -215,7 +278,7 @@ func TestBackupFailureAndReminder(t *testing.T) {
 	if _, err := env.Backups.RequestRestore(ctx, env.Admin, failing.ID, env.AdminPassword); !fault.HasCode(err, "backup.not_ready") {
 		t.Fatalf("failed backups cannot be restored, got %v", err)
 	}
-	if _, _, err := env.Backups.Open(ctx, env.Admin, failing.ID); !fault.HasCode(err, "backup.not_ready") {
+	if _, err := env.Backups.Open(ctx, env.Admin, failing.ID); !fault.HasCode(err, "backup.not_ready") {
 		t.Fatalf("failed backups cannot be downloaded, got %v", err)
 	}
 }
@@ -225,6 +288,7 @@ func TestDownloadReminder(t *testing.T) {
 	env.RequirePGTools(t)
 	ctx := context.Background()
 	env.SetSetting(t, setting.GroupBackup, setting.KeyBackupIncludeFiles, false)
+	env.Clock.Advance(time.Minute)
 	if _, err := env.Backups.Create(ctx, env.Admin); err != nil {
 		t.Fatal(err)
 	}

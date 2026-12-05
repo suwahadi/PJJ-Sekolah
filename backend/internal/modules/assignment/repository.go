@@ -244,3 +244,7 @@ func (r *Repository) SubmissionsForFile(ctx context.Context, fileID uuid.UUID) (
 	}
 	return out, nil
 }
+
+func (r *Repository) DeleteExpiredFiles(ctx context.Context, endedBefore time.Time, batch int32) (int64, error) {
+	return r.db.Q(ctx).DeleteExpiredSubmissionFiles(ctx, query.DeleteExpiredSubmissionFilesParams{EndedBefore: endedBefore, Batch: batch})
+}
