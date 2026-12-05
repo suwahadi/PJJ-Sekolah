@@ -58,3 +58,5 @@ git clone <repository> /opt/pjj-sekolah
 The installer sets up Docker, the firewall, swap, secrets in `deploy/.env`, the Garage bucket, migrations, and the first admin account. It prints `APP_MASTER_KEY` once; store it outside the server because backups cannot be decrypted without it.
 
 Updates: `deploy/scripts/update.sh` (refuses to run during an active quiz, migrates, health-checks, and rolls back on failure). Restore: `deploy/scripts/restore.sh <backup-file>`.
+
+The operations guide for school IT staff, in Indonesian, is in [`docs/operations.md`](docs/operations.md).
