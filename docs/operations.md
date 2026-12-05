@@ -113,3 +113,28 @@ alias pjj-compose='docker compose --project-directory deploy -f deploy/compose.y
 | Lupa password admin | Coba **Lupa password** di halaman login bila akun admin punya email. Bila tidak, buat admin baru dengan `pjj-compose run --rm api admin create --username admin2 --name "Admin Cadangan"` dan masuk memakai password awal yang ditampilkan. |
 
 Jangan pernah membagikan isi `deploy/.env` atau `APP_MASTER_KEY` lewat chat atau email.
+
+## 8. Uji beban
+
+Uji beban memastikan server sanggup melayani 2.000 siswa yang memulai kuis dalam 60 detik. Skenario k6 ada di `deploy/loadtest` dan dijalankan dengan `make loadtest` memakai image `grafana/k6:2.4.0`.
+
+1. Jalankan uji di luar jam sekolah, terhadap server yang sudah selesai dipasang. Data uji (kelas, mapel `Uji Beban <RUN>`, guru, dan siswa dengan NISN mulai `NISN_BASE`) ikut tersimpan, jadi pakai server percobaan atau pulihkan backup sesudahnya.
+2. Jalankan k6 dari komputer lain, bukan dari VPS. Bila k6 berbagi CPU dengan server, angka p99 ikut naik karena k6 sendiri kehabisan CPU.
+3. Siapkan data sekali dengan admin yang masih memakai password awal atau sudah memakai `ADMIN_NEW_PASSWORD`:
+
+   ```sh
+   make loadtest SCENARIO=seed BASE_URL=https://pjj.sekolah.sch.id RUN=lt STUDENTS=2000 \
+     ADMIN_USERNAME=admin ADMIN_PASSWORD='<password awal>' ADMIN_NEW_PASSWORD='<password baru>'
+   ```
+
+4. Jalankan tiap skenario dengan `BASE_URL`, `RUN`, dan `STUDENTS` yang sama:
+
+   | Skenario | Perintah | Yang diuji |
+   | --- | --- | --- |
+   | Kuis | `make loadtest SCENARIO=quiz ...` | 2.000 siswa login dan memulai kuis dalam 60 detik, lalu menyimpan 20 jawaban dan mengumpulkan. |
+   | Login | `make loadtest SCENARIO=login ...` | 2.000 login dalam 60 detik. |
+   | Unggah tugas | `make loadtest SCENARIO=upload ...` | 2.000 file PDF 1 MB dalam 120 detik. |
+
+5. Uji dinyatakan lulus bila k6 selesai tanpa pesan `thresholds ... have been crossed`. Batasnya: p95 simpan jawaban di bawah 500 ms, p95 mulai kuis paling lama 2 detik, dan kesalahan di bawah 1%.
+
+Jalankan skenario kuis dan unggah sekali per `RUN`, karena setiap siswa hanya punya satu kesempatan mengerjakan kuis. Untuk mengulang, siapkan data baru dengan `RUN` dan `NISN_BASE` yang berbeda. Server dengan sertifikat internal membutuhkan `INSECURE_TLS=1`.
