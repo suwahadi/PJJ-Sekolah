@@ -106,7 +106,7 @@ func (s *Service) Writable(ctx context.Context, actor access.Actor, classroomID 
 	if err != nil {
 		return err
 	}
-	locked, err := s.lockedAt(ctx, room.SemesterID)
+	locked, err := s.repo.LockedForWrite(ctx, room.SemesterID)
 	if err != nil || locked == nil {
 		return err
 	}
@@ -117,12 +117,17 @@ func (s *Service) Writable(ctx context.Context, actor access.Actor, classroomID 
 }
 
 func (s *Service) compute(ctx context.Context, room classroom.Classroom) (Recap, error) {
+	return s.computeFor(ctx, room, false)
+}
+
+func (s *Service) computeFor(ctx context.Context, room classroom.Classroom, student bool) (Recap, error) {
 	roster, err := s.classrooms.Roster(ctx, room.ID)
 	if err != nil {
 		return Recap{}, err
 	}
 	now := s.clock.Now()
-	sums, err := s.repo.Totals(ctx, room.ID, now)
+	grace := time.Duration(s.settings.Int(ctx, setting.KeySubmitGraceSeconds)) * time.Second
+	sums, err := s.repo.Totals(ctx, room.ID, totalsScope{now: now, hideUnreleased: student, quizClosedBefore: now.Add(-grace)})
 	if err != nil {
 		return Recap{}, err
 	}
@@ -138,12 +143,16 @@ func (s *Service) compute(ctx context.Context, room classroom.Classroom) (Recap,
 }
 
 func (s *Service) load(ctx context.Context, room classroom.Classroom) (Recap, error) {
+	return s.loadFor(ctx, room, false)
+}
+
+func (s *Service) loadFor(ctx context.Context, room classroom.Classroom, student bool) (Recap, error) {
 	locked, err := s.lockedAt(ctx, room.SemesterID)
 	if err != nil {
 		return Recap{}, err
 	}
 	if locked == nil {
-		return s.compute(ctx, room)
+		return s.computeFor(ctx, room, student)
 	}
 	snapshot, err := s.repo.Snapshot(ctx, room.ID)
 	if err != nil {
@@ -174,7 +183,7 @@ func (s *Service) Recap(ctx context.Context, actor access.Actor, classroomID uui
 	if err != nil {
 		return Recap{}, err
 	}
-	recap, err := s.load(ctx, membership.Classroom)
+	recap, err := s.loadFor(ctx, membership.Classroom, !membership.CanManage())
 	if err != nil {
 		return Recap{}, err
 	}

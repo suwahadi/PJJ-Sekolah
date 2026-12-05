@@ -24,6 +24,7 @@ WITH roster AS (
     SELECT a.quiz_id, a.student_id, max(a.score) AS score FROM quiz_attempts a
     JOIN quizzes q ON q.id = a.quiz_id
     WHERE q.classroom_id = sqlc.arg(classroom_id) AND a.status = 'submitted'
+      AND (NOT sqlc.arg(hide_unreleased)::boolean OR q.show_score OR q.closes_at <= sqlc.arg(closed_before))
     GROUP BY a.quiz_id, a.student_id
 )
 SELECT ro.student_id,
@@ -59,3 +60,6 @@ SELECT id FROM classrooms WHERE semester_id = $1 ORDER BY id;
 -- name: ListClassClassroomIDs :many
 SELECT r.id FROM classrooms r JOIN subjects sub ON sub.id = r.subject_id
 WHERE r.class_id = $1 AND r.semester_id = $2 ORDER BY sub.code;
+
+-- name: GradesLockForWrite :one
+SELECT grades_locked_at FROM semesters WHERE id = $1 FOR SHARE;
