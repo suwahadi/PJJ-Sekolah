@@ -3,6 +3,7 @@ package quiz
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,6 +13,8 @@ import (
 	"pjj/internal/platform/database/query"
 	"pjj/internal/platform/fault"
 )
+
+var errSnapshotMissing = errors.New("quiz: question snapshot missing after insert")
 
 type Repository struct {
 	db *database.DB
@@ -199,12 +202,12 @@ func (r *Repository) CreateAttempt(ctx context.Context, quizID, studentID, sessi
 	if err != nil {
 		return Attempt{}, database.MapError(err)
 	}
+	snapshotIDs, err := r.storeSnapshots(ctx, items)
+	if err != nil {
+		return Attempt{}, err
+	}
 	params := make([]query.CreateAttemptItemsParams, len(items))
 	for i, item := range items {
-		snapshot, err := json.Marshal(item.snapshot)
-		if err != nil {
-			return Attempt{}, err
-		}
 		optionMap, err := json.Marshal(item.optionMap)
 		if err != nil {
 			return Attempt{}, err
@@ -214,7 +217,7 @@ func (r *Repository) CreateAttempt(ctx context.Context, quizID, studentID, sessi
 			fileIDs = []uuid.UUID{}
 		}
 		params[i] = query.CreateAttemptItemsParams{
-			AttemptID: row.ID, Position: int32(i), QuestionID: item.questionID, Snapshot: snapshot, OptionMap: optionMap,
+			AttemptID: row.ID, Position: int32(i), QuestionID: item.questionID, SnapshotID: &snapshotIDs[i], OptionMap: optionMap,
 			MaxPoints: int32(item.maxPoints), FileIds: fileIDs,
 		}
 	}
@@ -222,6 +225,36 @@ func (r *Repository) CreateAttempt(ctx context.Context, quizID, studentID, sessi
 		return Attempt{}, database.MapError(err)
 	}
 	return attemptFromRow(row), nil
+}
+
+func (r *Repository) storeSnapshots(ctx context.Context, items []newItem) ([]uuid.UUID, error) {
+	snapshots := make([]json.RawMessage, len(items))
+	for i, item := range items {
+		encoded, err := json.Marshal(item.snapshot)
+		if err != nil {
+			return nil, err
+		}
+		snapshots[i] = encoded
+	}
+	ids := make([]uuid.UUID, len(items))
+	if len(items) == 0 {
+		return ids, nil
+	}
+	q := r.db.Q(ctx)
+	if err := q.InsertQuestionSnapshots(ctx, snapshots); err != nil {
+		return nil, database.MapError(err)
+	}
+	rows, err := q.QuestionSnapshotIDs(ctx, snapshots)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) != len(items) {
+		return nil, errSnapshotMissing
+	}
+	for _, row := range rows {
+		ids[row.Ord-1] = row.ID
+	}
+	return ids, nil
 }
 
 func (r *Repository) Attempt(ctx context.Context, id uuid.UUID) (Attempt, error) {
@@ -263,7 +296,7 @@ func (r *Repository) Item(ctx context.Context, attemptID, itemID uuid.UUID) (Ite
 	if err != nil {
 		return Item{}, database.MapError(err)
 	}
-	return itemFromRow(row)
+	return itemFromRow(query.ListAttemptItemsRow(row))
 }
 
 func (r *Repository) Answers(ctx context.Context, attemptID uuid.UUID) (map[uuid.UUID]Answer, error) {

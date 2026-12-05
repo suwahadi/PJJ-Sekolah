@@ -132,7 +132,7 @@ type CreateAttemptItemsParams struct {
 	AttemptID  uuid.UUID
 	Position   int32
 	QuestionID uuid.UUID
-	Snapshot   json.RawMessage
+	SnapshotID *uuid.UUID
 	OptionMap  json.RawMessage
 	MaxPoints  int32
 	FileIds    []uuid.UUID
@@ -344,7 +344,11 @@ func (q *Queries) GetAttempt(ctx context.Context, id uuid.UUID) (QuizAttempt, er
 }
 
 const getAttemptItem = `-- name: GetAttemptItem :one
-SELECT id, attempt_id, position, question_id, snapshot, option_map, max_points, file_ids FROM attempt_items WHERE id = $1 AND attempt_id = $2
+SELECT i.id, i.attempt_id, i.position, i.question_id, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot,
+    i.option_map, i.max_points, i.file_ids
+FROM attempt_items i
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
+WHERE i.id = $1 AND i.attempt_id = $2
 `
 
 type GetAttemptItemParams struct {
@@ -352,9 +356,20 @@ type GetAttemptItemParams struct {
 	AttemptID uuid.UUID
 }
 
-func (q *Queries) GetAttemptItem(ctx context.Context, arg GetAttemptItemParams) (AttemptItem, error) {
+type GetAttemptItemRow struct {
+	ID         uuid.UUID
+	AttemptID  uuid.UUID
+	Position   int32
+	QuestionID uuid.UUID
+	Snapshot   json.RawMessage
+	OptionMap  json.RawMessage
+	MaxPoints  int32
+	FileIds    []uuid.UUID
+}
+
+func (q *Queries) GetAttemptItem(ctx context.Context, arg GetAttemptItemParams) (GetAttemptItemRow, error) {
 	row := q.db.QueryRow(ctx, getAttemptItem, arg.ID, arg.AttemptID)
-	var i AttemptItem
+	var i GetAttemptItemRow
 	err := row.Scan(
 		&i.ID,
 		&i.AttemptID,
@@ -517,11 +532,24 @@ func (q *Queries) InsertExamEvent(ctx context.Context, arg InsertExamEventParams
 	return i, err
 }
 
+const insertQuestionSnapshots = `-- name: InsertQuestionSnapshots :exec
+INSERT INTO question_snapshots (sha256, snapshot)
+SELECT DISTINCT sha256(convert_to(s::text, 'UTF8')), s
+FROM unnest($1::jsonb[]) AS s
+ON CONFLICT (sha256) DO NOTHING
+`
+
+func (q *Queries) InsertQuestionSnapshots(ctx context.Context, snapshots []json.RawMessage) error {
+	_, err := q.db.Exec(ctx, insertQuestionSnapshots, snapshots)
+	return err
+}
+
 const listAnalysisRows = `-- name: ListAnalysisRows :many
-SELECT a.id AS attempt_id, a.score AS attempt_score, i.question_id, i.snapshot, i.max_points,
+SELECT a.id AS attempt_id, a.score AS attempt_score, i.question_id, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot, i.max_points,
     x.option_id, x.score AS answer_score
 FROM quiz_attempts a
 JOIN attempt_items i ON i.attempt_id = a.id
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
 LEFT JOIN attempt_answers x ON x.item_id = i.id
 WHERE a.quiz_id = $1 AND a.status = 'submitted'
 ORDER BY a.id, i.position
@@ -634,18 +662,34 @@ func (q *Queries) ListAttemptEvents(ctx context.Context, attemptID uuid.UUID) ([
 }
 
 const listAttemptItems = `-- name: ListAttemptItems :many
-SELECT id, attempt_id, position, question_id, snapshot, option_map, max_points, file_ids FROM attempt_items WHERE attempt_id = $1 ORDER BY position
+SELECT i.id, i.attempt_id, i.position, i.question_id, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot,
+    i.option_map, i.max_points, i.file_ids
+FROM attempt_items i
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
+WHERE i.attempt_id = $1
+ORDER BY i.position
 `
 
-func (q *Queries) ListAttemptItems(ctx context.Context, attemptID uuid.UUID) ([]AttemptItem, error) {
+type ListAttemptItemsRow struct {
+	ID         uuid.UUID
+	AttemptID  uuid.UUID
+	Position   int32
+	QuestionID uuid.UUID
+	Snapshot   json.RawMessage
+	OptionMap  json.RawMessage
+	MaxPoints  int32
+	FileIds    []uuid.UUID
+}
+
+func (q *Queries) ListAttemptItems(ctx context.Context, attemptID uuid.UUID) ([]ListAttemptItemsRow, error) {
 	rows, err := q.db.Query(ctx, listAttemptItems, attemptID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []AttemptItem{}
+	items := []ListAttemptItemsRow{}
 	for rows.Next() {
-		var i AttemptItem
+		var i ListAttemptItemsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.AttemptID,
@@ -888,9 +932,10 @@ func (q *Queries) ListQuizzes(ctx context.Context, arg ListQuizzesParams) ([]Lis
 }
 
 const listUngradedEssays = `-- name: ListUngradedEssays :many
-SELECT x.id, x.attempt_id, x.item_id, x.question_id, x.option_id, x.essay_text, x.revision, x.idempotency_key, x.answered_at, x.score, x.graded_by, x.graded_at, i.snapshot, i.max_points, a.student_id, u.full_name AS student_name
+SELECT x.id, x.attempt_id, x.item_id, x.question_id, x.option_id, x.essay_text, x.revision, x.idempotency_key, x.answered_at, x.score, x.graded_by, x.graded_at, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot, i.max_points, a.student_id, u.full_name AS student_name
 FROM attempt_answers x
 JOIN attempt_items i ON i.id = x.item_id
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
 JOIN quiz_attempts a ON a.id = x.attempt_id
 JOIN users u ON u.id = a.student_id
 WHERE a.quiz_id = $1 AND a.status = 'submitted' AND x.essay_text IS NOT NULL AND x.graded_at IS NULL
@@ -996,6 +1041,38 @@ func (q *Queries) NextAttemptNumber(ctx context.Context, arg NextAttemptNumberPa
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const questionSnapshotIDs = `-- name: QuestionSnapshotIDs :many
+SELECT u.ord::int AS ord, q.id
+FROM unnest($1::jsonb[]) WITH ORDINALITY AS u(s, ord)
+JOIN question_snapshots q ON q.sha256 = sha256(convert_to(u.s::text, 'UTF8'))
+ORDER BY u.ord
+`
+
+type QuestionSnapshotIDsRow struct {
+	Ord int32
+	ID  uuid.UUID
+}
+
+func (q *Queries) QuestionSnapshotIDs(ctx context.Context, snapshots []json.RawMessage) ([]QuestionSnapshotIDsRow, error) {
+	rows, err := q.db.Query(ctx, questionSnapshotIDs, snapshots)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []QuestionSnapshotIDsRow{}
+	for rows.Next() {
+		var i QuestionSnapshotIDsRow
+		if err := rows.Scan(&i.Ord, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const quizHasLiveAttempt = `-- name: QuizHasLiveAttempt :one

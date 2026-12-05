@@ -54,8 +54,20 @@ INSERT INTO quiz_attempts (quiz_id, student_id, attempt_no, seed, session_id, st
 VALUES ($1, $2, $3, $4, $5, 'in_progress', $6, $7)
 RETURNING *;
 
+-- name: InsertQuestionSnapshots :exec
+INSERT INTO question_snapshots (sha256, snapshot)
+SELECT DISTINCT sha256(convert_to(s::text, 'UTF8')), s
+FROM unnest(sqlc.arg(snapshots)::jsonb[]) AS s
+ON CONFLICT (sha256) DO NOTHING;
+
+-- name: QuestionSnapshotIDs :many
+SELECT u.ord::int AS ord, q.id
+FROM unnest(sqlc.arg(snapshots)::jsonb[]) WITH ORDINALITY AS u(s, ord)
+JOIN question_snapshots q ON q.sha256 = sha256(convert_to(u.s::text, 'UTF8'))
+ORDER BY u.ord;
+
 -- name: CreateAttemptItems :copyfrom
-INSERT INTO attempt_items (attempt_id, position, question_id, snapshot, option_map, max_points, file_ids)
+INSERT INTO attempt_items (attempt_id, position, question_id, snapshot_id, option_map, max_points, file_ids)
 VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: GetAttempt :one
@@ -65,10 +77,19 @@ SELECT * FROM quiz_attempts WHERE id = $1;
 SELECT * FROM quiz_attempts WHERE id = $1 FOR UPDATE;
 
 -- name: ListAttemptItems :many
-SELECT * FROM attempt_items WHERE attempt_id = $1 ORDER BY position;
+SELECT i.id, i.attempt_id, i.position, i.question_id, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot,
+    i.option_map, i.max_points, i.file_ids
+FROM attempt_items i
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
+WHERE i.attempt_id = $1
+ORDER BY i.position;
 
 -- name: GetAttemptItem :one
-SELECT * FROM attempt_items WHERE id = $1 AND attempt_id = $2;
+SELECT i.id, i.attempt_id, i.position, i.question_id, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot,
+    i.option_map, i.max_points, i.file_ids
+FROM attempt_items i
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
+WHERE i.id = $1 AND i.attempt_id = $2;
 
 -- name: ListAttemptAnswers :many
 SELECT * FROM attempt_answers WHERE attempt_id = $1;
@@ -158,19 +179,21 @@ SELECT EXISTS (
 SELECT full_name, nisn FROM users WHERE id = $1;
 
 -- name: ListUngradedEssays :many
-SELECT x.*, i.snapshot, i.max_points, a.student_id, u.full_name AS student_name
+SELECT x.*, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot, i.max_points, a.student_id, u.full_name AS student_name
 FROM attempt_answers x
 JOIN attempt_items i ON i.id = x.item_id
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
 JOIN quiz_attempts a ON a.id = x.attempt_id
 JOIN users u ON u.id = a.student_id
 WHERE a.quiz_id = $1 AND a.status = 'submitted' AND x.essay_text IS NOT NULL AND x.graded_at IS NULL
 ORDER BY u.full_name, i.position;
 
 -- name: ListAnalysisRows :many
-SELECT a.id AS attempt_id, a.score AS attempt_score, i.question_id, i.snapshot, i.max_points,
+SELECT a.id AS attempt_id, a.score AS attempt_score, i.question_id, coalesce(qs.snapshot, i.snapshot)::jsonb AS snapshot, i.max_points,
     x.option_id, x.score AS answer_score
 FROM quiz_attempts a
 JOIN attempt_items i ON i.attempt_id = a.id
+LEFT JOIN question_snapshots qs ON qs.id = i.snapshot_id
 LEFT JOIN attempt_answers x ON x.item_id = i.id
 WHERE a.quiz_id = $1 AND a.status = 'submitted'
 ORDER BY a.id, i.position;

@@ -332,7 +332,7 @@ func attemptFromRow(row query.QuizAttempt) Attempt {
 	}
 }
 
-func itemFromRow(row query.AttemptItem) (Item, error) {
+func itemFromRow(row query.ListAttemptItemsRow) (Item, error) {
 	out := Item{ID: row.ID, AttemptID: row.AttemptID, Position: int(row.Position), QuestionID: row.QuestionID, MaxPoints: int(row.MaxPoints)}
 	if err := json.Unmarshal(row.Snapshot, &out.Snapshot); err != nil {
 		return Item{}, err

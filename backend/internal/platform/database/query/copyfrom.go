@@ -32,7 +32,7 @@ func (r iteratorForCreateAttemptItems) Values() ([]interface{}, error) {
 		r.rows[0].AttemptID,
 		r.rows[0].Position,
 		r.rows[0].QuestionID,
-		r.rows[0].Snapshot,
+		r.rows[0].SnapshotID,
 		r.rows[0].OptionMap,
 		r.rows[0].MaxPoints,
 		r.rows[0].FileIds,
@@ -44,7 +44,7 @@ func (r iteratorForCreateAttemptItems) Err() error {
 }
 
 func (q *Queries) CreateAttemptItems(ctx context.Context, arg []CreateAttemptItemsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"attempt_items"}, []string{"attempt_id", "position", "question_id", "snapshot", "option_map", "max_points", "file_ids"}, &iteratorForCreateAttemptItems{rows: arg})
+	return q.db.CopyFrom(ctx, []string{"attempt_items"}, []string{"attempt_id", "position", "question_id", "snapshot_id", "option_map", "max_points", "file_ids"}, &iteratorForCreateAttemptItems{rows: arg})
 }
 
 // iteratorForInsertFinalGrades implements pgx.CopyFromSource.

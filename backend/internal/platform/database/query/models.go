@@ -119,17 +119,6 @@ type AttemptAnswer struct {
 	GradedAt       *time.Time
 }
 
-type AttemptItem struct {
-	ID         uuid.UUID
-	AttemptID  uuid.UUID
-	Position   int32
-	QuestionID uuid.UUID
-	Snapshot   json.RawMessage
-	OptionMap  json.RawMessage
-	MaxPoints  int32
-	FileIds    []uuid.UUID
-}
-
 type AttendanceRecord struct {
 	ID         uuid.UUID
 	SessionID  uuid.UUID
