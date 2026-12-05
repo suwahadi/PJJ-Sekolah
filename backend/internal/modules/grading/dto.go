@@ -71,6 +71,7 @@ type semesterResponse struct {
 	EndsOn           string     `json:"ends_on"`
 	IsActive         bool       `json:"is_active"`
 	GradesLockedAt   *time.Time `json:"grades_locked_at"`
+	SnapshotPending  int        `json:"snapshot_pending"`
 }
 
 func toRecap(r Recap) recapResponse {
@@ -103,6 +104,6 @@ func toSemester(s academic.Semester) semesterResponse {
 	return semesterResponse{
 		ID: s.ID, AcademicYearID: s.AcademicYearID, AcademicYearName: s.AcademicYearName, Term: s.Term,
 		StartsOn: s.StartsOn.Format(time.DateOnly), EndsOn: s.EndsOn.Format(time.DateOnly), IsActive: s.IsActive,
-		GradesLockedAt: s.GradesLockedAt,
+		GradesLockedAt: s.GradesLockedAt, SnapshotPending: s.SnapshotPending,
 	}
 }

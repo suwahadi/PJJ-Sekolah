@@ -109,15 +109,22 @@ func (s *Service) SemesterScores(ctx context.Context, semesterID uuid.UUID, clas
 	if err != nil {
 		return nil, err
 	}
+	snapshotted := func(at *time.Time) bool { return locked != nil && at != nil && at.Equal(*locked) }
+	needsLive := false
+	for _, room := range rooms {
+		needsLive = needsLive || !snapshotted(room.GradesSnapshotAt)
+	}
 	var finals map[rosterKey]float64
 	var sums map[rosterKey]totals
 	if locked != nil {
-		finals, err = s.repo.semesterFinalScores(ctx, semesterID, classIDs)
-	} else {
-		sums, err = s.repo.semesterTotals(ctx, semesterID, classIDs, s.clock.Now())
+		if finals, err = s.repo.semesterFinalScores(ctx, semesterID, classIDs); err != nil {
+			return nil, err
+		}
 	}
-	if err != nil {
-		return nil, err
+	if needsLive {
+		if sums, err = s.repo.semesterTotals(ctx, semesterID, classIDs, s.clock.Now()); err != nil {
+			return nil, err
+		}
 	}
 	threshold := s.settings.Int(ctx, setting.KeyThresholdValue)
 	out := make([]ClassroomScores, len(rooms))
@@ -127,7 +134,7 @@ func (s *Service) SemesterScores(ctx context.Context, semesterID uuid.UUID, clas
 		scores := map[uuid.UUID]float64{}
 		for _, studentID := range rosters[room.ID] {
 			key := rosterKey{room.ID, studentID}
-			if locked != nil {
+			if snapshotted(room.GradesSnapshotAt) {
 				if final, ok := finals[key]; ok {
 					scores[studentID] = final
 				}

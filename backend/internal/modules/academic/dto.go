@@ -38,6 +38,7 @@ type semesterResponse struct {
 	EndsOn           string     `json:"ends_on"`
 	IsActive         bool       `json:"is_active"`
 	GradesLockedAt   *time.Time `json:"grades_locked_at"`
+	SnapshotPending  int        `json:"snapshot_pending"`
 }
 
 type catalogRequest struct {
@@ -91,7 +92,7 @@ func toSemester(s Semester) semesterResponse {
 	return semesterResponse{
 		ID: s.ID, AcademicYearID: s.AcademicYearID, AcademicYearName: s.AcademicYearName, Term: s.Term,
 		StartsOn: httpx.FormatDate(s.StartsOn), EndsOn: httpx.FormatDate(s.EndsOn), IsActive: s.IsActive,
-		GradesLockedAt: s.GradesLockedAt,
+		GradesLockedAt: s.GradesLockedAt, SnapshotPending: s.SnapshotPending,
 	}
 }
 

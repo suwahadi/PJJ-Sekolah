@@ -200,14 +200,15 @@ type ClassEnrollment struct {
 }
 
 type Classroom struct {
-	ID           uuid.UUID
-	SemesterID   uuid.UUID
-	ClassID      uuid.UUID
-	SubjectID    uuid.UUID
-	TeacherID    uuid.UUID
-	GradeWeights json.RawMessage
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID               uuid.UUID
+	SemesterID       uuid.UUID
+	ClassID          uuid.UUID
+	SubjectID        uuid.UUID
+	TeacherID        uuid.UUID
+	GradeWeights     json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	GradesSnapshotAt *time.Time
 }
 
 type ExamEvent struct {

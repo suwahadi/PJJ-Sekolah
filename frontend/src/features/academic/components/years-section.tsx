@@ -40,6 +40,9 @@ function SemesterRow({ semester, onAction }: { semester: Semester; onAction: (pe
           <p className="font-bold">{t("academic.term_n", { term: semester.term })}</p>
           {semester.is_active && <Badge tone="ok">{t("academic.active")}</Badge>}
           {semester.grades_locked_at && <Badge tone="warn">{t("academic.grades_locked")}</Badge>}
+          {semester.snapshot_pending > 0 && (
+            <Badge tone="info">{t("academic.snapshot_pending", { count: semester.snapshot_pending })}</Badge>
+          )}
         </div>
         <p className="text-sm text-muted">{dateRange(semester.starts_on, semester.ends_on)}</p>
       </div>

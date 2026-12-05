@@ -98,6 +98,17 @@ func (q *Queries) AttendanceTotals(ctx context.Context, classroomID uuid.UUID) (
 	return items, nil
 }
 
+const classroomSnapshotAt = `-- name: ClassroomSnapshotAt :one
+SELECT grades_snapshot_at FROM classrooms WHERE id = $1
+`
+
+func (q *Queries) ClassroomSnapshotAt(ctx context.Context, id uuid.UUID) (*time.Time, error) {
+	row := q.db.QueryRow(ctx, classroomSnapshotAt, id)
+	var grades_snapshot_at *time.Time
+	err := row.Scan(&grades_snapshot_at)
+	return grades_snapshot_at, err
+}
+
 const deleteFinalGrades = `-- name: DeleteFinalGrades :exec
 DELETE FROM final_grades WHERE classroom_id = $1
 `
@@ -118,12 +129,7 @@ func (q *Queries) GradesLockForWrite(ctx context.Context, id uuid.UUID) (*time.T
 	return grades_locked_at, err
 }
 
-const insertFinalGrade = `-- name: InsertFinalGrade :exec
-INSERT INTO final_grades (semester_id, classroom_id, student_id, assignment_avg, quiz_avg, attendance_pct, assignment_count, quiz_count, attendance_count, final_score, passed, weights, threshold, computed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-`
-
-type InsertFinalGradeParams struct {
+type InsertFinalGradesParams struct {
 	SemesterID      uuid.UUID
 	ClassroomID     uuid.UUID
 	StudentID       uuid.UUID
@@ -138,26 +144,6 @@ type InsertFinalGradeParams struct {
 	Weights         json.RawMessage
 	Threshold       int32
 	ComputedAt      time.Time
-}
-
-func (q *Queries) InsertFinalGrade(ctx context.Context, arg InsertFinalGradeParams) error {
-	_, err := q.db.Exec(ctx, insertFinalGrade,
-		arg.SemesterID,
-		arg.ClassroomID,
-		arg.StudentID,
-		arg.AssignmentAvg,
-		arg.QuizAvg,
-		arg.AttendancePct,
-		arg.AssignmentCount,
-		arg.QuizCount,
-		arg.AttendanceCount,
-		arg.FinalScore,
-		arg.Passed,
-		arg.Weights,
-		arg.Threshold,
-		arg.ComputedAt,
-	)
-	return err
 }
 
 const listClassClassroomIDs = `-- name: ListClassClassroomIDs :many
@@ -252,6 +238,20 @@ func (q *Queries) ListSemesterClassroomIDs(ctx context.Context, semesterID uuid.
 		return nil, err
 	}
 	return items, nil
+}
+
+const markClassroomSnapshot = `-- name: MarkClassroomSnapshot :exec
+UPDATE classrooms SET grades_snapshot_at = $2 WHERE id = $1
+`
+
+type MarkClassroomSnapshotParams struct {
+	ID               uuid.UUID
+	GradesSnapshotAt *time.Time
+}
+
+func (q *Queries) MarkClassroomSnapshot(ctx context.Context, arg MarkClassroomSnapshotParams) error {
+	_, err := q.db.Exec(ctx, markClassroomSnapshot, arg.ID, arg.GradesSnapshotAt)
+	return err
 }
 
 const quizTotals = `-- name: QuizTotals :many
@@ -418,7 +418,7 @@ func (q *Queries) SemesterAttendanceTotals(ctx context.Context, arg SemesterAtte
 }
 
 const semesterClassrooms = `-- name: SemesterClassrooms :many
-SELECT r.id, r.class_id, sub.code AS subject_code, r.grade_weights
+SELECT r.id, r.class_id, sub.code AS subject_code, r.grade_weights, r.grades_snapshot_at
 FROM classrooms r
 JOIN subjects sub ON sub.id = r.subject_id
 WHERE r.semester_id = $1 AND r.class_id = ANY ($2::uuid[])
@@ -431,10 +431,11 @@ type SemesterClassroomsParams struct {
 }
 
 type SemesterClassroomsRow struct {
-	ID           uuid.UUID
-	ClassID      uuid.UUID
-	SubjectCode  string
-	GradeWeights json.RawMessage
+	ID               uuid.UUID
+	ClassID          uuid.UUID
+	SubjectCode      string
+	GradeWeights     json.RawMessage
+	GradesSnapshotAt *time.Time
 }
 
 func (q *Queries) SemesterClassrooms(ctx context.Context, arg SemesterClassroomsParams) ([]SemesterClassroomsRow, error) {
@@ -451,6 +452,7 @@ func (q *Queries) SemesterClassrooms(ctx context.Context, arg SemesterClassrooms
 			&i.ClassID,
 			&i.SubjectCode,
 			&i.GradeWeights,
+			&i.GradesSnapshotAt,
 		); err != nil {
 			return nil, err
 		}

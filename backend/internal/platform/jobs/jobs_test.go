@@ -6,9 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 
 	"pjj/internal/modules/attendance"
+	"pjj/internal/modules/grading"
 	"pjj/internal/modules/notification"
 	"pjj/internal/modules/quiz"
 	"pjj/internal/platform/config"
@@ -87,5 +89,32 @@ func TestWorkerClientAcceptsQueueConfig(t *testing.T) {
 	periodic := []jobs.Periodic{{Every: time.Hour, Args: noopArgs{}}}
 	if _, err := jobs.NewWorker(testkit.DB(t), workers, periodic, testkit.Logger()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSnapshotJobsAreUniquePerLock(t *testing.T) {
+	db := testkit.DB(t)
+	client, err := jobs.NewInserter(db, testkit.Logger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	classroomID := uuid.New()
+	firstLock := time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
+	batch := []river.JobArgs{grading.SnapshotArgs{ClassroomID: classroomID, LockedAt: firstLock}}
+	for range 2 {
+		if err := db.InTx(ctx, func(ctx context.Context) error { return client.EnqueueMany(ctx, batch) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := client.EnqueueMany(ctx, []river.JobArgs{grading.SnapshotArgs{ClassroomID: classroomID, LockedAt: firstLock.Add(time.Hour)}}); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := db.Pool().QueryRow(ctx, "SELECT count(*) FROM river.river_job WHERE kind = 'grading.snapshot'").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 2 {
+		t.Fatalf("one snapshot job per classroom and lock, got %d", count)
 	}
 }

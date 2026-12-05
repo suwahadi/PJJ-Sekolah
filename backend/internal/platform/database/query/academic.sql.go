@@ -259,7 +259,11 @@ func (q *Queries) GetAcademicYear(ctx context.Context, id uuid.UUID) (AcademicYe
 }
 
 const getActiveSemester = `-- name: GetActiveSemester :one
-SELECT s.id, s.academic_year_id, s.term, s.starts_on, s.ends_on, s.is_active, s.grades_locked_at, s.created_at, s.updated_at, y.name AS academic_year_name FROM semesters s
+SELECT s.id, s.academic_year_id, s.term, s.starts_on, s.ends_on, s.is_active, s.grades_locked_at, s.created_at, s.updated_at, y.name AS academic_year_name,
+    (SELECT count(*) FROM classrooms r
+     WHERE r.semester_id = s.id AND s.grades_locked_at IS NOT NULL
+       AND r.grades_snapshot_at IS DISTINCT FROM s.grades_locked_at)::int AS snapshot_pending
+FROM semesters s
 JOIN academic_years y ON y.id = s.academic_year_id
 WHERE s.is_active
 `
@@ -275,6 +279,7 @@ type GetActiveSemesterRow struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	AcademicYearName string
+	SnapshotPending  int32
 }
 
 func (q *Queries) GetActiveSemester(ctx context.Context) (GetActiveSemesterRow, error) {
@@ -291,6 +296,7 @@ func (q *Queries) GetActiveSemester(ctx context.Context) (GetActiveSemesterRow, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AcademicYearName,
+		&i.SnapshotPending,
 	)
 	return i, err
 }
@@ -382,7 +388,11 @@ func (q *Queries) GetMajor(ctx context.Context, id uuid.UUID) (Major, error) {
 }
 
 const getSemester = `-- name: GetSemester :one
-SELECT s.id, s.academic_year_id, s.term, s.starts_on, s.ends_on, s.is_active, s.grades_locked_at, s.created_at, s.updated_at, y.name AS academic_year_name FROM semesters s
+SELECT s.id, s.academic_year_id, s.term, s.starts_on, s.ends_on, s.is_active, s.grades_locked_at, s.created_at, s.updated_at, y.name AS academic_year_name,
+    (SELECT count(*) FROM classrooms r
+     WHERE r.semester_id = s.id AND s.grades_locked_at IS NOT NULL
+       AND r.grades_snapshot_at IS DISTINCT FROM s.grades_locked_at)::int AS snapshot_pending
+FROM semesters s
 JOIN academic_years y ON y.id = s.academic_year_id
 WHERE s.id = $1
 `
@@ -398,6 +408,7 @@ type GetSemesterRow struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	AcademicYearName string
+	SnapshotPending  int32
 }
 
 func (q *Queries) GetSemester(ctx context.Context, id uuid.UUID) (GetSemesterRow, error) {
@@ -414,6 +425,7 @@ func (q *Queries) GetSemester(ctx context.Context, id uuid.UUID) (GetSemesterRow
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AcademicYearName,
+		&i.SnapshotPending,
 	)
 	return i, err
 }
@@ -619,7 +631,11 @@ func (q *Queries) ListMajors(ctx context.Context) ([]Major, error) {
 }
 
 const listSemesters = `-- name: ListSemesters :many
-SELECT s.id, s.academic_year_id, s.term, s.starts_on, s.ends_on, s.is_active, s.grades_locked_at, s.created_at, s.updated_at, y.name AS academic_year_name FROM semesters s
+SELECT s.id, s.academic_year_id, s.term, s.starts_on, s.ends_on, s.is_active, s.grades_locked_at, s.created_at, s.updated_at, y.name AS academic_year_name,
+    (SELECT count(*) FROM classrooms r
+     WHERE r.semester_id = s.id AND s.grades_locked_at IS NOT NULL
+       AND r.grades_snapshot_at IS DISTINCT FROM s.grades_locked_at)::int AS snapshot_pending
+FROM semesters s
 JOIN academic_years y ON y.id = s.academic_year_id
 WHERE ($1::uuid IS NULL OR s.academic_year_id = $1)
 ORDER BY s.starts_on DESC
@@ -636,6 +652,7 @@ type ListSemestersRow struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	AcademicYearName string
+	SnapshotPending  int32
 }
 
 func (q *Queries) ListSemesters(ctx context.Context, academicYearID *uuid.UUID) ([]ListSemestersRow, error) {
@@ -658,6 +675,7 @@ func (q *Queries) ListSemesters(ctx context.Context, academicYearID *uuid.UUID) 
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.AcademicYearName,
+			&i.SnapshotPending,
 		); err != nil {
 			return nil, err
 		}

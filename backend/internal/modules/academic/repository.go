@@ -90,6 +90,7 @@ func (r *Repository) Semesters(ctx context.Context, yearID *uuid.UUID) ([]Semest
 			ID: row.ID, AcademicYearID: row.AcademicYearID, Term: row.Term, StartsOn: row.StartsOn, EndsOn: row.EndsOn,
 			IsActive: row.IsActive, GradesLockedAt: row.GradesLockedAt,
 		}, row.AcademicYearName)
+		out[i].SnapshotPending = int(row.SnapshotPending)
 	}
 	return out, nil
 }
@@ -111,10 +112,12 @@ func (r *Repository) Semester(ctx context.Context, id uuid.UUID) (Semester, erro
 	if err != nil {
 		return Semester{}, database.MapError(err)
 	}
-	return semesterFrom(query.Semester{
+	semester := semesterFrom(query.Semester{
 		ID: row.ID, AcademicYearID: row.AcademicYearID, Term: row.Term, StartsOn: row.StartsOn, EndsOn: row.EndsOn,
 		IsActive: row.IsActive, GradesLockedAt: row.GradesLockedAt,
-	}, row.AcademicYearName), nil
+	}, row.AcademicYearName)
+	semester.SnapshotPending = int(row.SnapshotPending)
+	return semester, nil
 }
 
 func (r *Repository) ActiveSemester(ctx context.Context) (Semester, error) {
@@ -125,10 +128,12 @@ func (r *Repository) ActiveSemester(ctx context.Context) (Semester, error) {
 	if err != nil {
 		return Semester{}, err
 	}
-	return semesterFrom(query.Semester{
+	semester := semesterFrom(query.Semester{
 		ID: row.ID, AcademicYearID: row.AcademicYearID, Term: row.Term, StartsOn: row.StartsOn, EndsOn: row.EndsOn,
 		IsActive: row.IsActive, GradesLockedAt: row.GradesLockedAt,
-	}, row.AcademicYearName), nil
+	}, row.AcademicYearName)
+	semester.SnapshotPending = int(row.SnapshotPending)
+	return semester, nil
 }
 
 func (r *Repository) CreateSemester(ctx context.Context, in SemesterInput) (Semester, error) {

@@ -46,3 +46,48 @@ func (r iteratorForCreateAttemptItems) Err() error {
 func (q *Queries) CreateAttemptItems(ctx context.Context, arg []CreateAttemptItemsParams) (int64, error) {
 	return q.db.CopyFrom(ctx, []string{"attempt_items"}, []string{"attempt_id", "position", "question_id", "snapshot", "option_map", "max_points", "file_ids"}, &iteratorForCreateAttemptItems{rows: arg})
 }
+
+// iteratorForInsertFinalGrades implements pgx.CopyFromSource.
+type iteratorForInsertFinalGrades struct {
+	rows                 []InsertFinalGradesParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForInsertFinalGrades) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForInsertFinalGrades) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].SemesterID,
+		r.rows[0].ClassroomID,
+		r.rows[0].StudentID,
+		r.rows[0].AssignmentAvg,
+		r.rows[0].QuizAvg,
+		r.rows[0].AttendancePct,
+		r.rows[0].AssignmentCount,
+		r.rows[0].QuizCount,
+		r.rows[0].AttendanceCount,
+		r.rows[0].FinalScore,
+		r.rows[0].Passed,
+		r.rows[0].Weights,
+		r.rows[0].Threshold,
+		r.rows[0].ComputedAt,
+	}, nil
+}
+
+func (r iteratorForInsertFinalGrades) Err() error {
+	return nil
+}
+
+func (q *Queries) InsertFinalGrades(ctx context.Context, arg []InsertFinalGradesParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"final_grades"}, []string{"semester_id", "classroom_id", "student_id", "assignment_avg", "quiz_avg", "attendance_pct", "assignment_count", "quiz_count", "attendance_count", "final_score", "passed", "weights", "threshold", "computed_at"}, &iteratorForInsertFinalGrades{rows: arg})
+}

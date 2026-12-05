@@ -2259,6 +2259,7 @@ export interface components {
       is_active: boolean;
       /** Format: date-time */
       grades_locked_at: string | null;
+      snapshot_pending: number;
     };
     CatalogRequest: {
       code: string;

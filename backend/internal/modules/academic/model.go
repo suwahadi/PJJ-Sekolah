@@ -59,6 +59,7 @@ type Semester struct {
 	EndsOn           time.Time
 	IsActive         bool
 	GradesLockedAt   *time.Time
+	SnapshotPending  int
 }
 
 type SemesterInput struct {

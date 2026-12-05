@@ -50,9 +50,15 @@ SELECT * FROM final_grades WHERE classroom_id = $1;
 -- name: DeleteFinalGrades :exec
 DELETE FROM final_grades WHERE classroom_id = $1;
 
--- name: InsertFinalGrade :exec
+-- name: InsertFinalGrades :copyfrom
 INSERT INTO final_grades (semester_id, classroom_id, student_id, assignment_avg, quiz_avg, attendance_pct, assignment_count, quiz_count, attendance_count, final_score, passed, weights, threshold, computed_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+
+-- name: MarkClassroomSnapshot :exec
+UPDATE classrooms SET grades_snapshot_at = $2 WHERE id = $1;
+
+-- name: ClassroomSnapshotAt :one
+SELECT grades_snapshot_at FROM classrooms WHERE id = $1;
 
 -- name: ListSemesterClassroomIDs :many
 SELECT id FROM classrooms WHERE semester_id = $1 ORDER BY id;
@@ -65,7 +71,7 @@ WHERE r.class_id = $1 AND r.semester_id = $2 ORDER BY sub.code;
 SELECT grades_locked_at FROM semesters WHERE id = $1 FOR SHARE;
 
 -- name: SemesterClassrooms :many
-SELECT r.id, r.class_id, sub.code AS subject_code, r.grade_weights
+SELECT r.id, r.class_id, sub.code AS subject_code, r.grade_weights, r.grades_snapshot_at
 FROM classrooms r
 JOIN subjects sub ON sub.id = r.subject_id
 WHERE r.semester_id = sqlc.arg(semester_id) AND r.class_id = ANY (sqlc.arg(class_ids)::uuid[])

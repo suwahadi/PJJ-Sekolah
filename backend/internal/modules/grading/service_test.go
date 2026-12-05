@@ -143,8 +143,22 @@ func TestFinalGradesLockAndExports(t *testing.T) {
 		t.Fatalf("new weights must apply: %+v", a)
 	}
 
-	if _, err := env.Grading.LockSemester(ctx, env.Admin, school.SemesterID); err != nil {
+	env.Queue.Take()
+	lockedSemester, err := env.Grading.LockSemester(ctx, env.Admin, school.SemesterID)
+	if err != nil {
 		t.Fatal(err)
+	}
+	snapshots := snapshotJobs(env)
+	if lockedSemester.SnapshotPending != 1 || len(snapshots) != 1 {
+		t.Fatalf("locking must queue one snapshot per classroom: pending %d, jobs %d", lockedSemester.SnapshotPending, len(snapshots))
+	}
+	pendingRecap, err := env.Grading.Recap(ctx, teacher, room.ID)
+	if err != nil || pendingRecap.LockedAt == nil || find(t, pendingRecap, alice.UserID).FinalScore != 90 {
+		t.Fatalf("a recap waiting for its snapshot is computed live: %v %+v", err, pendingRecap)
+	}
+	runSnapshots(t, env, snapshots)
+	if semester, _ := env.Academic.Semester(ctx, school.SemesterID); semester.SnapshotPending != 0 {
+		t.Fatalf("finished snapshots must clear the pending count, got %d", semester.SnapshotPending)
 	}
 	if _, err := env.Grading.LockSemester(ctx, env.Admin, school.SemesterID); !fault.HasCode(err, "academic.grades_already_locked") {
 		t.Fatalf("locking twice must fail, got %v", err)

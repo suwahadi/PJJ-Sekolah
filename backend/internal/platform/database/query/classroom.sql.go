@@ -16,7 +16,7 @@ import (
 const createTeachingAssignment = `-- name: CreateTeachingAssignment :one
 INSERT INTO classrooms (semester_id, class_id, subject_id, teacher_id, grade_weights)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at
+RETURNING id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at, grades_snapshot_at
 `
 
 type CreateTeachingAssignmentParams struct {
@@ -45,6 +45,7 @@ func (q *Queries) CreateTeachingAssignment(ctx context.Context, arg CreateTeachi
 		&i.GradeWeights,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GradesSnapshotAt,
 	)
 	return i, err
 }
@@ -62,7 +63,7 @@ func (q *Queries) DeleteTeachingAssignment(ctx context.Context, id uuid.UUID) (i
 }
 
 const getClassroomDetail = `-- name: GetClassroomDetail :one
-SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, c.academic_year_id, s.code AS subject_code, s.name AS subject_name,
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, r.grades_snapshot_at, c.name AS class_name, c.grade_level, c.academic_year_id, s.code AS subject_code, s.name AS subject_name,
     u.full_name AS teacher_name, sem.is_active AS semester_active
 FROM classrooms r
 JOIN classes c ON c.id = r.class_id
@@ -73,21 +74,22 @@ WHERE r.id = $1
 `
 
 type GetClassroomDetailRow struct {
-	ID             uuid.UUID
-	SemesterID     uuid.UUID
-	ClassID        uuid.UUID
-	SubjectID      uuid.UUID
-	TeacherID      uuid.UUID
-	GradeWeights   json.RawMessage
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	ClassName      string
-	GradeLevel     int16
-	AcademicYearID uuid.UUID
-	SubjectCode    string
-	SubjectName    string
-	TeacherName    string
-	SemesterActive bool
+	ID               uuid.UUID
+	SemesterID       uuid.UUID
+	ClassID          uuid.UUID
+	SubjectID        uuid.UUID
+	TeacherID        uuid.UUID
+	GradeWeights     json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	GradesSnapshotAt *time.Time
+	ClassName        string
+	GradeLevel       int16
+	AcademicYearID   uuid.UUID
+	SubjectCode      string
+	SubjectName      string
+	TeacherName      string
+	SemesterActive   bool
 }
 
 func (q *Queries) GetClassroomDetail(ctx context.Context, id uuid.UUID) (GetClassroomDetailRow, error) {
@@ -102,6 +104,7 @@ func (q *Queries) GetClassroomDetail(ctx context.Context, id uuid.UUID) (GetClas
 		&i.GradeWeights,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GradesSnapshotAt,
 		&i.ClassName,
 		&i.GradeLevel,
 		&i.AcademicYearID,
@@ -114,7 +117,7 @@ func (q *Queries) GetClassroomDetail(ctx context.Context, id uuid.UUID) (GetClas
 }
 
 const getTeachingAssignment = `-- name: GetTeachingAssignment :one
-SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name,
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, r.grades_snapshot_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name,
     u.full_name AS teacher_name
 FROM classrooms r
 JOIN classes c ON c.id = r.class_id
@@ -124,19 +127,20 @@ WHERE r.id = $1
 `
 
 type GetTeachingAssignmentRow struct {
-	ID           uuid.UUID
-	SemesterID   uuid.UUID
-	ClassID      uuid.UUID
-	SubjectID    uuid.UUID
-	TeacherID    uuid.UUID
-	GradeWeights json.RawMessage
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	ClassName    string
-	GradeLevel   int16
-	SubjectCode  string
-	SubjectName  string
-	TeacherName  string
+	ID               uuid.UUID
+	SemesterID       uuid.UUID
+	ClassID          uuid.UUID
+	SubjectID        uuid.UUID
+	TeacherID        uuid.UUID
+	GradeWeights     json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	GradesSnapshotAt *time.Time
+	ClassName        string
+	GradeLevel       int16
+	SubjectCode      string
+	SubjectName      string
+	TeacherName      string
 }
 
 func (q *Queries) GetTeachingAssignment(ctx context.Context, id uuid.UUID) (GetTeachingAssignmentRow, error) {
@@ -151,6 +155,7 @@ func (q *Queries) GetTeachingAssignment(ctx context.Context, id uuid.UUID) (GetT
 		&i.GradeWeights,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GradesSnapshotAt,
 		&i.ClassName,
 		&i.GradeLevel,
 		&i.SubjectCode,
@@ -246,7 +251,7 @@ func (q *Queries) ListClassroomStudents(ctx context.Context, id uuid.UUID) ([]Li
 }
 
 const listClassroomsForStudent = `-- name: ListClassroomsForStudent :many
-SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name, u.full_name AS teacher_name
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, r.grades_snapshot_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name, u.full_name AS teacher_name
 FROM classrooms r
 JOIN classes c ON c.id = r.class_id
 JOIN subjects s ON s.id = r.subject_id
@@ -263,19 +268,20 @@ type ListClassroomsForStudentParams struct {
 }
 
 type ListClassroomsForStudentRow struct {
-	ID           uuid.UUID
-	SemesterID   uuid.UUID
-	ClassID      uuid.UUID
-	SubjectID    uuid.UUID
-	TeacherID    uuid.UUID
-	GradeWeights json.RawMessage
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	ClassName    string
-	GradeLevel   int16
-	SubjectCode  string
-	SubjectName  string
-	TeacherName  string
+	ID               uuid.UUID
+	SemesterID       uuid.UUID
+	ClassID          uuid.UUID
+	SubjectID        uuid.UUID
+	TeacherID        uuid.UUID
+	GradeWeights     json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	GradesSnapshotAt *time.Time
+	ClassName        string
+	GradeLevel       int16
+	SubjectCode      string
+	SubjectName      string
+	TeacherName      string
 }
 
 func (q *Queries) ListClassroomsForStudent(ctx context.Context, arg ListClassroomsForStudentParams) ([]ListClassroomsForStudentRow, error) {
@@ -296,6 +302,7 @@ func (q *Queries) ListClassroomsForStudent(ctx context.Context, arg ListClassroo
 			&i.GradeWeights,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.GradesSnapshotAt,
 			&i.ClassName,
 			&i.GradeLevel,
 			&i.SubjectCode,
@@ -313,7 +320,7 @@ func (q *Queries) ListClassroomsForStudent(ctx context.Context, arg ListClassroo
 }
 
 const listClassroomsForTeacher = `-- name: ListClassroomsForTeacher :many
-SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name, u.full_name AS teacher_name
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, r.grades_snapshot_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name, u.full_name AS teacher_name
 FROM classrooms r
 JOIN classes c ON c.id = r.class_id
 JOIN subjects s ON s.id = r.subject_id
@@ -328,19 +335,20 @@ type ListClassroomsForTeacherParams struct {
 }
 
 type ListClassroomsForTeacherRow struct {
-	ID           uuid.UUID
-	SemesterID   uuid.UUID
-	ClassID      uuid.UUID
-	SubjectID    uuid.UUID
-	TeacherID    uuid.UUID
-	GradeWeights json.RawMessage
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	ClassName    string
-	GradeLevel   int16
-	SubjectCode  string
-	SubjectName  string
-	TeacherName  string
+	ID               uuid.UUID
+	SemesterID       uuid.UUID
+	ClassID          uuid.UUID
+	SubjectID        uuid.UUID
+	TeacherID        uuid.UUID
+	GradeWeights     json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	GradesSnapshotAt *time.Time
+	ClassName        string
+	GradeLevel       int16
+	SubjectCode      string
+	SubjectName      string
+	TeacherName      string
 }
 
 func (q *Queries) ListClassroomsForTeacher(ctx context.Context, arg ListClassroomsForTeacherParams) ([]ListClassroomsForTeacherRow, error) {
@@ -361,6 +369,7 @@ func (q *Queries) ListClassroomsForTeacher(ctx context.Context, arg ListClassroo
 			&i.GradeWeights,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.GradesSnapshotAt,
 			&i.ClassName,
 			&i.GradeLevel,
 			&i.SubjectCode,
@@ -378,7 +387,7 @@ func (q *Queries) ListClassroomsForTeacher(ctx context.Context, arg ListClassroo
 }
 
 const listSemesterAssignmentsRaw = `-- name: ListSemesterAssignmentsRaw :many
-SELECT id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at FROM classrooms WHERE semester_id = $1 ORDER BY id
+SELECT id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at, grades_snapshot_at FROM classrooms WHERE semester_id = $1 ORDER BY id
 `
 
 func (q *Queries) ListSemesterAssignmentsRaw(ctx context.Context, semesterID uuid.UUID) ([]Classroom, error) {
@@ -399,6 +408,7 @@ func (q *Queries) ListSemesterAssignmentsRaw(ctx context.Context, semesterID uui
 			&i.GradeWeights,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.GradesSnapshotAt,
 		); err != nil {
 			return nil, err
 		}
@@ -411,7 +421,7 @@ func (q *Queries) ListSemesterAssignmentsRaw(ctx context.Context, semesterID uui
 }
 
 const listTeachingAssignments = `-- name: ListTeachingAssignments :many
-SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name,
+SELECT r.id, r.semester_id, r.class_id, r.subject_id, r.teacher_id, r.grade_weights, r.created_at, r.updated_at, r.grades_snapshot_at, c.name AS class_name, c.grade_level, s.code AS subject_code, s.name AS subject_name,
     u.full_name AS teacher_name
 FROM classrooms r
 JOIN classes c ON c.id = r.class_id
@@ -430,19 +440,20 @@ type ListTeachingAssignmentsParams struct {
 }
 
 type ListTeachingAssignmentsRow struct {
-	ID           uuid.UUID
-	SemesterID   uuid.UUID
-	ClassID      uuid.UUID
-	SubjectID    uuid.UUID
-	TeacherID    uuid.UUID
-	GradeWeights json.RawMessage
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	ClassName    string
-	GradeLevel   int16
-	SubjectCode  string
-	SubjectName  string
-	TeacherName  string
+	ID               uuid.UUID
+	SemesterID       uuid.UUID
+	ClassID          uuid.UUID
+	SubjectID        uuid.UUID
+	TeacherID        uuid.UUID
+	GradeWeights     json.RawMessage
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	GradesSnapshotAt *time.Time
+	ClassName        string
+	GradeLevel       int16
+	SubjectCode      string
+	SubjectName      string
+	TeacherName      string
 }
 
 func (q *Queries) ListTeachingAssignments(ctx context.Context, arg ListTeachingAssignmentsParams) ([]ListTeachingAssignmentsRow, error) {
@@ -463,6 +474,7 @@ func (q *Queries) ListTeachingAssignments(ctx context.Context, arg ListTeachingA
 			&i.GradeWeights,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.GradesSnapshotAt,
 			&i.ClassName,
 			&i.GradeLevel,
 			&i.SubjectCode,
@@ -514,7 +526,7 @@ func (q *Queries) UpdateClassroomWeights(ctx context.Context, arg UpdateClassroo
 }
 
 const updateTeachingAssignmentTeacher = `-- name: UpdateTeachingAssignmentTeacher :one
-UPDATE classrooms SET teacher_id = $2, updated_at = $3 WHERE id = $1 RETURNING id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at
+UPDATE classrooms SET teacher_id = $2, updated_at = $3 WHERE id = $1 RETURNING id, semester_id, class_id, subject_id, teacher_id, grade_weights, created_at, updated_at, grades_snapshot_at
 `
 
 type UpdateTeachingAssignmentTeacherParams struct {
@@ -535,6 +547,7 @@ func (q *Queries) UpdateTeachingAssignmentTeacher(ctx context.Context, arg Updat
 		&i.GradeWeights,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.GradesSnapshotAt,
 	)
 	return i, err
 }

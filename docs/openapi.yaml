@@ -4840,7 +4840,7 @@ components:
           format: date
     Semester:
       type: object
-      required: [id, academic_year_id, academic_year_name, term, starts_on, ends_on, is_active, grades_locked_at]
+      required: [id, academic_year_id, academic_year_name, term, starts_on, ends_on, is_active, grades_locked_at, snapshot_pending]
       properties:
         id:
           type: string
@@ -4863,6 +4863,9 @@ components:
         grades_locked_at:
           type: [string, "null"]
           format: date-time
+        snapshot_pending:
+          type: integer
+          minimum: 0
     CatalogRequest:
       type: object
       required: [code, name]

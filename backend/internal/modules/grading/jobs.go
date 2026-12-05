@@ -26,3 +26,27 @@ func (w *RefreshWorker) Work(ctx context.Context, job *river.Job[RefreshArgs]) e
 }
 
 func (w *RefreshWorker) Timeout(*river.Job[RefreshArgs]) time.Duration { return config.LongJobTimeout }
+
+type SnapshotArgs struct {
+	ClassroomID uuid.UUID `json:"classroom_id"`
+	LockedAt    time.Time `json:"locked_at"`
+}
+
+func (SnapshotArgs) Kind() string { return "grading.snapshot" }
+
+func (SnapshotArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true}}
+}
+
+type SnapshotWorker struct {
+	river.WorkerDefaults[SnapshotArgs]
+	Service *Service
+}
+
+func (w *SnapshotWorker) Work(ctx context.Context, job *river.Job[SnapshotArgs]) error {
+	return w.Service.SnapshotClassroom(ctx, job.Args.ClassroomID, job.Args.LockedAt)
+}
+
+func (w *SnapshotWorker) Timeout(*river.Job[SnapshotArgs]) time.Duration {
+	return config.LongJobTimeout
+}

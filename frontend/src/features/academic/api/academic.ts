@@ -30,10 +30,14 @@ export function useAcademicYears() {
   });
 }
 
+const SNAPSHOT_POLL_MS = 5_000;
+
 export function useSemesters(academicYearId = "") {
   return useQuery({
     queryKey: [...academicKeys.semesters, academicYearId],
     queryFn: () => api.get<Semester[]>(`/admin/semesters${query({ academic_year_id: academicYearId })}`),
+    refetchInterval: (state) =>
+      state.state.data?.some((semester) => semester.snapshot_pending > 0) ? SNAPSHOT_POLL_MS : false,
   });
 }
 

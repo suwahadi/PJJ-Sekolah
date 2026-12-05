@@ -35,6 +35,7 @@ func (c *Container) registerWorkers(workers *river.Workers) {
 	river.AddWorker(workers, &upload.PurgeDetachedWorker{Service: c.Uploads})
 	river.AddWorker(workers, &attendance.FinalizeWorker{Service: c.Attendance})
 	river.AddWorker(workers, &grading.RefreshWorker{Service: c.Grading})
+	river.AddWorker(workers, &grading.SnapshotWorker{Service: c.Grading})
 	river.AddWorker(workers, &quiz.AutoSubmitWorker{Service: c.Quizzes})
 	river.AddWorker(workers, &quiz.SweepWorker{Service: c.Quizzes})
 	river.AddWorker(workers, &quiz.PurgeEventsWorker{Service: c.Quizzes})

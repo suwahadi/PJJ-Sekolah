@@ -19,18 +19,30 @@ WHERE academic_years.id = $1 AND academic_years.deleted_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM classes c WHERE c.academic_year_id = academic_years.id AND c.deleted_at IS NULL);
 
 -- name: ListSemesters :many
-SELECT s.*, y.name AS academic_year_name FROM semesters s
+SELECT s.*, y.name AS academic_year_name,
+    (SELECT count(*) FROM classrooms r
+     WHERE r.semester_id = s.id AND s.grades_locked_at IS NOT NULL
+       AND r.grades_snapshot_at IS DISTINCT FROM s.grades_locked_at)::int AS snapshot_pending
+FROM semesters s
 JOIN academic_years y ON y.id = s.academic_year_id
 WHERE (sqlc.narg(academic_year_id)::uuid IS NULL OR s.academic_year_id = sqlc.narg(academic_year_id))
 ORDER BY s.starts_on DESC;
 
 -- name: GetSemester :one
-SELECT s.*, y.name AS academic_year_name FROM semesters s
+SELECT s.*, y.name AS academic_year_name,
+    (SELECT count(*) FROM classrooms r
+     WHERE r.semester_id = s.id AND s.grades_locked_at IS NOT NULL
+       AND r.grades_snapshot_at IS DISTINCT FROM s.grades_locked_at)::int AS snapshot_pending
+FROM semesters s
 JOIN academic_years y ON y.id = s.academic_year_id
 WHERE s.id = $1;
 
 -- name: GetActiveSemester :one
-SELECT s.*, y.name AS academic_year_name FROM semesters s
+SELECT s.*, y.name AS academic_year_name,
+    (SELECT count(*) FROM classrooms r
+     WHERE r.semester_id = s.id AND s.grades_locked_at IS NOT NULL
+       AND r.grades_snapshot_at IS DISTINCT FROM s.grades_locked_at)::int AS snapshot_pending
+FROM semesters s
 JOIN academic_years y ON y.id = s.academic_year_id
 WHERE s.is_active;
 

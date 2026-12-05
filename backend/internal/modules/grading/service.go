@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
 
 	"pjj/internal/modules/academic"
 	"pjj/internal/modules/audit"
@@ -154,6 +155,15 @@ func (s *Service) loadFor(ctx context.Context, room classroom.Classroom, student
 	if locked == nil {
 		return s.computeFor(ctx, room, student)
 	}
+	snapshotAt, err := s.repo.SnapshotAt(ctx, room.ID)
+	if err != nil {
+		return Recap{}, err
+	}
+	if snapshotAt == nil || !snapshotAt.Equal(*locked) {
+		recap, err := s.computeFor(ctx, room, student)
+		recap.LockedAt = locked
+		return recap, err
+	}
 	snapshot, err := s.repo.Snapshot(ctx, room.ID)
 	if err != nil {
 		return Recap{}, err
@@ -224,20 +234,31 @@ func (s *Service) SetWeights(ctx context.Context, actor access.Actor, classroomI
 }
 
 func (s *Service) Refresh(ctx context.Context, classroomID uuid.UUID) error {
+	return s.snapshot(ctx, classroomID, nil)
+}
+
+func (s *Service) SnapshotClassroom(ctx context.Context, classroomID uuid.UUID, lockedAt time.Time) error {
+	return s.snapshot(ctx, classroomID, &lockedAt)
+}
+
+func (s *Service) snapshot(ctx context.Context, classroomID uuid.UUID, expected *time.Time) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		room, err := s.room(ctx, classroomID)
 		if err != nil {
 			return err
 		}
-		locked, err := s.lockedAt(ctx, room.SemesterID)
+		locked, err := s.repo.LockedForWrite(ctx, room.SemesterID)
 		if err != nil || locked == nil {
 			return err
+		}
+		if expected != nil && !locked.Equal(*expected) {
+			return nil
 		}
 		recap, err := s.compute(ctx, room)
 		if err != nil {
 			return err
 		}
-		return s.repo.ReplaceSnapshot(ctx, recap)
+		return s.repo.ReplaceSnapshot(ctx, recap, *locked)
 	})
 }
 
@@ -252,20 +273,11 @@ func (s *Service) LockSemester(ctx context.Context, actor access.Actor, semester
 		if err != nil {
 			return err
 		}
-		for _, id := range ids {
-			room, err := s.room(ctx, id)
-			if err != nil {
-				return err
-			}
-			recap, err := s.compute(ctx, room)
-			if err != nil {
-				return err
-			}
-			if err := s.repo.ReplaceSnapshot(ctx, recap); err != nil {
-				return err
-			}
+		batch := make([]river.JobArgs, len(ids))
+		for i, id := range ids {
+			batch[i] = SnapshotArgs{ClassroomID: id, LockedAt: *locked.GradesLockedAt}
 		}
-		return nil
+		return s.jobs.EnqueueMany(ctx, batch)
 	})
 	return locked, err
 }

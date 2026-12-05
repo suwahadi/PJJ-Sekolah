@@ -608,6 +608,7 @@
   "academic.activate": "Aktifkan",
   "academic.activate_body": "Semester ini akan menjadi semester aktif. Semester yang sedang aktif otomatis dinonaktifkan.",
   "academic.grades_locked": "Nilai dikunci",
+  "academic.snapshot_pending": "Menyimpan nilai akhir ({count} ruang belajar lagi)",
   "academic.lock_grades": "Kunci nilai",
   "academic.lock_body": "Nilai akhir semua ruang belajar akan disimpan. Setelah dikunci, hanya admin yang bisa mengubah nilai, presensi, dan bobot.",
   "academic.unlock_grades": "Buka kunci nilai",

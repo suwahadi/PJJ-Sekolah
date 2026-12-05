@@ -98,7 +98,7 @@ func (r *Repository) Snapshot(ctx context.Context, classroomID uuid.UUID) (map[u
 	return out, nil
 }
 
-func (r *Repository) ReplaceSnapshot(ctx context.Context, recap Recap) error {
+func (r *Repository) ReplaceSnapshot(ctx context.Context, recap Recap, lockedAt time.Time) error {
 	q := r.db.Q(ctx)
 	if err := q.DeleteFinalGrades(ctx, recap.Classroom.ID); err != nil {
 		return err
@@ -107,18 +107,27 @@ func (r *Repository) ReplaceSnapshot(ctx context.Context, recap Recap) error {
 	if err != nil {
 		return err
 	}
-	for _, student := range recap.Students {
-		if err := q.InsertFinalGrade(ctx, query.InsertFinalGradeParams{
+	rows := make([]query.InsertFinalGradesParams, len(recap.Students))
+	for i, student := range recap.Students {
+		rows[i] = query.InsertFinalGradesParams{
 			SemesterID: recap.Classroom.SemesterID, ClassroomID: recap.Classroom.ID, StudentID: student.StudentID,
 			AssignmentAvg: database.NumericFromOptional(student.AssignmentAvg), QuizAvg: database.NumericFromOptional(student.QuizAvg),
 			AttendancePct: database.NumericFromOptional(student.AttendancePct), AssignmentCount: int32(student.AssignmentCount),
 			QuizCount: int32(student.QuizCount), AttendanceCount: int32(student.AttendanceCount), FinalScore: database.NumericFromFloat(student.FinalScore),
 			Passed: student.Passed, Weights: weights, Threshold: int32(recap.Threshold), ComputedAt: recap.ComputedAt,
-		}); err != nil {
+		}
+	}
+	if len(rows) > 0 {
+		if _, err := q.InsertFinalGrades(ctx, rows); err != nil {
 			return database.MapError(err)
 		}
 	}
-	return nil
+	return q.MarkClassroomSnapshot(ctx, query.MarkClassroomSnapshotParams{ID: recap.Classroom.ID, GradesSnapshotAt: &lockedAt})
+}
+
+func (r *Repository) SnapshotAt(ctx context.Context, classroomID uuid.UUID) (*time.Time, error) {
+	at, err := r.db.Q(ctx).ClassroomSnapshotAt(ctx, classroomID)
+	return at, database.MapError(err)
 }
 
 func (r *Repository) SemesterClassrooms(ctx context.Context, semesterID uuid.UUID) ([]uuid.UUID, error) {
