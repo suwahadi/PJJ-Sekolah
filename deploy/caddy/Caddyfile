@@ -1,5 +1,6 @@
 {
 	admin off
+	default_sni {$APP_PUBLIC_HOST}
 	servers {
 		protocols h1 h2 h3
 	}
