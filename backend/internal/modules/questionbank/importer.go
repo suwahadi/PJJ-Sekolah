@@ -95,6 +95,29 @@ func (d *draft) appendText(text string) {
 	}
 }
 
+func (d *draft) finish() {
+	if !d.explicitTyp {
+		d.input.Type = TypeEssay
+		if len(d.input.Options) > 0 {
+			d.input.Type = TypeMCQ
+		}
+	}
+	normalized, fields := normalize(d.input)
+	d.input = normalized
+	invalid, ok := fault.As(fields.Err())
+	if !ok {
+		return
+	}
+	names := make([]string, 0, len(invalid.Fields))
+	for name := range invalid.Fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		d.issue(d.line, name, invalid.Fields[name], invalid.ParamsFor(name))
+	}
+}
+
 func Parse(text string) ImportResult {
 	keywords := vocabulary(keywordPrefix, keywordAliases)
 	values := vocabulary(valuePrefix, valueAliases)
@@ -138,24 +161,7 @@ func Parse(text string) ImportResult {
 		result.Issues = append(result.Issues, ImportIssue{Code: codeImportTooMany, Params: map[string]any{"max": config.MaxImportQuestions}})
 	}
 	for _, d := range drafts {
-		if !d.explicitTyp {
-			d.input.Type = TypeEssay
-			if len(d.input.Options) > 0 {
-				d.input.Type = TypeMCQ
-			}
-		}
-		normalized, fields := normalize(d.input)
-		d.input = normalized
-		if invalid, ok := fault.As(fields.Err()); ok {
-			names := make([]string, 0, len(invalid.Fields))
-			for name := range invalid.Fields {
-				names = append(names, name)
-			}
-			sort.Strings(names)
-			for _, name := range names {
-				d.issue(d.line, name, invalid.Fields[name], invalid.ParamsFor(name))
-			}
-		}
+		d.finish()
 		result.Questions = append(result.Questions, d.input)
 		result.Issues = append(result.Issues, d.issues...)
 	}

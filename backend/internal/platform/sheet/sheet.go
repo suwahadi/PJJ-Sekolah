@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"io"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -15,6 +16,8 @@ const (
 	unzipSizeLimit    = 64 << 20
 	unzipXMLSizeLimit = 16 << 20
 	defaultSheetName  = "Sheet1"
+	formulaGuard      = "'"
+	formulaStarts     = "=+-@\t\r"
 )
 
 var (
@@ -70,6 +73,11 @@ func readCSV(data []byte) ([][]string, error) {
 	rows, err := reader.ReadAll()
 	if err != nil {
 		return nil, ErrUnsupported
+	}
+	for _, row := range rows {
+		for i, cell := range row {
+			row[i] = unguard(cell)
+		}
 	}
 	return trimRows(rows)
 }
@@ -145,8 +153,36 @@ func WriteCSV(w io.Writer, rows [][]string) error {
 		return err
 	}
 	writer := csv.NewWriter(w)
-	if err := writer.WriteAll(rows); err != nil {
+	guarded := make([][]string, len(rows))
+	for i, row := range rows {
+		guarded[i] = make([]string, len(row))
+		for j, cell := range row {
+			guarded[i][j] = guard(cell)
+		}
+	}
+	if err := writer.WriteAll(guarded); err != nil {
 		return err
 	}
 	return writer.Error()
+}
+
+func startsFormula(value string) bool {
+	return value != "" && strings.ContainsRune(formulaStarts, rune(value[0]))
+}
+
+func guard(value string) string {
+	if !startsFormula(value) {
+		return value
+	}
+	if _, err := strconv.ParseFloat(value, 64); err == nil {
+		return value
+	}
+	return formulaGuard + value
+}
+
+func unguard(value string) string {
+	if rest, ok := strings.CutPrefix(value, formulaGuard); ok && startsFormula(rest) {
+		return rest
+	}
+	return value
 }

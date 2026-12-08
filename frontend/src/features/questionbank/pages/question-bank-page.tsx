@@ -4,14 +4,22 @@ import { useSearchParams } from "react-router";
 import type { Difficulty, Question, QuestionType } from "../../../shared/api/types";
 import { errorMessage } from "../../../shared/lib/errors";
 import { t } from "../../../shared/lib/i18n";
-import { Button, ButtonLink } from "../../../shared/ui/button";
+import { Button, ButtonLink, buttonClass } from "../../../shared/ui/button";
 import { EmptyState, Loading } from "../../../shared/ui/feedback";
 import { FilterBar } from "../../../shared/ui/filter-bar";
 import { SelectField, TextField } from "../../../shared/ui/field";
+import { Icon } from "../../../shared/ui/icon";
 import { ConfirmDialog, PageHeader } from "../../../shared/ui/layout";
 import { Alert, Card } from "../../../shared/ui/surface";
 import { useMe } from "../../auth/api/auth";
-import { type QuestionFilter, useDeleteQuestion, useQuestionTags, useQuestions } from "../api/questions";
+import {
+  type QuestionFilter,
+  type SheetFormat,
+  questionExportUrl,
+  useDeleteQuestion,
+  useQuestionTags,
+  useQuestions,
+} from "../api/questions";
 import { DIFFICULTIES, difficultyLabel } from "../components/labels";
 import { QuestionSummary } from "../components/question-row";
 import { useSubjectOptions } from "../components/use-subject-options";
@@ -80,6 +88,35 @@ function Filters({
         ))}
       </SelectField>
     </FilterBar>
+  );
+}
+
+function ExportMenu({ subjectId, filter }: { subjectId: string; filter: QuestionFilter }) {
+  const formats: { id: SheetFormat; label: string }[] = [
+    { id: "xlsx", label: t("question.export_xlsx") },
+    { id: "csv", label: t("question.export_csv") },
+  ];
+  return (
+    <details className="relative">
+      <summary className={buttonClass("secondary", "md", "list-none [&::-webkit-details-marker]:hidden")}>
+        <Icon name="download" />
+        {t("question.export")}
+      </summary>
+      <div className="absolute left-0 z-20 mt-2 flex w-52 flex-col gap-1 rounded-xl border border-line bg-surface p-2 shadow-lg sm:right-0 sm:left-auto">
+        {formats.map((format) => (
+          <a
+            key={format.id}
+            href={questionExportUrl(subjectId, filter, format.id)}
+            download
+            onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
+            className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-base font-semibold text-soft hover:bg-subtle"
+          >
+            <Icon name="download" />
+            {format.label}
+          </a>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -161,6 +198,7 @@ export default function QuestionBankPage() {
         actions={
           subjectId ? (
             <>
+              <ExportMenu subjectId={subjectId} filter={filter} />
               <ButtonLink to={`/question-bank/${subjectId}/import`} icon="upload">
                 {t("question.import")}
               </ButtonLink>

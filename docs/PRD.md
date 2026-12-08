@@ -166,6 +166,7 @@ Kebutuhan dikelompokkan per modul backend. Setiap butir punya ID supaya bisa dir
 
 - **FR-QB-01** Bank soal per mapel. Soal punya tipe (PG atau esai), tingkat kesulitan (mudah/sedang/sulit), tag kompetensi, bobot, serta gambar/audio di soal dan opsi.
 - **FR-QB-02** Impor banyak soal sekaligus dari teks hasil salinan Word/Google Docs dengan format sederhana yang terdokumentasi, plus pratinjau sebelum disimpan.
+- **FR-QB-03** Impor soal dari template .xlsx/.csv (satu baris satu soal) dengan pratinjau dan laporan masalah per baris; penyimpanan atomik. Ekspor soal satu mapel ke .xlsx/.csv mengikuti filter aktif, dalam format yang bisa diimpor ulang. Guru bisa mengekspor semua soal di mapel yang ia ajar. Media (gambar/audio) tidak ikut; kolom "Ada Media" menandai soal yang memakainya.
 - **FR-QZ-01** Kuis dibuat dengan memilih soal manual atau dengan aturan paket, misalnya 10 mudah + 5 sedang + 5 sulit dari tag tertentu.
 - **FR-QZ-02** Pengaturan per kuis: jendela buka/tutup, durasi, jumlah percobaan, acak soal, acak opsi, tampilkan nilai/pembahasan setelah selesai, dan profil anti-kecurangan.
 - **FR-QZ-03** Urutan soal, urutan opsi, dan pilihan paket ditentukan dari seed per siswa per percobaan, lalu disimpan di server sehingga tetap sama saat halaman dimuat ulang.
@@ -519,7 +520,7 @@ API berbentuk REST JSON di `/api/v1`. Kontraknya ditulis lebih dulu di `docs/ope
 | Tugas | `/classrooms/{id}/assignments`, `POST /assignments/{id}/submissions` |  |
 | Tugas | `PUT /submissions/{id}/grade`, `GET /assignments/{id}/duplicates` | Penilaian cepat; file identik |
 | Upload | `POST /uploads`, `GET /files/{id}/download` | Unduhan = redirect ke URL presigned |
-| Bank soal | `/subjects/{id}/questions`, `POST /subjects/{id}/questions/import` |  |
+| Bank soal | `/subjects/{id}/questions`, `POST /subjects/{id}/questions/import`, `POST /subjects/{id}/questions/import-file`, `GET /subjects/{id}/questions/template`, `GET /subjects/{id}/questions/export` |  |
 | Kuis (guru) | `/classrooms/{id}/quizzes`, `GET /quizzes/{id}/monitor` (SSE), `GET /quizzes/{id}/analysis` |  |
 | Kuis (guru) | `POST /attempts/{id}/unlock`, `POST /attempts/{id}/extend`, `POST /attempts/{id}/reset` | Wajib alasan |
 | Kuis (siswa) | `POST /quizzes/{id}/attempts`, `GET /attempts/{id}` | Soal tanpa kunci jawaban |

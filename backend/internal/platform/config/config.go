@@ -112,6 +112,8 @@ const (
 	MaxTagLen                  = 40
 	MaxImportQuestions         = 200
 	MaxImportTextBytes         = 512 << 10
+	MaxExportQuestions         = 5000
+	ExportPageSize             = 500
 	MaxQuizMinutes             = 600
 	MaxQuizAttempts            = 20
 	MaxQuizQuestions           = 200

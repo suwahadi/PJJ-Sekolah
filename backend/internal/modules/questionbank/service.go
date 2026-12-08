@@ -8,6 +8,7 @@ import (
 	"pjj/internal/modules/upload"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/clock"
+	"pjj/internal/platform/config"
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/fault"
 )
@@ -161,7 +162,21 @@ func (s *Service) Import(ctx context.Context, actor access.Actor, subjectID uuid
 	if err := s.requireSubject(ctx, actor, subjectID); err != nil {
 		return ImportResult{}, err
 	}
-	result := Parse(text)
+	return s.saveImport(ctx, actor, subjectID, Parse(text), commit)
+}
+
+func (s *Service) ImportSheet(ctx context.Context, actor access.Actor, subjectID uuid.UUID, data []byte, commit bool) (ImportResult, error) {
+	if err := s.requireSubject(ctx, actor, subjectID); err != nil {
+		return ImportResult{}, err
+	}
+	result, err := ParseSheet(data)
+	if err != nil {
+		return ImportResult{}, err
+	}
+	return s.saveImport(ctx, actor, subjectID, result, commit)
+}
+
+func (s *Service) saveImport(ctx context.Context, actor access.Actor, subjectID uuid.UUID, result ImportResult, commit bool) (ImportResult, error) {
 	if !commit || len(result.Issues) > 0 {
 		return result, nil
 	}
@@ -178,6 +193,32 @@ func (s *Service) Import(ctx context.Context, actor access.Actor, subjectID uuid
 	}
 	result.Saved = len(result.Questions)
 	return result, nil
+}
+
+func (s *Service) Template(ctx context.Context, actor access.Actor, subjectID uuid.UUID, format string) (SheetFile, error) {
+	if err := s.requireSubject(ctx, actor, subjectID); err != nil {
+		return SheetFile{}, err
+	}
+	return writeSheet(format, templateFileKey, [][]string{sheetHeader()})
+}
+
+func (s *Service) Export(ctx context.Context, actor access.Actor, subjectID uuid.UUID, filter Filter, format string) (SheetFile, error) {
+	if err := s.requireSubject(ctx, actor, subjectID); err != nil {
+		return SheetFile{}, err
+	}
+	questions, err := s.repo.All(ctx, subjectID, filter, config.MaxExportQuestions)
+	if err != nil {
+		return SheetFile{}, err
+	}
+	if len(questions) > config.MaxExportQuestions {
+		return SheetFile{}, errExportTooMany.WithParam("max", config.MaxExportQuestions)
+	}
+	rows := make([][]string, 0, len(questions)+1)
+	rows = append(rows, sheetHeader())
+	for _, question := range questions {
+		rows = append(rows, sheetRow(question))
+	}
+	return writeSheet(format, exportFileKey, rows)
 }
 
 func (s *Service) Select(ctx context.Context, subjectID uuid.UUID, ids []uuid.UUID) ([]Question, error) {

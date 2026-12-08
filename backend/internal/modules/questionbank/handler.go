@@ -126,3 +126,56 @@ func (h *Handler) importText(w http.ResponseWriter, r *http.Request) error {
 	}
 	return httpx.OK(w, toImport(result))
 }
+
+const importFileField = "file"
+
+func sheetFormat(r *http.Request) string {
+	if raw := httpx.QueryString(r, "format"); raw != nil && *raw == FormatCSV {
+		return FormatCSV
+	}
+	return FormatXLSX
+}
+
+func (h *Handler) template(w http.ResponseWriter, r *http.Request) error {
+	subjectID, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	file, err := h.service.Template(r.Context(), httpx.Actor(r), subjectID, sheetFormat(r))
+	if err != nil {
+		return err
+	}
+	return httpx.Download(w, file.ContentType, file.FileName, file.Body)
+}
+
+func (h *Handler) importFile(w http.ResponseWriter, r *http.Request) error {
+	subjectID, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	commit := false
+	if raw := httpx.QueryString(r, "commit"); raw != nil {
+		commit = *raw == "true"
+	}
+	_, data, err := httpx.ReadFormFile(r, importFileField, config.MaxImportBodyBytes)
+	if err != nil {
+		return err
+	}
+	result, err := h.service.ImportSheet(r.Context(), httpx.Actor(r), subjectID, data, commit)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(w, toImport(result))
+}
+
+func (h *Handler) export(w http.ResponseWriter, r *http.Request) error {
+	subjectID, err := httpx.PathID(r, "id")
+	if err != nil {
+		return err
+	}
+	file, err := h.service.Export(r.Context(), httpx.Actor(r), subjectID, filterFrom(r), sheetFormat(r))
+	if err != nil {
+		return err
+	}
+	return httpx.Download(w, file.ContentType, file.FileName, file.Body)
+}

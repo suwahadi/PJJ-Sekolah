@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"pjj/internal/platform/config"
 	"pjj/internal/platform/database"
 	"pjj/internal/platform/database/query"
 	"pjj/internal/platform/fault"
@@ -52,6 +53,26 @@ func (r *Repository) List(ctx context.Context, subjectID uuid.UUID, filter Filte
 		return nil, err
 	}
 	return r.withOptions(ctx, rows)
+}
+
+func (r *Repository) All(ctx context.Context, subjectID uuid.UUID, filter Filter, limit int) ([]Question, error) {
+	var out []Question
+	page := database.Page{Limit: config.ExportPageSize}
+	for len(out) <= limit {
+		batch, err := r.List(ctx, subjectID, filter, page)
+		if err != nil {
+			return nil, err
+		}
+		if len(batch) > page.Limit {
+			batch = batch[:page.Limit]
+			out = append(out, batch...)
+			last := batch[len(batch)-1].ID
+			page.After = &last
+			continue
+		}
+		return append(out, batch...), nil
+	}
+	return out, nil
 }
 
 func (r *Repository) Get(ctx context.Context, id uuid.UUID) (Question, error) {

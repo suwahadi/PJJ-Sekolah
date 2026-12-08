@@ -40,3 +40,29 @@ func TestRejectsBinaryAndEmpty(t *testing.T) {
 		t.Fatalf("expected empty, got %v", err)
 	}
 }
+
+func TestCSVGuardsFormulasAndRoundTrips(t *testing.T) {
+	var buf bytes.Buffer
+	cells := []string{"=SUM(A1)", "-8 + 5 adalah", "-3", "@user", "biasa"}
+	if err := sheet.WriteCSV(&buf, [][]string{{"a", "b", "c", "d", "e"}, cells}); err != nil {
+		t.Fatal(err)
+	}
+	written := buf.String()
+	for _, guarded := range []string{"'=SUM(A1)", "'-8 + 5 adalah", "'@user"} {
+		if !bytes.Contains([]byte(written), []byte(guarded)) {
+			t.Fatalf("expected %q to be guarded in %q", guarded, written)
+		}
+	}
+	if bytes.Contains([]byte(written), []byte("'-3")) {
+		t.Fatalf("plain numbers must not be guarded: %q", written)
+	}
+	rows, err := sheet.Read(buf.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, cell := range cells {
+		if rows[1][i] != cell {
+			t.Fatalf("cell %d: expected %q, got %q", i, cell, rows[1][i])
+		}
+	}
+}

@@ -1,8 +1,6 @@
 package user
 
 import (
-	"errors"
-	"io"
 	"net/http"
 	"strconv"
 
@@ -16,11 +14,6 @@ import (
 )
 
 const importFileField = "file"
-
-var (
-	errImportFileRequired = fault.New(fault.Invalid, "import.file_required")
-	errImportTooLarge     = fault.New(fault.Invalid, "request.body_too_large")
-)
 
 type Handler struct {
 	service *Service
@@ -199,43 +192,8 @@ func (h *Handler) homeroomResetPassword(w http.ResponseWriter, r *http.Request) 
 	return httpx.OK(w, passwordResponse{TemporaryPassword: password})
 }
 
-func readImportFile(r *http.Request) (string, []byte, error) {
-	r.Body = http.MaxBytesReader(nil, r.Body, config.MaxImportBodyBytes)
-	reader, err := r.MultipartReader()
-	if err != nil {
-		return "", nil, errImportFileRequired
-	}
-	for {
-		part, err := reader.NextPart()
-		if errors.Is(err, io.EOF) {
-			return "", nil, errImportFileRequired
-		}
-		if err != nil {
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
-				return "", nil, errImportTooLarge
-			}
-			return "", nil, errImportFileRequired
-		}
-		if part.FormName() != importFileField {
-			_ = part.Close()
-			continue
-		}
-		data, err := io.ReadAll(part)
-		_ = part.Close()
-		if err != nil {
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
-				return "", nil, errImportTooLarge
-			}
-			return "", nil, errImportFileRequired
-		}
-		return part.FileName(), data, nil
-	}
-}
-
 func (h *Handler) previewImport(w http.ResponseWriter, r *http.Request) error {
-	fileName, data, err := readImportFile(r)
+	fileName, data, err := httpx.ReadFormFile(r, importFileField, config.MaxImportBodyBytes)
 	if err != nil {
 		return err
 	}

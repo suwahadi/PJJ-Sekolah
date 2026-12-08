@@ -1206,6 +1206,61 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/subjects/{id}/questions/template": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Spreadsheet template for question import. Columns are type, difficulty, body, option A-F, key, weight, tags, explanation, and has media, with localized headers. The English keys type, difficulty, body, option_a to option_f, key, weight, tags, explanation, and has_media are also accepted as headers on import. */
+    get: operations["downloadQuestionTemplate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/subjects/{id}/questions/import-file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * @description Spreadsheet import (.xlsx or .csv) with one question per row, using the columns of the template. Body is required. Type is read from the message catalog vocabulary (pg, esai) or the English values mcq, essay; when empty, a row with options is multiple choice and a row without options is an essay. Difficulty defaults to medium and weight to 1. Key is the letter of the correct option. Tags are comma separated. The has media column is ignored; media is attached afterwards in the question form.
+     *
+     *     With commit=false the file is only parsed and validated. With commit=true every question is saved in one transaction, and nothing is saved when any issue is found. Issue line is the spreadsheet row and number is the question ordinal.
+     */
+    post: operations["importQuestionsFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/subjects/{id}/questions/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Exports every question of the subject that matches the filters, in the import template layout, so the file can be imported again. Media files are not included; the has media column marks questions that use them. */
+    get: operations["exportQuestions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/subjects/{id}/question-tags": {
     parameters: {
       query?: never;
@@ -3337,6 +3392,16 @@ export interface components {
     };
   };
   responses: {
+    /** @description Spreadsheet file with localized column headers */
+    SheetFile: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+        "text/csv": string;
+      };
+    };
     /** @description Error with a stable English code and an Indonesian message */
     Error: {
       headers: {
@@ -3457,6 +3522,7 @@ export interface components {
     IdempotencyKey: string;
     Cursor: string;
     ImportEntity: "teachers" | "students";
+    SheetFormat: "xlsx" | "csv";
     Limit: number;
   };
   requestBodies: never;
@@ -6049,6 +6115,85 @@ export interface operations {
       403: components["responses"]["Error"];
       404: components["responses"]["Error"];
       413: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  downloadQuestionTemplate: {
+    parameters: {
+      query?: {
+        format?: components["parameters"]["SheetFormat"];
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["SheetFile"];
+      403: components["responses"]["Error"];
+    };
+  };
+  importQuestionsFile: {
+    parameters: {
+      query?: {
+        commit?: boolean;
+      };
+      header: {
+        /** @description Value of the pjj_csrf cookie. Required on every mutating request. */
+        "X-CSRF-Token": components["parameters"]["CSRF"];
+      };
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["QuestionImport"];
+          };
+        };
+      };
+      403: components["responses"]["Error"];
+      404: components["responses"]["Error"];
+      413: components["responses"]["Error"];
+      422: components["responses"]["Error"];
+    };
+  };
+  exportQuestions: {
+    parameters: {
+      query?: {
+        format?: components["parameters"]["SheetFormat"];
+        type?: "mcq" | "essay";
+        difficulty?: "easy" | "medium" | "hard";
+        tag?: string;
+        search?: string;
+      };
+      header?: never;
+      path: {
+        id: components["parameters"]["ID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["SheetFile"];
+      403: components["responses"]["Error"];
       422: components["responses"]["Error"];
     };
   };

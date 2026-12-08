@@ -92,6 +92,36 @@ export function useDeleteQuestion(subjectId: string) {
   });
 }
 
+export type SheetFormat = "xlsx" | "csv";
+
+export function questionTemplateUrl(subjectId: string, format: SheetFormat) {
+  return `/api/v1/subjects/${subjectId}/questions/template${query({ format })}`;
+}
+
+export function questionExportUrl(subjectId: string, filter: QuestionFilter, format: SheetFormat) {
+  return `/api/v1/subjects/${subjectId}/questions/export${query({ ...filter, format })}`;
+}
+
+export function useImportQuestionsFile(subjectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { file: File; commit: boolean }) => {
+      const form = new FormData();
+      form.append("file", input.file);
+      return api.upload<QuestionImport>(
+        `/subjects/${subjectId}/questions/import-file${query({ commit: input.commit })}`,
+        form,
+      );
+    },
+    onSuccess: (_, input) => {
+      if (input.commit) {
+        void client.invalidateQueries({ queryKey: questionKeys.list(subjectId) });
+        void client.invalidateQueries({ queryKey: questionKeys.tags(subjectId) });
+      }
+    },
+  });
+}
+
 export function useImportQuestions(subjectId: string) {
   const client = useQueryClient();
   return useMutation({

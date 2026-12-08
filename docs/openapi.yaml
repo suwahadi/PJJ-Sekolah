@@ -2384,6 +2384,116 @@ paths:
           $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
+  /subjects/{id}/questions/template:
+    get:
+      tags:
+      - questionbank
+      operationId: downloadQuestionTemplate
+      description: Spreadsheet template for question import. Columns are type, difficulty, body, option A-F, key, weight, tags,
+        explanation, and has media, with localized headers. The English keys type, difficulty, body, option_a to option_f, key,
+        weight, tags, explanation, and has_media are also accepted as headers on import.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/SheetFormat'
+      responses:
+        '200':
+          $ref: '#/components/responses/SheetFile'
+        '403':
+          $ref: '#/components/responses/Error'
+  /subjects/{id}/questions/import-file:
+    post:
+      tags:
+      - questionbank
+      operationId: importQuestionsFile
+      description: 'Spreadsheet import (.xlsx or .csv) with one question per row, using the columns of the template. Body is
+        required. Type is read from the message catalog vocabulary (pg, esai) or the English values mcq, essay; when empty,
+        a row with options is multiple choice and a row without options is an essay. Difficulty defaults to medium and weight
+        to 1. Key is the letter of the correct option. Tags are comma separated. The has media column is ignored; media is
+        attached afterwards in the question form.
+
+
+        With commit=false the file is only parsed and validated. With commit=true every question is saved in one transaction,
+        and nothing is saved when any issue is found. Issue line is the spreadsheet row and number is the question ordinal.'
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/CSRF'
+      - name: commit
+        in: query
+        schema:
+          type: boolean
+          default: false
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/QuestionImport'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /subjects/{id}/questions/export:
+    get:
+      tags:
+      - questionbank
+      operationId: exportQuestions
+      description: Exports every question of the subject that matches the filters, in the import template layout, so the
+        file can be imported again. Media files are not included; the has media column marks questions that use them.
+      parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/SheetFormat'
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum:
+          - mcq
+          - essay
+      - name: difficulty
+        in: query
+        schema:
+          type: string
+          enum:
+          - easy
+          - medium
+          - hard
+      - name: tag
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/SheetFile'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
   /subjects/{id}/question-tags:
     get:
       tags:
@@ -4443,6 +4553,13 @@ components:
       schema:
         type: string
         enum: [teachers, students]
+    SheetFormat:
+      name: format
+      in: query
+      schema:
+        type: string
+        enum: [xlsx, csv]
+        default: xlsx
     Limit:
       name: limit
       in: query
@@ -4460,6 +4577,16 @@ components:
         format: date-time
 
   responses:
+    SheetFile:
+      description: Spreadsheet file with localized column headers
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema:
+            type: string
+            format: binary
+        text/csv:
+          schema:
+            type: string
     Error:
       description: Error with a stable English code and an Indonesian message
       headers:
