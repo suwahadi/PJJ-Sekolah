@@ -324,10 +324,13 @@ WHERE u.role = $2 AND u.deleted_at IS NULL
        OR strpos(lower(u.full_name), lower($3)) > 0
        OR u.nisn = $3 OR u.nip = $3)
   AND ($4::boolean IS NULL OR u.is_active = $4)
-  AND ($5::uuid IS NULL OR e.class_id = $5)
-  AND ($6::uuid IS NULL OR u.id < $6)
+  AND ($5::text IS NULL
+       OR ($5 = 'unset' AND u.gender IS NULL)
+       OR u.gender = $5)
+  AND ($6::uuid IS NULL OR e.class_id = $6)
+  AND ($7::uuid IS NULL OR u.id < $7)
 ORDER BY u.id DESC
-LIMIT $7
+LIMIT $8
 `
 
 type ListUsersParams struct {
@@ -335,6 +338,7 @@ type ListUsersParams struct {
 	Role           UserRole
 	Search         *string
 	IsActive       *bool
+	Gender         *string
 	ClassID        *uuid.UUID
 	After          *uuid.UUID
 	RowLimit       int32
@@ -363,6 +367,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 		arg.Role,
 		arg.Search,
 		arg.IsActive,
+		arg.Gender,
 		arg.ClassID,
 		arg.After,
 		arg.RowLimit,

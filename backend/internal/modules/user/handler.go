@@ -36,6 +36,12 @@ func filterFrom(r *http.Request) (Filter, error) {
 		}
 		filter.IsActive = &active
 	}
+	if raw := httpx.QueryString(r, "gender"); raw != nil {
+		if !validGender(*raw) && *raw != GenderUnset {
+			return Filter{}, fault.New(fault.Invalid, "request.invalid_query")
+		}
+		filter.Gender = raw
+	}
 	return filter, nil
 }
 

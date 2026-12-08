@@ -866,6 +866,7 @@
   "users.gender_male": "Laki-laki",
   "users.gender_female": "Perempuan",
   "users.gender_missing": "Jenis kelamin belum diisi",
+  "users.gender_unset": "Belum diisi",
   "users.email": "Email",
   "users.email_hint": "Opsional (reset password)",
   "users.no_class": "Belum masuk kelas",

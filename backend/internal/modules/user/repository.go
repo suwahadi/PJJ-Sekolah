@@ -46,7 +46,7 @@ func (r *Repository) CountAdmins(ctx context.Context) (int64, error) {
 
 func (r *Repository) List(ctx context.Context, role access.Role, yearID *uuid.UUID, filter Filter, page database.Page) ([]User, error) {
 	rows, err := r.db.Q(ctx).ListUsers(ctx, query.ListUsersParams{
-		AcademicYearID: yearID, Role: query.UserRole(role), Search: filter.Search, IsActive: filter.IsActive,
+		AcademicYearID: yearID, Role: query.UserRole(role), Search: filter.Search, IsActive: filter.IsActive, Gender: filter.Gender,
 		ClassID: filter.ClassID, After: page.After, RowLimit: page.FetchLimit(),
 	})
 	if err != nil {

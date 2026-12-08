@@ -17,6 +17,9 @@ WHERE u.role = sqlc.arg(role) AND u.deleted_at IS NULL
        OR strpos(lower(u.full_name), lower(sqlc.narg(search))) > 0
        OR u.nisn = sqlc.narg(search) OR u.nip = sqlc.narg(search))
   AND (sqlc.narg(is_active)::boolean IS NULL OR u.is_active = sqlc.narg(is_active))
+  AND (sqlc.narg(gender)::text IS NULL
+       OR (sqlc.narg(gender) = 'unset' AND u.gender IS NULL)
+       OR u.gender = sqlc.narg(gender))
   AND (sqlc.narg(class_id)::uuid IS NULL OR e.class_id = sqlc.narg(class_id))
   AND (sqlc.narg(after)::uuid IS NULL OR u.id < sqlc.narg(after))
 ORDER BY u.id DESC

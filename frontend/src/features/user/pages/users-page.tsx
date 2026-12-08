@@ -13,7 +13,7 @@ import { Avatar, Badge, Card } from "../../../shared/ui/surface";
 import { useAdminClasses } from "../../academic/api/academic";
 import { type AccountFilter, type AccountKind, useAccounts } from "../api/users";
 
-const emptyFilter: AccountFilter = { q: "", is_active: "", class_id: "" };
+const emptyFilter: AccountFilter = { q: "", is_active: "", gender: "", class_id: "" };
 
 export default function UsersPage() {
   const [params, setParams] = useSearchParams();
@@ -30,7 +30,9 @@ export default function UsersPage() {
     setFilter(emptyFilter);
   };
   const apply = () => setFilter({ ...draft, q: draft.q.trim() });
-  const active = [filter.is_active, kind === "students" ? filter.class_id : ""].filter(Boolean).length;
+  const active = [filter.is_active, filter.gender, kind === "students" ? filter.class_id : ""].filter(
+    Boolean,
+  ).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,6 +83,17 @@ export default function UsersPage() {
           <option value="">{t("users.status_all")}</option>
           <option value="true">{t("users.status_active")}</option>
           <option value="false">{t("users.status_inactive")}</option>
+        </SelectField>
+        <SelectField
+          label={t("users.gender")}
+          value={draft.gender}
+          onChange={(event) => setDraft({ ...draft, gender: event.target.value as AccountFilter["gender"] })}
+          wrapperClassName="xl:w-44"
+        >
+          <option value="">{t("users.status_all")}</option>
+          <option value="male">{t("users.gender_male")}</option>
+          <option value="female">{t("users.gender_female")}</option>
+          <option value="unset">{t("users.gender_unset")}</option>
         </SelectField>
         {kind === "students" && (
           <SelectField

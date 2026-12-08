@@ -300,3 +300,37 @@ func TestImportRejectsMissingColumnsAndUnknownEntity(t *testing.T) {
 		t.Fatalf("english header keys must be accepted, got %+v %v", preview, err)
 	}
 }
+
+func TestListFiltersByGender(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	ids := map[string]string{}
+	for identifier, gender := range map[string]string{"0091110001": user.GenderMale, "0091110002": user.GenderFemale, "0091110003": user.GenderFemale} {
+		created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: gender, Identifier: identifier, FullName: "Siswa " + identifier})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[identifier] = created.User.ID.String()
+	}
+	if _, err := s.env.DB.Pool().Exec(ctx, "UPDATE users SET gender = NULL WHERE nisn = '0091110003'"); err != nil {
+		t.Fatal(err)
+	}
+	expect := map[string][]string{
+		user.GenderMale:   {"0091110001"},
+		user.GenderFemale: {"0091110002"},
+		user.GenderUnset:  {"0091110003"},
+	}
+	for gender, want := range expect {
+		found, err := s.env.Users.List(ctx, access.RoleStudent, user.Filter{Gender: ptr(gender)}, pageOf(20))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(found) != len(want) || found[0].ID.String() != ids[want[0]] {
+			t.Fatalf("gender %s: expected %v, got %+v", gender, want, found)
+		}
+	}
+	all, err := s.env.Users.List(ctx, access.RoleStudent, user.Filter{}, pageOf(20))
+	if err != nil || len(all) != 3 {
+		t.Fatalf("no gender filter must list every student, got %d %v", len(all), err)
+	}
+}

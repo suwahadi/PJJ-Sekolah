@@ -3523,6 +3523,8 @@ export interface components {
     Cursor: string;
     ImportEntity: "teachers" | "students";
     SheetFormat: "xlsx" | "csv";
+    /** @description unset matches accounts whose gender has not been recorded */
+    GenderFilter: "male" | "female" | "unset";
     Limit: number;
   };
   requestBodies: never;
@@ -4527,6 +4529,8 @@ export interface operations {
         /** @description Name substring or exact identifier */
         q?: string;
         is_active?: boolean;
+        /** @description unset matches accounts whose gender has not been recorded */
+        gender?: components["parameters"]["GenderFilter"];
         class_id?: string;
       };
       header?: never;
@@ -4641,6 +4645,8 @@ export interface operations {
         /** @description Name substring or exact identifier */
         q?: string;
         is_active?: boolean;
+        /** @description unset matches accounts whose gender has not been recorded */
+        gender?: components["parameters"]["GenderFilter"];
         class_id?: string;
       };
       header?: never;

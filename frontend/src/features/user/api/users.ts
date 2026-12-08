@@ -8,6 +8,7 @@ export type AccountKind = "teachers" | "students";
 export interface AccountFilter {
   q: string;
   is_active: "" | "true" | "false";
+  gender: "" | "male" | "female" | "unset";
   class_id: string;
 }
 

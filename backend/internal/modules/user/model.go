@@ -26,6 +26,7 @@ const (
 	GenderMale           = "male"
 	GenderFemale         = "female"
 	fieldGender          = "gender"
+	GenderUnset          = "unset"
 )
 
 var (
@@ -95,6 +96,7 @@ type Created struct {
 type Filter struct {
 	Search   *string
 	IsActive *bool
+	Gender   *string
 	ClassID  *uuid.UUID
 }
 
