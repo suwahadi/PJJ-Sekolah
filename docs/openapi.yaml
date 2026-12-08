@@ -1206,6 +1206,38 @@ paths:
               schema:
                 type: string
 
+  /admin/exports/{entity}:
+    get:
+      tags: [imports]
+      operationId: exportAccounts
+      description: Exports teachers or students matching the filters in the import template layout (identifier, full name,
+        gender as L/P, email, class for students, phone).
+      parameters:
+        - $ref: "#/components/parameters/ImportEntity"
+        - $ref: "#/components/parameters/SheetFormat"
+        - name: q
+          in: query
+          description: Name substring or exact identifier
+          schema:
+            type: string
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+        - $ref: "#/components/parameters/GenderFilter"
+        - name: class_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          $ref: "#/components/responses/SheetFile"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+
   /admin/teaching-assignments:
     get:
       tags: [classrooms]

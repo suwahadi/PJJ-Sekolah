@@ -250,3 +250,19 @@ func (h *Handler) importTemplate(w http.ResponseWriter, r *http.Request) error {
 	_, err = w.Write(template.Body)
 	return err
 }
+
+func (h *Handler) exportAccounts(w http.ResponseWriter, r *http.Request) error {
+	filter, err := filterFrom(r)
+	if err != nil {
+		return err
+	}
+	format := FormatXLSX
+	if raw := httpx.QueryString(r, "format"); raw != nil && *raw == FormatCSV {
+		format = FormatCSV
+	}
+	file, err := h.service.ExportAccounts(r.Context(), r.PathValue("entity"), filter, format)
+	if err != nil {
+		return err
+	}
+	return httpx.Download(w, file.ContentType, file.FileName, file.Body)
+}

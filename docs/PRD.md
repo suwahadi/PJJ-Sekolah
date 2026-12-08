@@ -128,7 +128,7 @@ Kebutuhan dikelompokkan per modul backend. Setiap butir punya ID supaya bisa dir
 - **FR-ACA-01** CRUD tahun ajaran dan semester. Hanya satu semester yang aktif pada satu waktu.
 - **FR-ACA-02** CRUD kelas. Pilihan tingkat mengikuti jenjang (SD 1–6, SMP 7–9, SMA/SMK 10–12), dan jurusan hanya muncul untuk SMA/SMK.
 - **FR-ACA-03** CRUD mapel, guru, dan siswa, termasuk menonaktifkan akun dan memindahkan siswa antarkelas. Data guru dan siswa mencakup jenis kelamin (laki-laki/perempuan) yang wajib diisi saat akun dibuat, diedit, atau diimpor; akun lama tanpa data ini harus dilengkapi saat diedit. Nomor telepon opsional; bila diisi hanya angka tanpa spasi, tanda hubung, atau tanda +, diawali 0 atau 62, 10–15 digit.
-- **FR-ACA-04** Impor guru dan siswa dari template .xlsx/.csv: pratinjau, validasi per baris, laporan baris error, lalu konfirmasi. Proses impor tidak boleh menyimpan data setengah jadi.
+- **FR-ACA-04** Impor guru dan siswa dari template .xlsx/.csv: pratinjau, validasi per baris, laporan baris error, lalu konfirmasi. Proses impor tidak boleh menyimpan data setengah jadi. Daftar guru dan siswa bisa diekspor ke .xlsx/.csv mengikuti filter aktif, dengan susunan kolom yang sama dengan template impor (termasuk jenis kelamin dan nomor telepon).
 - **FR-ACA-05** Pembagian mengajar: mapel × kelas × guru menghasilkan satu ruang belajar. Penetapan wali kelas per kelas.
 - **FR-ACA-06** Salin pembagian mengajar ke semester baru, dengan opsi naik kelas massal.
 

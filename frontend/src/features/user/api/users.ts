@@ -18,6 +18,10 @@ export const userKeys = {
   detail: (kind: AccountKind, id: string) => ["admin", "accounts", kind, "detail", id] as const,
 };
 
+export function accountExportUrl(kind: AccountKind, filter: AccountFilter, format: "xlsx" | "csv") {
+  return `/api/v1/admin/exports/${kind}${query({ ...filter, format })}`;
+}
+
 export function useAccounts(kind: AccountKind, filter: AccountFilter) {
   return useInfiniteQuery({
     queryKey: userKeys.list(kind, filter),

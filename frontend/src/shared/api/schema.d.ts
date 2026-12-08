@@ -717,6 +717,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/exports/{entity}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Exports teachers or students matching the filters in the import template layout (identifier, full name, gender as L/P, email, class for students, phone). */
+    get: operations["exportAccounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/admin/teaching-assignments": {
     parameters: {
       query?: never;
@@ -4920,6 +4937,30 @@ export interface operations {
           "text/csv": string;
         };
       };
+    };
+  };
+  exportAccounts: {
+    parameters: {
+      query?: {
+        format?: components["parameters"]["SheetFormat"];
+        /** @description Name substring or exact identifier */
+        q?: string;
+        is_active?: boolean;
+        /** @description unset matches accounts whose gender has not been recorded */
+        gender?: components["parameters"]["GenderFilter"];
+        class_id?: string;
+      };
+      header?: never;
+      path: {
+        entity: components["parameters"]["ImportEntity"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["SheetFile"];
+      404: components["responses"]["Error"];
+      422: components["responses"]["Error"];
     };
   };
   listTeachingAssignments: {

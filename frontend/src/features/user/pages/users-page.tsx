@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
+import { ExportMenu } from "../../../shared/ui/export-menu";
 import { EmptyState, ErrorState, Loading } from "../../../shared/ui/feedback";
 import { FilterBar } from "../../../shared/ui/filter-bar";
 import { SelectField, TextField } from "../../../shared/ui/field";
@@ -11,7 +12,7 @@ import { Icon } from "../../../shared/ui/icon";
 import { PageHeader, Segmented } from "../../../shared/ui/layout";
 import { Avatar, Badge, Card } from "../../../shared/ui/surface";
 import { useAdminClasses } from "../../academic/api/academic";
-import { type AccountFilter, type AccountKind, useAccounts } from "../api/users";
+import { type AccountFilter, type AccountKind, accountExportUrl, useAccounts } from "../api/users";
 
 const emptyFilter: AccountFilter = { q: "", is_active: "", gender: "", class_id: "" };
 
@@ -40,6 +41,13 @@ export default function UsersPage() {
         title={t("nav.users")}
         actions={
           <>
+            <ExportMenu
+              label={t("users.export")}
+              items={[
+                { label: t("users.export_xlsx"), href: accountExportUrl(kind, filter, "xlsx") },
+                { label: t("users.export_csv"), href: accountExportUrl(kind, filter, "csv") },
+              ]}
+            />
             <ButtonLink to={`/admin/imports/${kind}`} icon="upload">
               {t("users.import")}
             </ButtonLink>

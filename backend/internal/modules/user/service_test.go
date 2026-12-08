@@ -376,3 +376,43 @@ func TestPhoneIsOptionalButValidated(t *testing.T) {
 		t.Fatalf("unexpected imported phones %+v", preview.Rows)
 	}
 }
+
+func TestExportAccountsFollowsFiltersAndTemplate(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderFemale, Identifier: "0092220001", FullName: "Dewi", Phone: "081211112222", Email: "dewi@example.id", ClassID: &s.classA}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "0092220002", FullName: "Eko", ClassID: &s.classB}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.env.Users.ExportAccounts(ctx, "parents", user.Filter{}, user.FormatXLSX); !fault.HasCode(err, "common.not_found") {
+		t.Fatalf("unknown entity must be rejected, got %v", err)
+	}
+	file, err := s.env.Users.ExportAccounts(ctx, user.EntityStudents, user.Filter{Gender: ptr(user.GenderFemale)}, user.FormatCSV)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(file.FileName, ".csv") {
+		t.Fatalf("unexpected file name %q", file.FileName)
+	}
+	rows, err := sheet.Read(file.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template, err := s.env.Users.ImportTemplate(user.EntityStudents, user.FormatCSV)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, _ := sheet.Read(template.Body)
+	if strings.Join(rows[0], "|") != strings.Join(header[0], "|") {
+		t.Fatalf("export header must match the import template: %q vs %q", rows[0], header[0])
+	}
+	if len(rows) != 2 || strings.Join(rows[1], "|") != "0092220001|Dewi|P|dewi@example.id|7A|081211112222" {
+		t.Fatalf("export must follow the gender filter and template order, got %q", rows)
+	}
+	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "data-siswa.csv", file.Body)
+	if err != nil || len(preview.Errors) != 1 || preview.Errors[0].Code != "user.identifier_taken" {
+		t.Fatalf("exported file must be readable by the importer, got %+v %v", preview.Errors, err)
+	}
+}

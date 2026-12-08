@@ -23,6 +23,7 @@ func (h *Handler) Routes(r *httpx.Router) {
 	r.Handle("GET /admin/imports/{id}", h.getImport, admin)
 	r.Handle("POST /admin/imports/{id}/commit", h.commitImport, admin)
 	r.Handle("GET /admin/import-templates/{entity}", h.importTemplate, admin)
+	r.Handle("GET /admin/exports/{entity}", h.exportAccounts, admin)
 	teacher := httpx.Roles(access.RoleTeacher)
 	r.Handle("GET /homeroom/students", h.homeroomStudents, teacher)
 	r.Handle("POST /homeroom/students/{id}/reset-password", h.homeroomResetPassword, teacher)

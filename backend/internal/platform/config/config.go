@@ -116,6 +116,7 @@ const (
 	MaxImportTextBytes         = 512 << 10
 	MaxExportQuestions         = 5000
 	ExportPageSize             = 500
+	MaxExportAccounts          = 10000
 	MaxQuizMinutes             = 600
 	MaxQuizAttempts            = 20
 	MaxQuizQuestions           = 200

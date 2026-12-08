@@ -13,7 +13,9 @@ import (
 	"pjj/internal/modules/audit"
 	"pjj/internal/platform/access"
 	"pjj/internal/platform/config"
+	"pjj/internal/platform/database"
 	"pjj/internal/platform/fault"
+	"pjj/internal/platform/httpx"
 	"pjj/internal/platform/i18n"
 	"pjj/internal/platform/sheet"
 )
@@ -32,6 +34,7 @@ const (
 	columnGender      = "gender"
 	columnPhone       = "phone"
 	genderAliasPrefix = "import.gender."
+	exportFilePrefix  = "user.export_file."
 	columnClass       = "class"
 	columnLabelPrefix = "import.column."
 )
@@ -45,6 +48,7 @@ var (
 	errImportHasErrors   = fault.New(fault.Conflict, "import.has_errors")
 	errImportProcessed   = fault.New(fault.Conflict, "import.already_processed")
 	errImportInterrupted = fault.New(fault.Conflict, "import.interrupted")
+	errExportTooMany     = fault.New(fault.Invalid, "user.export_too_many")
 )
 
 type ImportRow struct {
@@ -393,26 +397,82 @@ func (s *Service) ImportTemplate(entity, format string) (Template, error) {
 	if !ok {
 		return Template{}, errImportEntity
 	}
+	return writeAccountSheet(entity, format, [][]string{accountHeader(role)})
+}
+
+func accountHeader(role access.Role) []string {
 	columns := importColumns(role)
 	header := make([]string, len(columns))
 	for i, key := range columns {
 		header[i] = columnLabel(key)
 	}
-	var buf bytes.Buffer
-	if format == FormatCSV {
-		if err := sheet.WriteCSV(&buf, [][]string{header}); err != nil {
+	return header
+}
+
+func genderCode(gender *string) string {
+	if gender == nil {
+		return ""
+	}
+	code, _, _ := strings.Cut(i18n.T(genderAliasPrefix+*gender, nil), ",")
+	return strings.TrimSpace(code)
+}
+
+func accountRow(role access.Role, u User) []string {
+	values := map[string]string{
+		identifierField(role): deref(u.NISN) + deref(u.NIP), columnFullName: u.FullName, columnGender: genderCode(u.Gender),
+		columnEmail: deref(u.Email), columnClass: deref(u.ClassName), columnPhone: deref(u.Phone),
+	}
+	columns := importColumns(role)
+	row := make([]string, len(columns))
+	for i, key := range columns {
+		row[i] = values[key]
+	}
+	return row
+}
+
+func (s *Service) ExportAccounts(ctx context.Context, entity string, filter Filter, format string) (Template, error) {
+	role, ok := entityRole(entity)
+	if !ok {
+		return Template{}, errImportEntity
+	}
+	rows := [][]string{accountHeader(role)}
+	page := database.Page{Limit: config.ExportPageSize}
+	for {
+		batch, err := s.List(ctx, role, filter, page)
+		if err != nil {
 			return Template{}, err
 		}
-		return Template{FileName: entity + ".csv", ContentType: "text/csv; charset=utf-8", Body: buf.Bytes()}, nil
+		more := len(batch) > page.Limit
+		if more {
+			batch = batch[:page.Limit]
+		}
+		for _, account := range batch {
+			rows = append(rows, accountRow(role, account))
+		}
+		if len(rows)-1 > config.MaxExportAccounts {
+			return Template{}, errExportTooMany.WithParam("max", config.MaxExportAccounts)
+		}
+		if !more {
+			break
+		}
+		last := batch[len(batch)-1].ID
+		page.After = &last
 	}
-	if err := sheet.WriteXLSX(&buf, [][]string{header}); err != nil {
+	return writeAccountSheet(i18n.T(exportFilePrefix+entity, nil), format, rows)
+}
+
+func writeAccountSheet(name, format string, rows [][]string) (Template, error) {
+	var buf bytes.Buffer
+	if format == FormatCSV {
+		if err := sheet.WriteCSV(&buf, rows); err != nil {
+			return Template{}, err
+		}
+		return Template{FileName: name + ".csv", ContentType: httpx.ContentTypeCSV, Body: buf.Bytes()}, nil
+	}
+	if err := sheet.WriteXLSX(&buf, rows); err != nil {
 		return Template{}, err
 	}
-	return Template{
-		FileName:    entity + ".xlsx",
-		ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-		Body:        buf.Bytes(),
-	}, nil
+	return Template{FileName: name + ".xlsx", ContentType: httpx.ContentTypeXLSX, Body: buf.Bytes()}, nil
 }
 
 func deref(value *string) string {
