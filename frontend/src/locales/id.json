@@ -847,7 +847,7 @@
   "users.nisn_hint": "Dipakai untuk masuk",
   "users.full_name": "Nama lengkap",
   "users.email": "Email",
-  "users.email_hint": "Opsional, untuk reset password",
+  "users.email_hint": "Opsional (reset password)",
   "users.no_class": "Belum masuk kelas",
   "users.saved": "Data akun tersimpan.",
   "users.actions": "Tindakan akun",

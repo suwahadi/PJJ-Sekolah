@@ -67,7 +67,7 @@ function AccountForm({
     >
       {saved && account && <Alert tone="ok">{t("users.saved")}</Alert>}
       <div className="@container">
-        <div className="grid items-start gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
+        <div className="grid items-start gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
           <TextField
             label={kind === "teachers" ? t("users.nip") : t("users.nisn")}
             hint={kind === "teachers" ? t("users.nip_hint") : t("users.nisn_hint")}
