@@ -23,6 +23,9 @@ const (
 	codeEmailFormat      = "user.email_invalid"
 	codeClassNotFound    = "user.class_not_found"
 	codeDuplicateInFile  = "user.duplicate_in_file"
+	GenderMale           = "male"
+	GenderFemale         = "female"
+	fieldGender          = "gender"
 )
 
 var (
@@ -39,6 +42,7 @@ type User struct {
 	NISN               *string
 	NIP                *string
 	FullName           string
+	Gender             *string
 	Email              *string
 	MustChangePassword bool
 	IsActive           bool
@@ -51,7 +55,7 @@ type User struct {
 func fromRow(row query.User) User {
 	return User{
 		ID: row.ID, Role: access.Role(row.Role), Username: row.Username, NISN: row.Nisn, NIP: row.Nip,
-		FullName: row.FullName, Email: row.Email, MustChangePassword: row.MustChangePassword,
+		FullName: row.FullName, Gender: row.Gender, Email: row.Email, MustChangePassword: row.MustChangePassword,
 		IsActive: row.IsActive, LastLoginAt: row.LastLoginAt, CreatedAt: row.CreatedAt,
 	}
 }
@@ -59,7 +63,7 @@ func fromRow(row query.User) User {
 func fromListRow(row query.ListUsersRow) User {
 	return User{
 		ID: row.ID, Role: access.Role(row.Role), Username: row.Username, NISN: row.Nisn, NIP: row.Nip,
-		FullName: row.FullName, Email: row.Email, MustChangePassword: row.MustChangePassword,
+		FullName: row.FullName, Gender: row.Gender, Email: row.Email, MustChangePassword: row.MustChangePassword,
 		IsActive: row.IsActive, LastLoginAt: row.LastLoginAt, CreatedAt: row.CreatedAt,
 		ClassID: row.ClassID, ClassName: row.ClassName,
 	}
@@ -71,12 +75,14 @@ type NewAccount struct {
 	NISN     *string
 	NIP      *string
 	FullName string
+	Gender   *string
 	Email    *string
 }
 
 type ProfileInput struct {
 	Identifier string
 	FullName   string
+	Gender     string
 	Email      string
 	ClassID    *uuid.UUID
 }
@@ -101,8 +107,12 @@ func identifierField(role access.Role) string {
 
 func (u User) auditView() map[string]any {
 	return map[string]any{
-		"full_name": u.FullName, "nisn": u.NISN, "nip": u.NIP, "email": u.Email, "is_active": u.IsActive,
+		"full_name": u.FullName, "gender": u.Gender, "nisn": u.NISN, "nip": u.NIP, "email": u.Email, "is_active": u.IsActive,
 	}
+}
+
+func validGender(value string) bool {
+	return value == GenderMale || value == GenderFemale
 }
 
 type Credential struct {

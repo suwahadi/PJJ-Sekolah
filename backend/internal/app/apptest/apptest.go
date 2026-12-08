@@ -407,7 +407,7 @@ func (s *School) next(prefix string) string {
 
 func (s *School) Teacher(t *testing.T) access.Actor {
 	t.Helper()
-	created, err := s.env.Users.Create(context.Background(), s.env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: s.next("T"), FullName: s.next("Guru")})
+	created, err := s.env.Users.Create(context.Background(), s.env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: s.next("T"), FullName: s.next("Guru")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -423,7 +423,7 @@ func (s *School) Room(t *testing.T, teacher access.Actor, students int) Room {
 	}
 	room := Room{ClassID: class.ID, Teacher: teacher}
 	for range students {
-		created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{
+		created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale,
 			Identifier: s.next("1000"), FullName: s.next("Siswa"), ClassID: &class.ID,
 		})
 		if err != nil {

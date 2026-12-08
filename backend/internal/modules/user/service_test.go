@@ -60,13 +60,14 @@ func login(t *testing.T, env *apptest.Env, identifier, password string) (auth.Is
 func TestCreateStudentWithInitialPasswordAndClass(t *testing.T) {
 	s := newSchool(t)
 	ctx := context.Background()
-	created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{
+	created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderFemale,
 		Identifier: "0091234567", FullName: "Siti Aminah", Email: " Siti@Example.ID ", ClassID: &s.classA,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.User.ClassName == nil || *created.User.ClassName != "7A" || *created.User.Email != "siti@example.id" {
+	if created.User.ClassName == nil || *created.User.ClassName != "7A" || *created.User.Email != "siti@example.id" ||
+		created.User.Gender == nil || *created.User.Gender != user.GenderFemale {
 		t.Fatalf("unexpected student %+v", created.User)
 	}
 	if len(created.InitialPassword) < 8 {
@@ -87,7 +88,14 @@ func TestCreateStudentWithInitialPasswordAndClass(t *testing.T) {
 	if !issued.User.MustChangePassword {
 		t.Fatal("new accounts must change their password on first login")
 	}
-	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0091234567", FullName: "Duplikat"}); !fault.HasCode(err, "user.identifier_taken") {
+	for _, gender := range []string{"", "other"} {
+		_, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: gender, Identifier: "0091234599", FullName: "Tanpa Gender"})
+		invalid, ok := fault.As(err)
+		if !ok || invalid.Fields["gender"] == "" {
+			t.Fatalf("gender %q must be rejected, got %v", gender, err)
+		}
+	}
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "0091234567", FullName: "Duplikat"}); !fault.HasCode(err, "user.identifier_taken") {
 		t.Fatalf("expected duplicate NISN conflict, got %v", err)
 	}
 	moved, err := s.env.Users.MoveStudent(ctx, s.env.Admin, created.User.ID, s.classB)
@@ -113,7 +121,7 @@ func TestCreateStudentWithInitialPasswordAndClass(t *testing.T) {
 func TestDeactivationRevokesSessions(t *testing.T) {
 	s := newSchool(t)
 	ctx := context.Background()
-	created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "T-001", FullName: "Rina Wati"})
+	created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: "T-001", FullName: "Rina Wati"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,15 +147,15 @@ func TestDeactivationRevokesSessions(t *testing.T) {
 func TestHomeroomTeacherResetsOnlyOwnStudents(t *testing.T) {
 	s := newSchool(t)
 	ctx := context.Background()
-	teacher, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "T-002", FullName: "Wali 7A"})
+	teacher, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: "T-002", FullName: "Wali 7A"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	own, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0090000001", FullName: "Andi", ClassID: &s.classA})
+	own, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "0090000001", FullName: "Andi", ClassID: &s.classA})
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0090000002", FullName: "Bayu", ClassID: &s.classB})
+	other, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "0090000002", FullName: "Bayu", ClassID: &s.classB})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,17 +185,19 @@ func TestHomeroomTeacherResetsOnlyOwnStudents(t *testing.T) {
 func TestStudentImportPreviewAndAtomicCommit(t *testing.T) {
 	s := newSchool(t)
 	ctx := context.Background()
-	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0099999999", FullName: "Sudah Ada"}); err != nil {
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "0099999999", FullName: "Sudah Ada"}); err != nil {
 		t.Fatal(err)
 	}
 	bad := strings.Join([]string{
-		"NISN;Nama Lengkap;Email;Kelas",
-		"0010000001;Ani;ani@example.id;7A",
-		"0010000001;Ani Lagi;;7A",
-		"0010000002;Budi;bukan-email;7A",
-		"0010000003;Cici;;9Z",
-		"0099999999;Dobel;;7B",
-		";Tanpa NISN;;7B",
+		"NISN;Nama Lengkap;Jenis Kelamin;Email;Kelas",
+		"0010000001;Ani;P;ani@example.id;7A",
+		"0010000001;Ani Lagi;P;;7A",
+		"0010000002;Budi;L;bukan-email;7A",
+		"0010000003;Cici;Perempuan;;9Z",
+		"0099999999;Dobel;L;;7B",
+		";Tanpa NISN;L;;7B",
+		"0010000004;Dedi;X;;7B",
+		"0010000005;Euis;;;7B",
 	}, "\n")
 	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "siswa.csv", []byte(bad))
 	if err != nil {
@@ -197,14 +207,14 @@ func TestStudentImportPreviewAndAtomicCommit(t *testing.T) {
 	for _, problem := range preview.Errors {
 		codes[problem.Line] = problem.Code
 	}
-	expected := map[int]string{3: "user.duplicate_in_file", 4: "user.email_invalid", 5: "user.class_not_found", 6: "user.identifier_taken", 7: "validation.required"}
+	expected := map[int]string{3: "user.duplicate_in_file", 4: "user.email_invalid", 5: "user.class_not_found", 6: "user.identifier_taken", 7: "validation.required", 8: "validation.invalid_value", 9: "validation.required"}
 	for line, code := range expected {
 		if codes[line] != code {
 			t.Errorf("line %d: expected %s, got %q (all: %+v)", line, code, codes[line], preview.Errors)
 		}
 	}
-	if preview.TotalRows != 6 || len(preview.Rows) != 1 {
-		t.Fatalf("expected 6 rows with 1 valid, got %d/%d", preview.TotalRows, len(preview.Rows))
+	if preview.TotalRows != 8 || len(preview.Rows) != 1 {
+		t.Fatalf("expected 8 rows with 1 valid, got %d/%d", preview.TotalRows, len(preview.Rows))
 	}
 	if _, err := s.env.Users.CommitImport(ctx, preview.ID); !fault.HasCode(err, "import.has_errors") {
 		t.Fatalf("preview with errors must not commit, got %v", err)
@@ -218,7 +228,7 @@ func TestStudentImportPreviewAndAtomicCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	good := strings.Join(header[0], ",") + "\n0010000011,Eka,,7A\n0010000012,Fajar,fajar@example.id,7b\n"
+	good := strings.Join(header[0], ",") + "\n0010000011,Eka,P,,7A\n0010000012,Fajar,Laki-laki,fajar@example.id,7b\n"
 	preview, err = s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "siswa.csv", []byte(good))
 	if err != nil {
 		t.Fatal(err)
@@ -252,7 +262,7 @@ func TestStudentImportPreviewAndAtomicCommit(t *testing.T) {
 		t.Fatalf("expected Fajar enrolled in 7B, got %+v %v", students, err)
 	}
 
-	conflicting := strings.Join(header[0], ",") + "\n0010000021,Gita,,7A\n0010000022,Hadi,,7A\n"
+	conflicting := strings.Join(header[0], ",") + "\n0010000021,Gita,P,,7A\n0010000022,Hadi,L,,7A\n"
 	preview, err = s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityStudents, "siswa.csv", []byte(conflicting))
 	if err != nil {
 		t.Fatal(err)
@@ -260,7 +270,7 @@ func TestStudentImportPreviewAndAtomicCommit(t *testing.T) {
 	if _, err := s.env.Users.CommitImport(ctx, preview.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "0010000022", FullName: "Penyusup"}); err != nil {
+	if _, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "0010000022", FullName: "Penyusup"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.env.Users.RunImport(ctx, preview.ID); err != nil {
@@ -285,7 +295,7 @@ func TestImportRejectsMissingColumnsAndUnknownEntity(t *testing.T) {
 	if _, err := s.env.Users.PreviewImport(ctx, s.env.Admin, "parents", "x.csv", []byte("a\nb\n")); !fault.HasCode(err, "common.not_found") {
 		t.Fatalf("expected unknown entity error, got %v", err)
 	}
-	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityTeachers, "guru.csv", []byte("nip,full_name\n1980.01,Budi\n"))
+	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityTeachers, "guru.csv", []byte("nip,full_name,gender\n1980.01,Budi,L\n"))
 	if err != nil || len(preview.Rows) != 1 {
 		t.Fatalf("english header keys must be accepted, got %+v %v", preview, err)
 	}

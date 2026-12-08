@@ -138,7 +138,7 @@ func TestHomeroomAssignment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "198001012005011001", FullName: "Budi Santoso"})
+	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: "198001012005011001", FullName: "Budi Santoso"})
 	if err != nil {
 		t.Fatal(err)
 	}

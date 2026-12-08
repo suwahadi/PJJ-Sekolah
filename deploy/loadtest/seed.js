@@ -181,7 +181,7 @@ export function setup() {
     admin,
     "POST",
     "admin/teachers",
-    { nip: teacherNip, full_name: `Guru Beban ${RUN}` },
+    { nip: teacherNip, full_name: `Guru Beban ${RUN}`, gender: "female" },
     { required: true },
   ).data;
   for (const classId of classes) {
@@ -214,7 +214,7 @@ export default function (data) {
     data.admin,
     "POST",
     "admin/students",
-    { nisn: identifier, full_name: `Siswa Beban ${index + 1}`, class_id: classId },
+    { nisn: identifier, full_name: `Siswa Beban ${index + 1}`, gender: index % 2 === 0 ? "male" : "female", class_id: classId },
     { required: true, name: "create_student" },
   ).data;
   const session = mustLogin(identifier, account.initial_password);

@@ -94,13 +94,13 @@ func decodeProfile(r *http.Request, role access.Role) (ProfileInput, error) {
 		if err := httpx.Decode(r, &req); err != nil {
 			return ProfileInput{}, err
 		}
-		return ProfileInput{Identifier: req.NISN, FullName: req.FullName, Email: req.Email, ClassID: req.ClassID}, nil
+		return ProfileInput{Identifier: req.NISN, FullName: req.FullName, Gender: req.Gender, Email: req.Email, ClassID: req.ClassID}, nil
 	}
 	var req teacherRequest
 	if err := httpx.Decode(r, &req); err != nil {
 		return ProfileInput{}, err
 	}
-	return ProfileInput{Identifier: req.NIP, FullName: req.FullName, Email: req.Email}, nil
+	return ProfileInput{Identifier: req.NIP, FullName: req.FullName, Gender: req.Gender, Email: req.Email}, nil
 }
 
 func (h *Handler) create(role access.Role) httpx.HandlerFunc {

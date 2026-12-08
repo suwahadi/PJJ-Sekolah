@@ -1,13 +1,13 @@
 -- name: CreateUser :one
-INSERT INTO users (role, username, nisn, nip, full_name, email, password_hash, must_change_password, initial_password)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO users (role, username, nisn, nip, full_name, gender, email, password_hash, must_change_password, initial_password)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING *;
 
 -- name: CountAdmins :one
 SELECT count(*) FROM users WHERE role = 'admin' AND deleted_at IS NULL;
 
 -- name: ListUsers :many
-SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.email, u.must_change_password, u.is_active,
+SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.gender, u.email, u.must_change_password, u.is_active,
     u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name
 FROM users u
 LEFT JOIN class_enrollments e ON e.student_id = u.id AND e.academic_year_id = sqlc.narg(academic_year_id)
@@ -23,7 +23,7 @@ ORDER BY u.id DESC
 LIMIT sqlc.arg(row_limit);
 
 -- name: GetUserWithClass :one
-SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.email, u.must_change_password, u.is_active,
+SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.gender, u.email, u.must_change_password, u.is_active,
     u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name
 FROM users u
 LEFT JOIN class_enrollments e ON e.student_id = u.id AND e.academic_year_id = sqlc.narg(academic_year_id)
@@ -31,7 +31,7 @@ LEFT JOIN classes c ON c.id = e.class_id
 WHERE u.id = sqlc.arg(id) AND u.deleted_at IS NULL;
 
 -- name: UpdateUserProfile :one
-UPDATE users SET full_name = $2, nisn = $3, nip = $4, email = $5, updated_at = $6
+UPDATE users SET full_name = $2, nisn = $3, nip = $4, email = $5, gender = $6, updated_at = $7
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 

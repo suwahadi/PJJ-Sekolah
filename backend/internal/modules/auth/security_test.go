@@ -112,7 +112,7 @@ func resetTokens(t *testing.T, jobs *apptest.Jobs) []string {
 func TestResetIsLimitedPerAccountAndReplacesOldTokens(t *testing.T) {
 	env := apptest.New(t)
 	ctx := context.Background()
-	if _, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{
+	if _, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale,
 		Identifier: "198001012005011001", FullName: "Guru Uji", Email: "guru@example.com",
 	}); err != nil {
 		t.Fatal(err)

@@ -104,16 +104,19 @@ export default async function globalSetup(): Promise<void> {
   const teacher = await admin.call<Account>("POST", "admin/teachers", {
     nip: teacherNip,
     full_name: "Rina Kartika",
+    gender: "female",
   });
   const student = { nisn: "0081234567", name: "Ahmad Fauzan" };
   const studentAccount = await admin.call<Account>("POST", "admin/students", {
     nisn: student.nisn,
     full_name: student.name,
+    gender: "male",
     class_id: klass.id,
   });
   const fresh = await admin.call<Account>("POST", "admin/students", {
     nisn: "0081234568",
     full_name: "Siti Nurhaliza",
+    gender: "female",
     class_id: klass.id,
   });
   await admin.call("POST", "admin/teaching-assignments", {

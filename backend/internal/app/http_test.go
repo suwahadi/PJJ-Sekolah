@@ -119,7 +119,7 @@ func TestAdminImportsTeachersOverHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _ = part.Write([]byte(strings.Join(rows[0], ",") + "\n19800101,Budi Santoso,budi@example.id\n"))
+	_, _ = part.Write([]byte(strings.Join(rows[0], ",") + "\n19800101,Budi Santoso,L,budi@example.id\n"))
 	if err := form.Close(); err != nil {
 		t.Fatal(err)
 	}

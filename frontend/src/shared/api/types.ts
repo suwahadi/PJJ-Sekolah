@@ -52,6 +52,7 @@ export type ActivityReport = components["schemas"]["ActivityReport"];
 export type AtRiskReport = components["schemas"]["AtRiskReport"];
 export type Ledger = components["schemas"]["Ledger"];
 export type Account = components["schemas"]["Account"];
+export type Gender = components["schemas"]["Gender"];
 export type Catalog = components["schemas"]["Catalog"];
 export type PackageRule = components["schemas"]["PackageRule"];
 export type MeetingRequest = components["schemas"]["MeetingRequest"];

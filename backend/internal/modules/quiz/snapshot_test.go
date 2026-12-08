@@ -68,7 +68,15 @@ func TestQuestionSnapshotMigrationRoundTrip(t *testing.T) {
 		}
 	}
 	db := f.env.DB
-	for range 2 {
+	const snapshotMigration = 13
+	for {
+		version, err := db.SchemaVersion(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if version < snapshotMigration {
+			break
+		}
 		if err := db.MigrateDown(ctx, testkit.Logger()); err != nil {
 			t.Fatal(err)
 		}

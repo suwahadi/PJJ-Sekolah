@@ -169,6 +169,13 @@ func normalizeProfile(role access.Role, in *ProfileInput) (*string, error) {
 		fields.Add(field, codeIdentifierFormat)
 	}
 	fields.Text("full_name", in.FullName, true, config.MaxNameLen)
+	in.Gender = strings.TrimSpace(in.Gender)
+	switch {
+	case in.Gender == "":
+		fields.Add(fieldGender, fault.CodeRequired)
+	case !validGender(in.Gender):
+		fields.Add(fieldGender, fault.CodeInvalidValue)
+	}
 	fields.Text("email", in.Email, false, config.MaxEmailLen)
 	if in.Email != "" && !emailPattern.MatchString(in.Email) {
 		fields.Add("email", codeEmailFormat)
@@ -185,7 +192,8 @@ func normalizeProfile(role access.Role, in *ProfileInput) (*string, error) {
 
 func accountFor(role access.Role, in ProfileInput, email *string) NewAccount {
 	identifier := in.Identifier
-	account := NewAccount{Role: role, FullName: in.FullName, Email: email}
+	gender := in.Gender
+	account := NewAccount{Role: role, FullName: in.FullName, Gender: &gender, Email: email}
 	if role == access.RoleStudent {
 		account.NISN = &identifier
 	} else {
@@ -260,11 +268,11 @@ func (s *Service) Update(ctx context.Context, actor access.Actor, role access.Ro
 	}
 	account := accountFor(role, in, email)
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
-		if err := s.repo.UpdateProfile(ctx, id, account.NISN, account.NIP, account.FullName, account.Email, s.clock.Now()); err != nil {
+		if err := s.repo.UpdateProfile(ctx, id, account, s.clock.Now()); err != nil {
 			return err
 		}
 		after := current
-		after.NISN, after.NIP, after.FullName, after.Email = account.NISN, account.NIP, account.FullName, account.Email
+		after.NISN, after.NIP, after.FullName, after.Gender, after.Email = account.NISN, account.NIP, account.FullName, account.Gender, account.Email
 		return s.audit.Record(ctx, audit.Entry{
 			Actor: actor, Action: auditActionUpdate, Entity: auditEntityUser, EntityID: id.String(),
 			Before: current.auditView(), After: after.auditView(),

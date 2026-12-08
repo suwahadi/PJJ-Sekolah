@@ -309,7 +309,7 @@ func TestWeeklyDigest(t *testing.T) {
 	school := env.School(t)
 	teacher := school.Teacher(t)
 	room := school.Room(t, teacher, 0)
-	_, err := env.Users.Create(ctx, env.Admin, access.RoleStudent, user.ProfileInput{
+	_, err := env.Users.Create(ctx, env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale,
 		Identifier: "3000001", FullName: "Budi", Email: "budi@contoh.sch.id", ClassID: &room.ClassID,
 	})
 	if err != nil {

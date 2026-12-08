@@ -66,7 +66,7 @@ func TestTeachingAssignmentRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "T-100", FullName: "Pak Guru"})
+	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: "T-100", FullName: "Pak Guru"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestCopyAssignmentsWithPromotion(t *testing.T) {
 	class7A := createClass(t, env, current.year.ID, 7, "7A")
 	class7B := createClass(t, env, current.year.ID, 7, "7B")
 	class8A := createClass(t, env, next.year.ID, 8, "8A")
-	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Identifier: "T-200", FullName: "Bu Guru"})
+	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: "T-200", FullName: "Bu Guru"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestCopyAssignmentsWithPromotion(t *testing.T) {
 		}
 	}
 	for _, nisn := range []string{"0080000001", "0080000002"} {
-		if _, err := env.Users.Create(ctx, env.Admin, access.RoleStudent, user.ProfileInput{
+		if _, err := env.Users.Create(ctx, env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale,
 			Identifier: nisn, FullName: "Siswa " + nisn, ClassID: &class7A,
 		}); err != nil {
 			t.Fatal(err)

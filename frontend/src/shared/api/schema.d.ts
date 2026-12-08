@@ -2301,13 +2301,17 @@ export interface components {
       homeroom_teacher_name: string | null;
       student_count: number;
     };
+    /** @enum {string} */
+    Gender: "male" | "female";
     TeacherRequest: {
+      gender: components["schemas"]["Gender"];
       /** @description NIP, NUPTK, or school teacher code */
       nip: string;
       full_name: string;
       email?: string;
     };
     StudentRequest: {
+      gender: components["schemas"]["Gender"];
       nisn: string;
       full_name: string;
       email?: string;
@@ -2325,6 +2329,8 @@ export interface components {
       id: string;
       role: components["schemas"]["Role"];
       full_name: string;
+      /** @description Null for admins and for accounts created before gender was recorded */
+      gender: components["schemas"]["Gender"] | null;
       nisn: string | null;
       nip: string | null;
       email: string | null;
@@ -2364,6 +2370,7 @@ export interface components {
         line: number;
         identifier: string;
         full_name: string;
+        gender: components["schemas"]["Gender"];
         email: string | null;
         class_name: string | null;
       }[];

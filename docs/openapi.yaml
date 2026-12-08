@@ -4933,11 +4933,16 @@ components:
           type: [string, "null"]
         student_count:
           type: integer
+    Gender:
+      type: string
+      enum: [male, female]
     TeacherRequest:
       type: object
-      required: [nip, full_name]
+      required: [nip, full_name, gender]
       additionalProperties: false
       properties:
+        gender:
+          $ref: "#/components/schemas/Gender"
         nip:
           type: string
           maxLength: 32
@@ -4949,9 +4954,11 @@ components:
           type: string
     StudentRequest:
       type: object
-      required: [nisn, full_name]
+      required: [nisn, full_name, gender]
       additionalProperties: false
       properties:
+        gender:
+          $ref: "#/components/schemas/Gender"
         nisn:
           type: string
           maxLength: 32
@@ -4973,7 +4980,7 @@ components:
           type: boolean
     Account:
       type: object
-      required: [id, role, full_name, nisn, nip, email, is_active, must_change_password, last_login_at, created_at, class_id, class_name]
+      required: [id, role, full_name, gender, nisn, nip, email, is_active, must_change_password, last_login_at, created_at, class_id, class_name]
       properties:
         id:
           type: string
@@ -4982,6 +4989,11 @@ components:
           $ref: "#/components/schemas/Role"
         full_name:
           type: string
+        gender:
+          oneOf:
+            - $ref: "#/components/schemas/Gender"
+            - type: "null"
+          description: Null for admins and for accounts created before gender was recorded
         nisn:
           type: [string, "null"]
         nip:
@@ -5045,7 +5057,7 @@ components:
           description: First 20 valid rows
           items:
             type: object
-            required: [line, identifier, full_name, email, class_name]
+            required: [line, identifier, full_name, gender, email, class_name]
             properties:
               line:
                 type: integer
@@ -5053,6 +5065,8 @@ components:
                 type: string
               full_name:
                 type: string
+              gender:
+                $ref: "#/components/schemas/Gender"
               email:
                 type: [string, "null"]
               class_name:

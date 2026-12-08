@@ -15,12 +15,14 @@ const importSampleSize = 20
 type teacherRequest struct {
 	NIP      string `json:"nip"`
 	FullName string `json:"full_name"`
+	Gender   string `json:"gender"`
 	Email    string `json:"email"`
 }
 
 type studentRequest struct {
 	NISN     string     `json:"nisn"`
 	FullName string     `json:"full_name"`
+	Gender   string     `json:"gender"`
 	Email    string     `json:"email"`
 	ClassID  *uuid.UUID `json:"class_id"`
 }
@@ -37,6 +39,7 @@ type userResponse struct {
 	ID                 uuid.UUID   `json:"id"`
 	Role               access.Role `json:"role"`
 	FullName           string      `json:"full_name"`
+	Gender             *string     `json:"gender"`
 	NISN               *string     `json:"nisn"`
 	NIP                *string     `json:"nip"`
 	Email              *string     `json:"email"`
@@ -68,6 +71,7 @@ type rowSampleResponse struct {
 	Line       int     `json:"line"`
 	Identifier string  `json:"identifier"`
 	FullName   string  `json:"full_name"`
+	Gender     string  `json:"gender"`
 	Email      *string `json:"email"`
 	ClassName  *string `json:"class_name"`
 }
@@ -90,7 +94,7 @@ type importResponse struct {
 
 func toUser(u User) userResponse {
 	return userResponse{
-		ID: u.ID, Role: u.Role, FullName: u.FullName, NISN: u.NISN, NIP: u.NIP, Email: u.Email, IsActive: u.IsActive,
+		ID: u.ID, Role: u.Role, FullName: u.FullName, Gender: u.Gender, NISN: u.NISN, NIP: u.NIP, Email: u.Email, IsActive: u.IsActive,
 		MustChangePassword: u.MustChangePassword, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
 		ClassID: u.ClassID, ClassName: u.ClassName,
 	}
@@ -122,7 +126,7 @@ func toImport(job ImportJob) importResponse {
 		})
 	}
 	for _, row := range job.Rows[:min(len(job.Rows), importSampleSize)] {
-		sample := rowSampleResponse{Line: row.Line, Identifier: row.Identifier, FullName: row.FullName, Email: row.Email}
+		sample := rowSampleResponse{Line: row.Line, Identifier: row.Identifier, FullName: row.FullName, Gender: row.Gender, Email: row.Email}
 		if row.ClassName != "" {
 			name := row.ClassName
 			sample.ClassName = &name

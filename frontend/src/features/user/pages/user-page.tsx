@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import type { Account } from "../../../shared/api/types";
+import type { Account, Gender } from "../../../shared/api/types";
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
@@ -37,12 +37,17 @@ function AccountForm({
   const classes = useAdminClasses();
   const [identifier, setIdentifier] = useState((kind === "teachers" ? account?.nip : account?.nisn) ?? "");
   const [fullName, setFullName] = useState(account?.full_name ?? "");
+  const [gender, setGender] = useState<Gender | "">(account?.gender ?? "");
   const [email, setEmail] = useState(account?.email ?? "");
   const [classId, setClassId] = useState(account?.class_id ?? "");
   const [saved, setSaved] = useState(false);
   const identifierField = kind === "teachers" ? "nip" : "nisn";
   const submit = () => {
-    const common = { full_name: fullName.trim(), ...(email.trim() ? { email: email.trim() } : {}) };
+    const common = {
+      full_name: fullName.trim(),
+      gender: gender as Gender,
+      ...(email.trim() ? { email: email.trim() } : {}),
+    };
     const body =
       kind === "teachers"
         ? { ...common, nip: identifier.trim() }
@@ -84,6 +89,19 @@ function AccountForm({
             error={fieldError(save.error, "full_name")}
             required
           />
+          <SelectField
+            label={t("users.gender")}
+            value={gender}
+            onChange={(event) => setGender(event.target.value as Gender | "")}
+            error={fieldError(save.error, "gender")}
+            required
+          >
+            <option value="" disabled>
+              {t("users.gender_choose")}
+            </option>
+            <option value="male">{t("users.gender_male")}</option>
+            <option value="female">{t("users.gender_female")}</option>
+          </SelectField>
           <TextField
             type="email"
             label={t("users.email")}

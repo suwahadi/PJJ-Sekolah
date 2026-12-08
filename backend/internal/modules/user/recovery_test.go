@@ -12,7 +12,7 @@ import (
 func TestStuckImportsAreMarkedFailed(t *testing.T) {
 	env := apptest.New(t)
 	ctx := context.Background()
-	preview, err := env.Users.PreviewImport(ctx, env.Admin, user.EntityTeachers, "guru.csv", []byte("nip,full_name\n1980.01,Budi\n"))
+	preview, err := env.Users.PreviewImport(ctx, env.Admin, user.EntityTeachers, "guru.csv", []byte("nip,full_name,gender\n1980.01,Budi,L\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

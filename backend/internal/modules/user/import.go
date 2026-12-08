@@ -29,6 +29,8 @@ const (
 	FormatCSV         = "csv"
 	columnFullName    = "full_name"
 	columnEmail       = "email"
+	columnGender      = "gender"
+	genderAliasPrefix = "import.gender."
 	columnClass       = "class"
 	columnLabelPrefix = "import.column."
 )
@@ -48,6 +50,7 @@ type ImportRow struct {
 	Line       int        `json:"line"`
 	Identifier string     `json:"identifier"`
 	FullName   string     `json:"full_name"`
+	Gender     string     `json:"gender"`
 	Email      *string    `json:"email,omitempty"`
 	ClassID    *uuid.UUID `json:"class_id,omitempty"`
 	ClassName  string     `json:"class_name,omitempty"`
@@ -90,7 +93,7 @@ func entityRole(entity string) (access.Role, bool) {
 }
 
 func importColumns(role access.Role) []string {
-	columns := []string{identifierField(role), columnFullName, columnEmail}
+	columns := []string{identifierField(role), columnFullName, columnGender, columnEmail}
 	if role == access.RoleStudent {
 		columns = append(columns, columnClass)
 	}
@@ -129,6 +132,24 @@ func cell(row []string, index map[string]int, key string) string {
 	return row[position]
 }
 
+func parseGender(raw string) string {
+	value := normalizeHeader(raw)
+	if value == "" {
+		return ""
+	}
+	for _, gender := range []string{GenderMale, GenderFemale} {
+		for _, alias := range strings.Split(i18n.T(genderAliasPrefix+gender, nil), ",") {
+			if value == normalizeHeader(alias) {
+				return gender
+			}
+		}
+		if value == gender {
+			return gender
+		}
+	}
+	return raw
+}
+
 type rowContext struct {
 	role       access.Role
 	yearID     *uuid.UUID
@@ -155,6 +176,7 @@ func (s *Service) validateRow(ctx context.Context, rc *rowContext, line int, raw
 	in := ProfileInput{
 		Identifier: cell(raw, index, identifierField(rc.role)),
 		FullName:   cell(raw, index, columnFullName),
+		Gender:     parseGender(cell(raw, index, columnGender)),
 		Email:      cell(raw, index, columnEmail),
 	}
 	email, err := normalizeProfile(rc.role, &in)
@@ -170,7 +192,7 @@ func (s *Service) validateRow(ctx context.Context, rc *rowContext, line int, raw
 		}
 		rc.seen[in.Identifier] = line
 	}
-	row := ImportRow{Line: line, Identifier: in.Identifier, FullName: in.FullName, Email: email}
+	row := ImportRow{Line: line, Identifier: in.Identifier, FullName: in.FullName, Gender: in.Gender, Email: email}
 	if className := cell(raw, index, columnClass); rc.role == access.RoleStudent && className != "" {
 		row.ClassName = className
 		row.ClassID = s.resolveClass(ctx, rc, className)
@@ -195,7 +217,7 @@ func (s *Service) PreviewImport(ctx context.Context, actor access.Actor, entity,
 	}
 	columns := importColumns(role)
 	index := headerIndex(rows[0], columns)
-	for _, required := range []string{identifierField(role), columnFullName} {
+	for _, required := range []string{identifierField(role), columnFullName, columnGender} {
 		if _, found := index[required]; !found {
 			return ImportJob{}, errImportColumn.WithParam("column", columnLabel(required))
 		}
@@ -326,7 +348,7 @@ func (s *Service) RunImport(ctx context.Context, id uuid.UUID) error {
 	actor := access.Actor{UserID: job.CreatedBy, Role: access.RoleAdmin}
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
 		for _, account := range prepared {
-			in := ProfileInput{Identifier: account.row.Identifier, FullName: account.row.FullName}
+			in := ProfileInput{Identifier: account.row.Identifier, FullName: account.row.FullName, Gender: account.row.Gender}
 			created, err := s.repo.Create(ctx, accountFor(role, in, account.row.Email), account.hash, true, account.sealed)
 			if err != nil {
 				return err

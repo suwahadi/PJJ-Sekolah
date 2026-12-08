@@ -467,4 +467,5 @@ type User struct {
 	UpdatedAt          time.Time
 	DeletedAt          *time.Time
 	InitialPassword    *string
+	Gender             *string
 }

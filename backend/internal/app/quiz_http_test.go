@@ -23,7 +23,7 @@ func TestQuizOverHTTPHidesKeys(t *testing.T) {
 	school := env.School(t)
 	teacher := school.Teacher(t)
 	room := school.Room(t, teacher, 0)
-	created, err := env.Users.Create(ctx, env.Admin, access.RoleStudent, user.ProfileInput{Identifier: "2026001", FullName: "Ani", ClassID: &room.ClassID})
+	created, err := env.Users.Create(ctx, env.Admin, access.RoleStudent, user.ProfileInput{Gender: user.GenderMale, Identifier: "2026001", FullName: "Ani", ClassID: &room.ClassID})
 	if err != nil {
 		t.Fatal(err)
 	}

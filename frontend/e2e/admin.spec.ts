@@ -8,9 +8,9 @@ test("admin imports students from CSV", async ({ page }) => {
   await signIn(page, "admin", PASSWORD);
   await page.goto("/admin/imports/students");
   const csv = [
-    "NISN,Nama Lengkap,Email,Kelas",
-    `0099000001,Rudi Hartono,,${className}`,
-    `0099000002,Sari Wulandari,,${className}`,
+    "NISN,Nama Lengkap,Jenis Kelamin,Email,Kelas",
+    `0099000001,Rudi Hartono,L,,${className}`,
+    `0099000002,Sari Wulandari,P,,${className}`,
   ].join("\n");
   await page.locator('input[type="file"]').setInputFiles({
     name: "siswa.csv",
