@@ -69,4 +69,28 @@
   h3 {
     @apply text-brand-text;
   }
+  a[href],
+  button,
+  summary,
+  select,
+  label:has(input[type="checkbox"], input[type="radio"], input[type="file"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="color"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="link"] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"],
+  label:has(:disabled) {
+    cursor: not-allowed;
+  }
 }

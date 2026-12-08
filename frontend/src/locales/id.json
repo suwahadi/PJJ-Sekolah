@@ -324,7 +324,7 @@
   "meeting.edit_title": "Ubah pertemuan",
   "meeting.section_content": "Isi pertemuan",
   "meeting.number_label": "Nomor",
-  "meeting.number_hint": "Kosongkan untuk nomor berikutnya",
+  "meeting.number_hint": "Otomatis",
   "meeting.title_label": "Judul",
   "meeting.content_label": "Materi",
   "meeting.video_label": "Tautan video YouTube",

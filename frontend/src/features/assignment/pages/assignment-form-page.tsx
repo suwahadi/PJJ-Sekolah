@@ -127,26 +127,26 @@ function AssignmentForm({ classroomId, assignment }: { classroomId: string; assi
           />
         </FormSection>
         <FormSection title={t("assignment.section_submission")}>
-          <SelectField
-            label={t("assignment.type_label")}
-            value={type}
-            onChange={(event) => setType(event.target.value as SubmissionType)}
-            error={fieldError(error, "submission_type")}
-          >
-            <option value="both">{t("assignment.type_both")}</option>
-            <option value="text">{t("assignment.type_text")}</option>
-            <option value="file">{t("assignment.type_file")}</option>
-          </SelectField>
-          {type !== "text" && (
-            <>
-              <TextField
-                label={t("assignment.allowed_types_label")}
-                value={allowedTypes}
-                onChange={(event) => setAllowedTypes(event.target.value)}
-                hint={t("assignment.allowed_types_hint")}
-                error={fieldError(error, "allowed_types")}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label={t("assignment.type_label")}
+              value={type}
+              onChange={(event) => setType(event.target.value as SubmissionType)}
+              error={fieldError(error, "submission_type")}
+            >
+              <option value="both">{t("assignment.type_both")}</option>
+              <option value="text">{t("assignment.type_text")}</option>
+              <option value="file">{t("assignment.type_file")}</option>
+            </SelectField>
+            {type !== "text" && (
+              <>
+                <TextField
+                  label={t("assignment.allowed_types_label")}
+                  value={allowedTypes}
+                  onChange={(event) => setAllowedTypes(event.target.value)}
+                  hint={t("assignment.allowed_types_hint")}
+                  error={fieldError(error, "allowed_types")}
+                />
                 <TextField
                   label={t("assignment.max_file_mb_label")}
                   inputMode="numeric"
@@ -163,9 +163,9 @@ function AssignmentForm({ classroomId, assignment }: { classroomId: string; assi
                   hint={t("assignment.default_hint")}
                   error={fieldError(error, "max_files")}
                 />
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </FormSection>
         <PublishFields
           status={status}

@@ -13,6 +13,18 @@ export function settingLabel(key: string): string {
   return tOr(`setting.${key}`, key);
 }
 
+const LONG_TEXT = 200;
+
+export function settingSpan(item: SettingItem): string {
+  if (item.kind === "list" || item.kind === "weights" || item.kind === "file") {
+    return "sm:col-span-2 xl:col-span-3";
+  }
+  if (item.kind === "string" && (item.max_length ?? 0) >= LONG_TEXT) {
+    return "sm:col-span-2";
+  }
+  return "";
+}
+
 export function optionLabel(value: string): string {
   return tOr(`setting.option.${value}`, value.toUpperCase());
 }
@@ -202,7 +214,6 @@ export function SettingField({
           disabled={item.read_only}
           onChange={(event) => onChange(event.target.value === "" ? "" : Number(event.target.value))}
           error={error}
-          wrapperClassName="max-w-xs"
         />
       );
     case "enum":
@@ -214,7 +225,6 @@ export function SettingField({
           disabled={item.read_only}
           onChange={(event) => onChange(event.target.value)}
           error={error}
-          wrapperClassName="max-w-md"
         >
           {(item.options ?? []).map((option) => (
             <option key={option} value={option}>
@@ -294,7 +304,9 @@ export function SettingField({
           {...(item.key === "branding.primary_color" ? { className: "h-12 p-1" } : {})}
           {...(item.read_only
             ? {}
-            : { wrapperClassName: item.key === "branding.primary_color" ? "w-28" : "max-w-xl" })}
+            : item.key === "branding.primary_color"
+              ? { wrapperClassName: "w-28" }
+              : {})}
         />
       );
   }

@@ -66,45 +66,49 @@ function AccountForm({
       onCancel={() => void navigate(`/admin/users?tab=${kind}`)}
     >
       {saved && account && <Alert tone="ok">{t("users.saved")}</Alert>}
-      <TextField
-        label={kind === "teachers" ? t("users.nip") : t("users.nisn")}
-        hint={kind === "teachers" ? t("users.nip_hint") : t("users.nisn_hint")}
-        value={identifier}
-        inputMode={kind === "students" ? "numeric" : undefined}
-        onChange={(event) => setIdentifier(event.target.value)}
-        error={fieldError(save.error, identifierField)}
-        required
-      />
-      <TextField
-        label={t("users.full_name")}
-        value={fullName}
-        onChange={(event) => setFullName(event.target.value)}
-        error={fieldError(save.error, "full_name")}
-        required
-      />
-      <TextField
-        type="email"
-        label={t("users.email")}
-        hint={t("users.email_hint")}
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        error={fieldError(save.error, "email")}
-      />
-      {kind === "students" && !account && (
-        <SelectField
-          label={t("teaching.class")}
-          value={classId}
-          onChange={(event) => setClassId(event.target.value)}
-          error={fieldError(save.error, "class_id")}
-        >
-          <option value="">{t("users.no_class")}</option>
-          {(classes.data ?? []).map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name}
-            </option>
-          ))}
-        </SelectField>
-      )}
+      <div className="@container">
+        <div className="grid items-start gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
+          <TextField
+            label={kind === "teachers" ? t("users.nip") : t("users.nisn")}
+            hint={kind === "teachers" ? t("users.nip_hint") : t("users.nisn_hint")}
+            value={identifier}
+            inputMode={kind === "students" ? "numeric" : undefined}
+            onChange={(event) => setIdentifier(event.target.value)}
+            error={fieldError(save.error, identifierField)}
+            required
+          />
+          <TextField
+            label={t("users.full_name")}
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            error={fieldError(save.error, "full_name")}
+            required
+          />
+          <TextField
+            type="email"
+            label={t("users.email")}
+            hint={t("users.email_hint")}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={fieldError(save.error, "email")}
+          />
+          {kind === "students" && !account && (
+            <SelectField
+              label={t("teaching.class")}
+              value={classId}
+              onChange={(event) => setClassId(event.target.value)}
+              error={fieldError(save.error, "class_id")}
+            >
+              <option value="">{t("users.no_class")}</option>
+              {(classes.data ?? []).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </div>
+      </div>
     </FormCard>
   );
 }

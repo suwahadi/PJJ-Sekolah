@@ -67,7 +67,7 @@ export function FormCard({
       <form onSubmit={submit} onChange={() => setDirty(true)} className="flex flex-col gap-5" noValidate>
         {children}
         {Boolean(error) && <Alert tone="danger">{errorMessage(error)}</Alert>}
-        <div className="flex gap-2.5 border-t border-line pt-5 [&>*]:min-w-0 [&>*]:flex-1">
+        <div className="flex gap-2.5 border-t border-line pt-5 sm:justify-end [&>*]:min-w-0 [&>*]:flex-1 sm:[&>*]:max-w-48">
           <Button type="button" onClick={cancel}>
             {t("ui.cancel")}
           </Button>

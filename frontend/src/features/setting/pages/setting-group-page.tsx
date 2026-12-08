@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 
 import type { SettingGroup } from "../../../shared/api/types";
 import { fieldError } from "../../../shared/lib/errors";
+import { cn } from "../../../shared/lib/cn";
 import { t, tOr } from "../../../shared/lib/i18n";
 import { EmptyState, QueryView } from "../../../shared/ui/feedback";
 import { FormCard } from "../../../shared/ui/form";
@@ -10,7 +11,7 @@ import { PageHeader } from "../../../shared/ui/layout";
 import { Alert } from "../../../shared/ui/surface";
 import { useSaveSettings, useSettingGroups } from "../api/settings";
 import { groupLabel, isVisible } from "../components/groups";
-import { SettingField } from "../components/setting-field";
+import { SettingField, settingSpan } from "../components/setting-field";
 
 function initialValues(group: SettingGroup): Record<string, unknown> {
   return Object.fromEntries(group.items.map((item) => [item.key, item.kind === "secret" ? "" : item.value]));
@@ -51,20 +52,23 @@ function GroupForm({ group }: { group: SettingGroup }) {
       onCancel={() => void navigate("/admin/settings")}
     >
       {saved && !save.isPending && <Alert tone="ok">{t("setting.saved")}</Alert>}
-      {group.items
-        .filter((item) => isVisible(item.key, values))
-        .map((item) => (
-          <SettingField
-            key={item.key}
-            item={item}
-            value={values[item.key]}
-            onChange={(value) => {
-              setSaved(false);
-              setValues((prev) => ({ ...prev, [item.key]: value }));
-            }}
-            error={fieldError(save.error, item.key)}
-          />
-        ))}
+      <div className="grid items-start gap-x-5 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
+        {group.items
+          .filter((item) => isVisible(item.key, values))
+          .map((item) => (
+            <div key={item.key} className={cn("min-w-0", settingSpan(item))}>
+              <SettingField
+                item={item}
+                value={values[item.key]}
+                onChange={(value) => {
+                  setSaved(false);
+                  setValues((prev) => ({ ...prev, [item.key]: value }));
+                }}
+                error={fieldError(save.error, item.key)}
+              />
+            </div>
+          ))}
+      </div>
     </FormCard>
   );
 }
