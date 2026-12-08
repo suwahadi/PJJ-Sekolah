@@ -117,14 +117,25 @@ export default function UsersPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{account.full_name}</p>
                     <p className="truncate text-sm text-muted">
-                      {[account.nisn ?? account.nip, account.class_name].filter(Boolean).join(" · ")}
+                      {[
+                        account.nisn ?? account.nip,
+                        account.gender === "male"
+                          ? t("users.gender_male")
+                          : account.gender === "female"
+                            ? t("users.gender_female")
+                            : null,
+                        account.class_name,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                       {" · "}
                       {account.last_login_at
                         ? t("member.last_login", { time: formatDateTime(account.last_login_at) })
                         : t("member.never_login")}
                     </p>
-                    {(account.must_change_password || !account.is_active) && (
+                    {(account.must_change_password || !account.is_active || !account.gender) && (
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {!account.gender && <Badge tone="neutral">{t("users.gender_missing")}</Badge>}
                         {account.must_change_password && (
                           <Badge tone="warn">{t("homeroom.initial_password")}</Badge>
                         )}
