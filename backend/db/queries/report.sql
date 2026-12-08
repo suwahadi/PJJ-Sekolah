@@ -1,12 +1,12 @@
 -- name: ClassRoster :many
-SELECT u.id, u.full_name, u.nisn, u.last_login_at
+SELECT u.id, u.full_name, u.nisn, u.gender, u.last_login_at
 FROM class_enrollments e
 JOIN users u ON u.id = e.student_id
 WHERE e.class_id = $1 AND u.is_active AND u.deleted_at IS NULL
 ORDER BY u.full_name, u.id;
 
 -- name: StudentsByID :many
-SELECT id, full_name, nisn, last_login_at FROM users
+SELECT id, full_name, nisn, gender, last_login_at FROM users
 WHERE id = ANY (sqlc.arg(ids)::uuid[])
 ORDER BY full_name, id;
 
@@ -83,7 +83,7 @@ SELECT st.student_id::uuid AS student_id,
 FROM unnest(sqlc.arg(student_ids)::uuid[]) AS st(student_id);
 
 -- name: ClassRosters :many
-SELECT e.class_id, u.id, u.full_name, u.nisn, u.last_login_at
+SELECT e.class_id, u.id, u.full_name, u.nisn, u.gender, u.last_login_at
 FROM class_enrollments e
 JOIN users u ON u.id = e.student_id
 WHERE e.class_id = ANY (sqlc.arg(class_ids)::uuid[]) AND u.is_active AND u.deleted_at IS NULL

@@ -78,7 +78,7 @@ SELECT EXISTS (
 );
 
 -- name: ListClassroomStudents :many
-SELECT u.id, u.full_name, u.nisn FROM classrooms r
+SELECT u.id, u.full_name, u.nisn, u.gender FROM classrooms r
 JOIN semesters sem ON sem.id = r.semester_id
 JOIN class_enrollments e ON e.class_id = r.class_id AND e.academic_year_id = sem.academic_year_id
 JOIN users u ON u.id = e.student_id

@@ -106,4 +106,5 @@ type Member struct {
 	ID       uuid.UUID
 	FullName string
 	NISN     *string
+	Gender   *string
 }

@@ -180,7 +180,7 @@ Kebutuhan dikelompokkan per modul backend. Setiap butir punya ID supaya bisa dir
 
 - **FR-GRD-01** Nilai akhir per ruang belajar = rata-rata tugas × bobot + rata-rata kuis × bobot + persentase hadir × bobot. Guru mengatur bobot per ruang, dengan default dari pengaturan.
 - **FR-GRD-02** Skala 0–100. Label ambang (KKM/KKTP) dan nilainya diambil dari pengaturan, dan status tuntas/belum tuntas ditampilkan.
-- **FR-GRD-03** Rekap nilai per ruang dan leger satu kelas, bisa diekspor ke .xlsx dan PDF berkop.
+- **FR-GRD-03** Rekap nilai per ruang dan leger satu kelas, bisa diekspor ke .xlsx dan PDF berkop, dengan kolom jenis kelamin (L/P).
 - **FR-GRD-04** Nilai bisa dikunci per semester. Setelah dikunci, perubahan hanya bisa dilakukan admin dan tercatat di audit.
 
 ### 4.9 Komunikasi (`announcement`, `discussion`, `notification`)
@@ -194,7 +194,7 @@ Kebutuhan dikelompokkan per modul backend. Setiap butir punya ID supaya bisa dir
 ### 4.10 Laporan dan pemantauan (`report`)
 
 - **FR-RPT-01** Dashboard admin: kehadiran PJJ hari ini per kelas, ruang belajar yang belum mengunggah materi minggu ini, dan jumlah kuis aktif.
-- **FR-RPT-02** Rekap presensi bulanan per kelas (.xlsx/PDF).
+- **FR-RPT-02** Rekap presensi bulanan per kelas (.xlsx/PDF), dengan kolom jenis kelamin (L/P).
 - **FR-RPT-03** Pantauan keaktifan siswa: login terakhir, materi dibuka, tugas dikumpulkan, dan kuis dikerjakan.
 - **FR-RPT-04** Daftar siswa berisiko untuk wali kelas berdasarkan alpa beruntun, tugas yang menumpuk, atau nilai di bawah ambang. Ambang pemicunya diatur di pengaturan.
 - **FR-RPT-05** Cetak kartu login per kelas (PDF): nama, NISN, password awal, dan alamat aplikasi.

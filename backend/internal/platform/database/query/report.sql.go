@@ -120,7 +120,7 @@ func (q *Queries) AttendanceCounts(ctx context.Context, arg AttendanceCountsPara
 }
 
 const classRoster = `-- name: ClassRoster :many
-SELECT u.id, u.full_name, u.nisn, u.last_login_at
+SELECT u.id, u.full_name, u.nisn, u.gender, u.last_login_at
 FROM class_enrollments e
 JOIN users u ON u.id = e.student_id
 WHERE e.class_id = $1 AND u.is_active AND u.deleted_at IS NULL
@@ -131,6 +131,7 @@ type ClassRosterRow struct {
 	ID          uuid.UUID
 	FullName    string
 	Nisn        *string
+	Gender      *string
 	LastLoginAt *time.Time
 }
 
@@ -147,6 +148,7 @@ func (q *Queries) ClassRoster(ctx context.Context, classID uuid.UUID) ([]ClassRo
 			&i.ID,
 			&i.FullName,
 			&i.Nisn,
+			&i.Gender,
 			&i.LastLoginAt,
 		); err != nil {
 			return nil, err
@@ -160,7 +162,7 @@ func (q *Queries) ClassRoster(ctx context.Context, classID uuid.UUID) ([]ClassRo
 }
 
 const classRosters = `-- name: ClassRosters :many
-SELECT e.class_id, u.id, u.full_name, u.nisn, u.last_login_at
+SELECT e.class_id, u.id, u.full_name, u.nisn, u.gender, u.last_login_at
 FROM class_enrollments e
 JOIN users u ON u.id = e.student_id
 WHERE e.class_id = ANY ($1::uuid[]) AND u.is_active AND u.deleted_at IS NULL
@@ -172,6 +174,7 @@ type ClassRostersRow struct {
 	ID          uuid.UUID
 	FullName    string
 	Nisn        *string
+	Gender      *string
 	LastLoginAt *time.Time
 }
 
@@ -189,6 +192,7 @@ func (q *Queries) ClassRosters(ctx context.Context, classIds []uuid.UUID) ([]Cla
 			&i.ID,
 			&i.FullName,
 			&i.Nisn,
+			&i.Gender,
 			&i.LastLoginAt,
 		); err != nil {
 			return nil, err
@@ -459,7 +463,7 @@ func (q *Queries) StudentActivity(ctx context.Context, arg StudentActivityParams
 }
 
 const studentsByID = `-- name: StudentsByID :many
-SELECT id, full_name, nisn, last_login_at FROM users
+SELECT id, full_name, nisn, gender, last_login_at FROM users
 WHERE id = ANY ($1::uuid[])
 ORDER BY full_name, id
 `
@@ -468,6 +472,7 @@ type StudentsByIDRow struct {
 	ID          uuid.UUID
 	FullName    string
 	Nisn        *string
+	Gender      *string
 	LastLoginAt *time.Time
 }
 
@@ -484,6 +489,7 @@ func (q *Queries) StudentsByID(ctx context.Context, ids []uuid.UUID) ([]Students
 			&i.ID,
 			&i.FullName,
 			&i.Nisn,
+			&i.Gender,
 			&i.LastLoginAt,
 		); err != nil {
 			return nil, err

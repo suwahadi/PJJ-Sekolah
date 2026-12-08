@@ -167,7 +167,7 @@ func TestReports(t *testing.T) {
 	if err := env.Reports.WriteAttendance(ctx, &buf, recap, report.FormatXLSX); err != nil {
 		t.Fatal(err)
 	}
-	if rows, err := sheet.Read(buf.Bytes()); err != nil || len(rows) != 7 {
+	if rows, err := sheet.Read(buf.Bytes()); err != nil || len(rows) != 7 || !slices.ContainsFunc(rows, func(row []string) bool { return slices.Contains(row, "L/P") }) {
 		t.Fatalf("attendance xlsx failed: %v %v", err, rows)
 	}
 

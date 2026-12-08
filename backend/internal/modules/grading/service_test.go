@@ -210,7 +210,7 @@ func TestFinalGradesLockAndExports(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err := sheet.Read(buf.Bytes())
-	if err != nil || len(rows) != 3 || rows[0][7] != "KKTP" {
+	if err != nil || len(rows) != 3 || rows[0][3] != "L/P" || rows[0][8] != "KKTP" {
 		t.Fatalf("recap xlsx failed: %v %v", err, rows)
 	}
 

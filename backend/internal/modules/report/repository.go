@@ -25,7 +25,7 @@ func (r *Repository) ClassRoster(ctx context.Context, classID uuid.UUID) ([]Stud
 	}
 	out := make([]Student, len(rows))
 	for i, row := range rows {
-		out[i] = Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, LastLoginAt: row.LastLoginAt}
+		out[i] = Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, Gender: row.Gender, LastLoginAt: row.LastLoginAt}
 	}
 	return out, nil
 }
@@ -37,7 +37,7 @@ func (r *Repository) Students(ctx context.Context, ids []uuid.UUID) ([]Student, 
 	}
 	out := make([]Student, len(rows))
 	for i, row := range rows {
-		out[i] = Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, LastLoginAt: row.LastLoginAt}
+		out[i] = Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, Gender: row.Gender, LastLoginAt: row.LastLoginAt}
 	}
 	return out, nil
 }
@@ -115,7 +115,7 @@ func (r *Repository) ClassRosters(ctx context.Context, classIDs []uuid.UUID) (ma
 	}
 	out := map[uuid.UUID][]Student{}
 	for _, row := range rows {
-		out[row.ClassID] = append(out[row.ClassID], Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, LastLoginAt: row.LastLoginAt})
+		out[row.ClassID] = append(out[row.ClassID], Student{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, Gender: row.Gender, LastLoginAt: row.LastLoginAt})
 	}
 	return out, nil
 }

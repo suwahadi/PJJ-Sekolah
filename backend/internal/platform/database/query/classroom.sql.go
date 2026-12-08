@@ -216,7 +216,7 @@ func (q *Queries) IsClassroomStudent(ctx context.Context, arg IsClassroomStudent
 }
 
 const listClassroomStudents = `-- name: ListClassroomStudents :many
-SELECT u.id, u.full_name, u.nisn FROM classrooms r
+SELECT u.id, u.full_name, u.nisn, u.gender FROM classrooms r
 JOIN semesters sem ON sem.id = r.semester_id
 JOIN class_enrollments e ON e.class_id = r.class_id AND e.academic_year_id = sem.academic_year_id
 JOIN users u ON u.id = e.student_id
@@ -228,6 +228,7 @@ type ListClassroomStudentsRow struct {
 	ID       uuid.UUID
 	FullName string
 	Nisn     *string
+	Gender   *string
 }
 
 func (q *Queries) ListClassroomStudents(ctx context.Context, id uuid.UUID) ([]ListClassroomStudentsRow, error) {
@@ -239,7 +240,12 @@ func (q *Queries) ListClassroomStudents(ctx context.Context, id uuid.UUID) ([]Li
 	items := []ListClassroomStudentsRow{}
 	for rows.Next() {
 		var i ListClassroomStudentsRow
-		if err := rows.Scan(&i.ID, &i.FullName, &i.Nisn); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.FullName,
+			&i.Nisn,
+			&i.Gender,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

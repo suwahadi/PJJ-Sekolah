@@ -17,6 +17,7 @@ type studentGradeResponse struct {
 	StudentID       uuid.UUID `json:"student_id"`
 	FullName        string    `json:"full_name"`
 	NISN            *string   `json:"nisn"`
+	Gender          *string   `json:"gender"`
 	AssignmentAvg   *float64  `json:"assignment_avg"`
 	QuizAvg         *float64  `json:"quiz_avg"`
 	AttendancePct   *float64  `json:"attendance_pct"`
@@ -47,6 +48,7 @@ type ledgerRowResponse struct {
 	StudentID uuid.UUID  `json:"student_id"`
 	FullName  string     `json:"full_name"`
 	NISN      *string    `json:"nisn"`
+	Gender    *string    `json:"gender"`
 	Scores    []*float64 `json:"scores"`
 	Average   *float64   `json:"average"`
 }

@@ -23,6 +23,7 @@ type StudentGrade struct {
 	StudentID       uuid.UUID
 	FullName        string
 	NISN            *string
+	Gender          *string
 	AssignmentAvg   *float64
 	QuizAvg         *float64
 	AttendancePct   *float64
@@ -53,6 +54,7 @@ type LedgerRow struct {
 	StudentID uuid.UUID
 	FullName  string
 	NISN      *string
+	Gender    *string
 	Scores    []*float64
 	Average   *float64
 }
@@ -105,7 +107,7 @@ func finalScore(w setting.Weights, assignment, quiz, attendance *float64) float6
 
 func grade(member classroom.Member, t totals, w setting.Weights, threshold int) StudentGrade {
 	out := StudentGrade{
-		StudentID: member.ID, FullName: member.FullName, NISN: member.NISN,
+		StudentID: member.ID, FullName: member.FullName, NISN: member.NISN, Gender: member.Gender,
 		AssignmentAvg: average(t.assignmentSum, t.assignmentCount), QuizAvg: average(t.quizSum, t.quizCount),
 		AttendancePct:   average(float64(t.present)*100, t.sessions),
 		AssignmentCount: t.assignmentCount, QuizCount: t.quizCount, AttendanceCount: t.sessions,

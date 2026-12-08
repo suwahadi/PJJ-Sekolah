@@ -39,17 +39,24 @@ func status(passed bool) string {
 	return label("failed")
 }
 
+func genderCode(gender *string) string {
+	if gender == nil {
+		return ""
+	}
+	return label("gender_" + *gender)
+}
+
 func weightsText(w setting.Weights) string {
 	return i18n.T("grading.export.weights_value", map[string]any{"assignment": w.Assignment, "quiz": w.Quiz, "attendance": w.Attendance})
 }
 
 func (s *Service) WriteRecap(ctx context.Context, w io.Writer, recap Recap, format string) error {
-	header := []string{label("number"), label("nisn"), label("name"), label("assignment"), label("quiz"), label("attendance"), label("final"), recap.ThresholdLabel}
+	header := []string{label("number"), label("nisn"), label("name"), label("gender"), label("assignment"), label("quiz"), label("attendance"), label("final"), recap.ThresholdLabel}
 	if format == FormatXLSX {
 		rows := [][]any{toAny(header)}
 		for i, student := range recap.Students {
 			final := student.FinalScore
-			rows = append(rows, []any{i + 1, deref(student.NISN), student.FullName, cell(student.AssignmentAvg), cell(student.QuizAvg),
+			rows = append(rows, []any{i + 1, deref(student.NISN), student.FullName, genderCode(student.Gender), cell(student.AssignmentAvg), cell(student.QuizAvg),
 				cell(student.AttendancePct), final, status(student.Passed)})
 		}
 		return sheet.WriteValues(w, rows)
@@ -70,20 +77,21 @@ func (s *Service) WriteRecap(ctx context.Context, w io.Writer, recap Recap, form
 	rows := make([][]string, len(recap.Students))
 	for i, student := range recap.Students {
 		final := student.FinalScore
-		rows[i] = []string{strconv.Itoa(i + 1), deref(student.NISN), student.FullName, printout.Number(student.AssignmentAvg),
+		rows[i] = []string{strconv.Itoa(i + 1), deref(student.NISN), student.FullName, genderCode(student.Gender), printout.Number(student.AssignmentAvg),
 			printout.Number(student.QuizAvg), printout.Number(student.AttendancePct), printout.Number(&final), status(student.Passed)}
 	}
 	doc.Table([]pdf.Column{
-		{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 22},
-		{Title: header[3], Width: 7, Align: pdf.Right}, {Title: header[4], Width: 7, Align: pdf.Right},
-		{Title: header[5], Width: 8, Align: pdf.Right}, {Title: header[6], Width: 8, Align: pdf.Right}, {Title: header[7], Width: 10},
+		{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 19},
+		{Title: header[3], Width: 3, Align: pdf.Center}, {Title: header[4], Width: 7, Align: pdf.Right},
+		{Title: header[5], Width: 7, Align: pdf.Right}, {Title: header[6], Width: 8, Align: pdf.Right},
+		{Title: header[7], Width: 8, Align: pdf.Right}, {Title: header[8], Width: 10},
 	}, rows, tableFontSize)
 	printout.Sign(doc, branding, now, tableFontSize)
 	return doc.Write(w)
 }
 
 func (s *Service) WriteLedger(ctx context.Context, w io.Writer, ledger Ledger, format string) error {
-	header := []string{label("number"), label("nisn"), label("name")}
+	header := []string{label("number"), label("nisn"), label("name"), label("gender")}
 	for _, subject := range ledger.Subjects {
 		header = append(header, subject.Code)
 	}
@@ -91,7 +99,7 @@ func (s *Service) WriteLedger(ctx context.Context, w io.Writer, ledger Ledger, f
 	if format == FormatXLSX {
 		rows := [][]any{toAny(header)}
 		for i, row := range ledger.Rows {
-			values := []any{i + 1, deref(row.NISN), row.FullName}
+			values := []any{i + 1, deref(row.NISN), row.FullName, genderCode(row.Gender)}
 			for _, score := range row.Scores {
 				values = append(values, cell(score))
 			}
@@ -105,14 +113,17 @@ func (s *Service) WriteLedger(ctx context.Context, w io.Writer, ledger Ledger, f
 	doc.Paragraph(12, true, pdf.Center, i18n.T("grading.export.ledger_title", map[string]any{"class": ledger.ClassName}))
 	doc.Paragraph(9, false, pdf.Center, ledger.SemesterLabel)
 	doc.Move(6)
-	columns := []pdf.Column{{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 22}}
+	columns := []pdf.Column{
+		{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 22},
+		{Title: header[3], Width: 3, Align: pdf.Center},
+	}
 	for _, subject := range ledger.Subjects {
 		columns = append(columns, pdf.Column{Title: subject.Code, Width: 6, Align: pdf.Right})
 	}
 	columns = append(columns, pdf.Column{Title: label("average"), Width: 7, Align: pdf.Right})
 	rows := make([][]string, len(ledger.Rows))
 	for i, row := range ledger.Rows {
-		cells := []string{strconv.Itoa(i + 1), deref(row.NISN), row.FullName}
+		cells := []string{strconv.Itoa(i + 1), deref(row.NISN), row.FullName, genderCode(row.Gender)}
 		for _, score := range row.Scores {
 			cells = append(cells, printout.Number(score))
 		}

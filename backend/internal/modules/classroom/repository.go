@@ -139,7 +139,7 @@ func (r *Repository) Students(ctx context.Context, classroomID uuid.UUID) ([]Mem
 	}
 	out := make([]Member, len(rows))
 	for i, row := range rows {
-		out[i] = Member{ID: row.ID, FullName: row.FullName, NISN: row.Nisn}
+		out[i] = Member{ID: row.ID, FullName: row.FullName, NISN: row.Nisn, Gender: row.Gender}
 	}
 	return out, nil
 }

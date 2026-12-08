@@ -3036,6 +3036,7 @@ export interface components {
       student_id: string;
       full_name: string;
       nisn: string | null;
+      gender: components["schemas"]["Gender"] | null;
       assignment_avg: number | null;
       /** @description In the student view, quizzes that hide scores count only after closes_at plus the submit grace. */
       quiz_avg: number | null;
@@ -3079,6 +3080,7 @@ export interface components {
         student_id: string;
         full_name: string;
         nisn: string | null;
+        gender: components["schemas"]["Gender"] | null;
         /** @description One entry per subject, in subject order */
         scores: (number | null)[];
         average: number | null;

@@ -6694,6 +6694,7 @@ components:
       - student_id
       - full_name
       - nisn
+      - gender
       - assignment_avg
       - quiz_avg
       - attendance_pct
@@ -6712,6 +6713,10 @@ components:
           type:
           - string
           - 'null'
+        gender:
+          oneOf:
+          - $ref: '#/components/schemas/Gender'
+          - type: 'null'
         assignment_avg:
           type:
           - number
@@ -6820,6 +6825,7 @@ components:
             - student_id
             - full_name
             - nisn
+            - gender
             - scores
             - average
             properties:
@@ -6832,6 +6838,10 @@ components:
                 type:
                 - string
                 - 'null'
+              gender:
+                oneOf:
+                - $ref: '#/components/schemas/Gender'
+                - type: 'null'
               scores:
                 type: array
                 items:

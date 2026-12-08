@@ -342,7 +342,7 @@ func (s *Service) Ledger(ctx context.Context, actor access.Actor, classID uuid.U
 			if !ok {
 				row = len(ledger.Rows)
 				index[student.StudentID] = row
-				ledger.Rows = append(ledger.Rows, LedgerRow{StudentID: student.StudentID, FullName: student.FullName, NISN: student.NISN})
+				ledger.Rows = append(ledger.Rows, LedgerRow{StudentID: student.StudentID, FullName: student.FullName, NISN: student.NISN, Gender: student.Gender})
 			}
 			for len(ledger.Rows[row].Scores) <= col {
 				ledger.Rows[row].Scores = append(ledger.Rows[row].Scores, nil)

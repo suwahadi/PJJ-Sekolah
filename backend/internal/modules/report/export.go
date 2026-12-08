@@ -33,6 +33,13 @@ func deref(value *string) string {
 	return *value
 }
 
+func genderCode(gender *string) string {
+	if gender == nil {
+		return ""
+	}
+	return label("gender_" + *gender)
+}
+
 func percent(value *float64) any {
 	if value == nil {
 		return ""
@@ -48,11 +55,11 @@ func (r AttendanceRecap) title() string {
 }
 
 func (s *Service) WriteAttendance(ctx context.Context, w io.Writer, recap AttendanceRecap, format string) error {
-	header := []string{label("number"), label("nisn"), label("name"), label("present"), label("excused"), label("sick"), label("absent"), label("rate")}
+	header := []string{label("number"), label("nisn"), label("name"), label("gender"), label("present"), label("excused"), label("sick"), label("absent"), label("rate")}
 	if format == FormatXLSX {
 		rows := [][]any{{recap.title()}, {printout.Month(recap.Month), label("sessions"), recap.Sessions}, {}, toAny(header)}
 		for i, row := range recap.Rows {
-			rows = append(rows, []any{i + 1, deref(row.NISN), row.FullName, row.Present, row.Excused, row.Sick, row.Absent, percent(recap.Rate(row))})
+			rows = append(rows, []any{i + 1, deref(row.NISN), row.FullName, genderCode(row.Gender), row.Present, row.Excused, row.Sick, row.Absent, percent(recap.Rate(row))})
 		}
 		return sheet.WriteValues(w, rows)
 	}
@@ -66,13 +73,14 @@ func (s *Service) WriteAttendance(ctx context.Context, w io.Writer, recap Attend
 	doc.Move(6)
 	rows := make([][]string, len(recap.Rows))
 	for i, row := range recap.Rows {
-		rows[i] = []string{strconv.Itoa(i + 1), deref(row.NISN), row.FullName, strconv.Itoa(row.Present), strconv.Itoa(row.Excused),
+		rows[i] = []string{strconv.Itoa(i + 1), deref(row.NISN), row.FullName, genderCode(row.Gender), strconv.Itoa(row.Present), strconv.Itoa(row.Excused),
 			strconv.Itoa(row.Sick), strconv.Itoa(row.Absent), printout.Number(recap.Rate(row))}
 	}
 	doc.Table([]pdf.Column{
-		{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 24},
-		{Title: header[3], Width: 6, Align: pdf.Right}, {Title: header[4], Width: 6, Align: pdf.Right},
-		{Title: header[5], Width: 6, Align: pdf.Right}, {Title: header[6], Width: 6, Align: pdf.Right}, {Title: header[7], Width: 8, Align: pdf.Right},
+		{Title: header[0], Width: 3, Align: pdf.Right}, {Title: header[1], Width: 9}, {Title: header[2], Width: 21},
+		{Title: header[3], Width: 3, Align: pdf.Center}, {Title: header[4], Width: 6, Align: pdf.Right},
+		{Title: header[5], Width: 6, Align: pdf.Right}, {Title: header[6], Width: 6, Align: pdf.Right},
+		{Title: header[7], Width: 6, Align: pdf.Right}, {Title: header[8], Width: 8, Align: pdf.Right},
 	}, rows, tableFontSize)
 	printout.Sign(doc, branding, now, tableFontSize)
 	return doc.Write(w)
