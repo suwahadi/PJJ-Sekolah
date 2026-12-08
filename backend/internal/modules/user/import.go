@@ -30,6 +30,7 @@ const (
 	columnFullName    = "full_name"
 	columnEmail       = "email"
 	columnGender      = "gender"
+	columnPhone       = "phone"
 	genderAliasPrefix = "import.gender."
 	columnClass       = "class"
 	columnLabelPrefix = "import.column."
@@ -52,6 +53,7 @@ type ImportRow struct {
 	FullName   string     `json:"full_name"`
 	Gender     string     `json:"gender"`
 	Email      *string    `json:"email,omitempty"`
+	Phone      *string    `json:"phone,omitempty"`
 	ClassID    *uuid.UUID `json:"class_id,omitempty"`
 	ClassName  string     `json:"class_name,omitempty"`
 }
@@ -97,7 +99,7 @@ func importColumns(role access.Role) []string {
 	if role == access.RoleStudent {
 		columns = append(columns, columnClass)
 	}
-	return columns
+	return append(columns, columnPhone)
 }
 
 func columnLabel(key string) string {
@@ -178,6 +180,7 @@ func (s *Service) validateRow(ctx context.Context, rc *rowContext, line int, raw
 		FullName:   cell(raw, index, columnFullName),
 		Gender:     parseGender(cell(raw, index, columnGender)),
 		Email:      cell(raw, index, columnEmail),
+		Phone:      cell(raw, index, columnPhone),
 	}
 	email, err := normalizeProfile(rc.role, &in)
 	var problems []RowError
@@ -193,6 +196,10 @@ func (s *Service) validateRow(ctx context.Context, rc *rowContext, line int, raw
 		rc.seen[in.Identifier] = line
 	}
 	row := ImportRow{Line: line, Identifier: in.Identifier, FullName: in.FullName, Gender: in.Gender, Email: email}
+	if in.Phone != "" {
+		phone := in.Phone
+		row.Phone = &phone
+	}
 	if className := cell(raw, index, columnClass); rc.role == access.RoleStudent && className != "" {
 		row.ClassName = className
 		row.ClassID = s.resolveClass(ctx, rc, className)
@@ -348,7 +355,7 @@ func (s *Service) RunImport(ctx context.Context, id uuid.UUID) error {
 	actor := access.Actor{UserID: job.CreatedBy, Role: access.RoleAdmin}
 	err = s.db.InTx(ctx, func(ctx context.Context) error {
 		for _, account := range prepared {
-			in := ProfileInput{Identifier: account.row.Identifier, FullName: account.row.FullName, Gender: account.row.Gender}
+			in := ProfileInput{Identifier: account.row.Identifier, FullName: account.row.FullName, Gender: account.row.Gender, Phone: deref(account.row.Phone)}
 			created, err := s.repo.Create(ctx, accountFor(role, in, account.row.Email), account.hash, true, account.sealed)
 			if err != nil {
 				return err
@@ -406,4 +413,11 @@ func (s *Service) ImportTemplate(entity, format string) (Template, error) {
 		ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 		Body:        buf.Bytes(),
 	}, nil
+}
+
+func deref(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

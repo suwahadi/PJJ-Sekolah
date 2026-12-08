@@ -31,7 +31,7 @@ func mapIdentifier(err error) error {
 func (r *Repository) Create(ctx context.Context, account NewAccount, passwordHash string, mustChange bool, sealedInitial *string) (User, error) {
 	row, err := r.db.Q(ctx).CreateUser(ctx, query.CreateUserParams{
 		Role: query.UserRole(account.Role), Username: account.Username, Nisn: account.NISN, Nip: account.NIP,
-		FullName: account.FullName, Gender: account.Gender, Email: account.Email, PasswordHash: passwordHash, MustChangePassword: mustChange,
+		FullName: account.FullName, Gender: account.Gender, Email: account.Email, Phone: account.Phone, PasswordHash: passwordHash, MustChangePassword: mustChange,
 		InitialPassword: sealedInitial,
 	})
 	if err != nil {
@@ -70,7 +70,7 @@ func (r *Repository) Get(ctx context.Context, id uuid.UUID, yearID *uuid.UUID) (
 func (r *Repository) UpdateProfile(ctx context.Context, id uuid.UUID, account NewAccount, at time.Time) error {
 	_, err := r.db.Q(ctx).UpdateUserProfile(ctx, query.UpdateUserProfileParams{
 		ID: id, FullName: account.FullName, Nisn: account.NISN, Nip: account.NIP, Email: account.Email,
-		Gender: account.Gender, UpdatedAt: at,
+		Gender: account.Gender, Phone: account.Phone, UpdatedAt: at,
 	})
 	return mapIdentifier(err)
 }

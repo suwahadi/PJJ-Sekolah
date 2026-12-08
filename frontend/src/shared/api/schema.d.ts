@@ -2359,6 +2359,8 @@ export interface components {
     /** @enum {string} */
     Gender: "male" | "female";
     TeacherRequest: {
+      /** @description Optional. Digits only, starting with 0 or 62, 10 to 15 digits */
+      phone?: string;
       gender: components["schemas"]["Gender"];
       /** @description NIP, NUPTK, or school teacher code */
       nip: string;
@@ -2366,6 +2368,8 @@ export interface components {
       email?: string;
     };
     StudentRequest: {
+      /** @description Optional. Digits only, starting with 0 or 62, 10 to 15 digits */
+      phone?: string;
       gender: components["schemas"]["Gender"];
       nisn: string;
       full_name: string;
@@ -2386,6 +2390,7 @@ export interface components {
       full_name: string;
       /** @description Null for admins and for accounts created before gender was recorded */
       gender: components["schemas"]["Gender"] | null;
+      phone: string | null;
       nisn: string | null;
       nip: string | null;
       email: string | null;
@@ -2427,6 +2432,7 @@ export interface components {
         full_name: string;
         gender: components["schemas"]["Gender"];
         email: string | null;
+        phone: string | null;
         class_name: string | null;
       }[];
       failure_code: string | null;

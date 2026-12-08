@@ -2,6 +2,7 @@ package user_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -332,5 +333,46 @@ func TestListFiltersByGender(t *testing.T) {
 	all, err := s.env.Users.List(ctx, access.RoleStudent, user.Filter{}, pageOf(20))
 	if err != nil || len(all) != 3 {
 		t.Fatalf("no gender filter must list every student, got %d %v", len(all), err)
+	}
+}
+
+func TestPhoneIsOptionalButValidated(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	for i, phone := range []string{"081234567890", "6281234567890", " 0812345678 "} {
+		created, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: fmt.Sprintf("P-%d", i), FullName: "Guru", Phone: phone})
+		if err != nil {
+			t.Fatalf("phone %q must be accepted: %v", phone, err)
+		}
+		if created.User.Phone == nil || *created.User.Phone != strings.TrimSpace(phone) {
+			t.Fatalf("phone %q must be stored trimmed, got %v", phone, created.User.Phone)
+		}
+	}
+	for i, phone := range []string{"+6281234567890", "0812-3456-7890", "0812 3456 7890", "08123abc890", "12345678901", "081234567", "0812345678901234"} {
+		_, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderMale, Identifier: fmt.Sprintf("Q-%d", i), FullName: "Guru", Phone: phone})
+		invalid, ok := fault.As(err)
+		if !ok || invalid.Fields["phone"] != "user.phone_invalid" {
+			t.Fatalf("phone %q must be rejected, got %v", phone, err)
+		}
+	}
+	without, err := s.env.Users.Create(ctx, s.env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderFemale, Identifier: "P-none", FullName: "Guru"})
+	if err != nil || without.User.Phone != nil {
+		t.Fatalf("phone must be optional, got %+v %v", without.User, err)
+	}
+	updated, err := s.env.Users.Update(ctx, s.env.Admin, access.RoleTeacher, without.User.ID, user.ProfileInput{Gender: user.GenderFemale, Identifier: "P-none", FullName: "Guru", Phone: "087700001111"})
+	if err != nil || updated.Phone == nil || *updated.Phone != "087700001111" {
+		t.Fatalf("phone must be updatable, got %+v %v", updated, err)
+	}
+
+	csv := "NIP,Nama Lengkap,Jenis Kelamin,Email,Nomor Telepon\nT-91,Ana,P,,081299990000\nT-92,Beni,L,,0812-9999\nT-93,Cici,P,,\n"
+	preview, err := s.env.Users.PreviewImport(ctx, s.env.Admin, user.EntityTeachers, "guru.csv", []byte(csv))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(preview.Rows) != 2 || len(preview.Errors) != 1 || preview.Errors[0].Line != 3 || preview.Errors[0].Field != "phone" {
+		t.Fatalf("import must validate the optional phone column: %+v %+v", preview.Rows, preview.Errors)
+	}
+	if preview.Rows[0].Phone == nil || *preview.Rows[0].Phone != "081299990000" || preview.Rows[1].Phone != nil {
+		t.Fatalf("unexpected imported phones %+v", preview.Rows)
 	}
 }

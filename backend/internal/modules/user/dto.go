@@ -17,12 +17,14 @@ type teacherRequest struct {
 	FullName string `json:"full_name"`
 	Gender   string `json:"gender"`
 	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 }
 
 type studentRequest struct {
 	NISN     string     `json:"nisn"`
 	FullName string     `json:"full_name"`
 	Gender   string     `json:"gender"`
+	Phone    string     `json:"phone"`
 	Email    string     `json:"email"`
 	ClassID  *uuid.UUID `json:"class_id"`
 }
@@ -43,6 +45,7 @@ type userResponse struct {
 	NISN               *string     `json:"nisn"`
 	NIP                *string     `json:"nip"`
 	Email              *string     `json:"email"`
+	Phone              *string     `json:"phone"`
 	IsActive           bool        `json:"is_active"`
 	MustChangePassword bool        `json:"must_change_password"`
 	LastLoginAt        *time.Time  `json:"last_login_at"`
@@ -73,6 +76,7 @@ type rowSampleResponse struct {
 	FullName   string  `json:"full_name"`
 	Gender     string  `json:"gender"`
 	Email      *string `json:"email"`
+	Phone      *string `json:"phone"`
 	ClassName  *string `json:"class_name"`
 }
 
@@ -94,7 +98,7 @@ type importResponse struct {
 
 func toUser(u User) userResponse {
 	return userResponse{
-		ID: u.ID, Role: u.Role, FullName: u.FullName, Gender: u.Gender, NISN: u.NISN, NIP: u.NIP, Email: u.Email, IsActive: u.IsActive,
+		ID: u.ID, Role: u.Role, FullName: u.FullName, Gender: u.Gender, NISN: u.NISN, NIP: u.NIP, Email: u.Email, Phone: u.Phone, IsActive: u.IsActive,
 		MustChangePassword: u.MustChangePassword, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
 		ClassID: u.ClassID, ClassName: u.ClassName,
 	}
@@ -106,6 +110,8 @@ func fieldLimit(field string) int {
 		return config.MaxNameLen
 	case columnEmail:
 		return config.MaxEmailLen
+	case columnPhone:
+		return config.MaxPhoneLen
 	default:
 		return config.MaxIdentifierLen
 	}
@@ -126,7 +132,7 @@ func toImport(job ImportJob) importResponse {
 		})
 	}
 	for _, row := range job.Rows[:min(len(job.Rows), importSampleSize)] {
-		sample := rowSampleResponse{Line: row.Line, Identifier: row.Identifier, FullName: row.FullName, Gender: row.Gender, Email: row.Email}
+		sample := rowSampleResponse{Line: row.Line, Identifier: row.Identifier, FullName: row.FullName, Gender: row.Gender, Email: row.Email, Phone: row.Phone}
 		if row.ClassName != "" {
 			name := row.ClassName
 			sample.ClassName = &name

@@ -176,6 +176,10 @@ func normalizeProfile(role access.Role, in *ProfileInput) (*string, error) {
 	case !validGender(in.Gender):
 		fields.Add(fieldGender, fault.CodeInvalidValue)
 	}
+	in.Phone = strings.TrimSpace(in.Phone)
+	if in.Phone != "" && !validPhone(in.Phone) {
+		fields.Add(fieldPhone, codePhoneFormat)
+	}
 	fields.Text("email", in.Email, false, config.MaxEmailLen)
 	if in.Email != "" && !emailPattern.MatchString(in.Email) {
 		fields.Add("email", codeEmailFormat)
@@ -194,6 +198,10 @@ func accountFor(role access.Role, in ProfileInput, email *string) NewAccount {
 	identifier := in.Identifier
 	gender := in.Gender
 	account := NewAccount{Role: role, FullName: in.FullName, Gender: &gender, Email: email}
+	if in.Phone != "" {
+		phone := in.Phone
+		account.Phone = &phone
+	}
 	if role == access.RoleStudent {
 		account.NISN = &identifier
 	} else {
@@ -272,7 +280,7 @@ func (s *Service) Update(ctx context.Context, actor access.Actor, role access.Ro
 			return err
 		}
 		after := current
-		after.NISN, after.NIP, after.FullName, after.Gender, after.Email = account.NISN, account.NIP, account.FullName, account.Gender, account.Email
+		after.NISN, after.NIP, after.FullName, after.Gender, after.Email, after.Phone = account.NISN, account.NIP, account.FullName, account.Gender, account.Email, account.Phone
 		return s.audit.Record(ctx, audit.Entry{
 			Actor: actor, Action: auditActionUpdate, Entity: auditEntityUser, EntityID: id.String(),
 			Before: current.auditView(), After: after.auditView(),

@@ -70,7 +70,7 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context, expiresAt time.Time
 }
 
 const findUserByLogin = `-- name: FindUserByLogin :one
-SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender FROM users
+SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender, phone FROM users
 WHERE deleted_at IS NULL
   AND (
     (role = 'student' AND nisn = $1::text)
@@ -100,6 +100,7 @@ func (q *Queries) FindUserByLogin(ctx context.Context, identifier string) (User,
 		&i.DeletedAt,
 		&i.InitialPassword,
 		&i.Gender,
+		&i.Phone,
 	)
 	return i, err
 }
@@ -151,7 +152,7 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender FROM users WHERE id = $1 AND deleted_at IS NULL
+SELECT id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender, phone FROM users WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -174,6 +175,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.DeletedAt,
 		&i.InitialPassword,
 		&i.Gender,
+		&i.Phone,
 	)
 	return i, err
 }

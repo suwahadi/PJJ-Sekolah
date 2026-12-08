@@ -67,9 +67,9 @@ func (q *Queries) CreateImportJob(ctx context.Context, arg CreateImportJobParams
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (role, username, nisn, nip, full_name, gender, email, password_hash, must_change_password, initial_password)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender
+INSERT INTO users (role, username, nisn, nip, full_name, gender, email, phone, password_hash, must_change_password, initial_password)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender, phone
 `
 
 type CreateUserParams struct {
@@ -80,6 +80,7 @@ type CreateUserParams struct {
 	FullName           string
 	Gender             *string
 	Email              *string
+	Phone              *string
 	PasswordHash       string
 	MustChangePassword bool
 	InitialPassword    *string
@@ -94,6 +95,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.FullName,
 		arg.Gender,
 		arg.Email,
+		arg.Phone,
 		arg.PasswordHash,
 		arg.MustChangePassword,
 		arg.InitialPassword,
@@ -116,6 +118,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.DeletedAt,
 		&i.InitialPassword,
 		&i.Gender,
+		&i.Phone,
 	)
 	return i, err
 }
@@ -175,7 +178,7 @@ func (q *Queries) GetImportJob(ctx context.Context, id uuid.UUID) (ImportJob, er
 }
 
 const getUserWithClass = `-- name: GetUserWithClass :one
-SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.gender, u.email, u.must_change_password, u.is_active,
+SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.gender, u.email, u.phone, u.must_change_password, u.is_active,
     u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name
 FROM users u
 LEFT JOIN class_enrollments e ON e.student_id = u.id AND e.academic_year_id = $1
@@ -197,6 +200,7 @@ type GetUserWithClassRow struct {
 	FullName           string
 	Gender             *string
 	Email              *string
+	Phone              *string
 	MustChangePassword bool
 	IsActive           bool
 	LastLoginAt        *time.Time
@@ -217,6 +221,7 @@ func (q *Queries) GetUserWithClass(ctx context.Context, arg GetUserWithClassPara
 		&i.FullName,
 		&i.Gender,
 		&i.Email,
+		&i.Phone,
 		&i.MustChangePassword,
 		&i.IsActive,
 		&i.LastLoginAt,
@@ -314,7 +319,7 @@ func (q *Queries) ListClassCredentials(ctx context.Context, classID uuid.UUID) (
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.gender, u.email, u.must_change_password, u.is_active,
+SELECT u.id, u.role, u.username, u.nisn, u.nip, u.full_name, u.gender, u.email, u.phone, u.must_change_password, u.is_active,
     u.last_login_at, u.created_at, c.id AS class_id, c.name AS class_name
 FROM users u
 LEFT JOIN class_enrollments e ON e.student_id = u.id AND e.academic_year_id = $1
@@ -353,6 +358,7 @@ type ListUsersRow struct {
 	FullName           string
 	Gender             *string
 	Email              *string
+	Phone              *string
 	MustChangePassword bool
 	IsActive           bool
 	LastLoginAt        *time.Time
@@ -388,6 +394,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 			&i.FullName,
 			&i.Gender,
 			&i.Email,
+			&i.Phone,
 			&i.MustChangePassword,
 			&i.IsActive,
 			&i.LastLoginAt,
@@ -494,9 +501,9 @@ func (q *Queries) TakenIdentifiers(ctx context.Context, identifiers []string) ([
 }
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
-UPDATE users SET full_name = $2, nisn = $3, nip = $4, email = $5, gender = $6, updated_at = $7
+UPDATE users SET full_name = $2, nisn = $3, nip = $4, email = $5, gender = $6, phone = $7, updated_at = $8
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender
+RETURNING id, role, username, nisn, nip, full_name, email, password_hash, must_change_password, is_active, last_login_at, created_at, updated_at, deleted_at, initial_password, gender, phone
 `
 
 type UpdateUserProfileParams struct {
@@ -506,6 +513,7 @@ type UpdateUserProfileParams struct {
 	Nip       *string
 	Email     *string
 	Gender    *string
+	Phone     *string
 	UpdatedAt time.Time
 }
 
@@ -517,6 +525,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		arg.Nip,
 		arg.Email,
 		arg.Gender,
+		arg.Phone,
 		arg.UpdatedAt,
 	)
 	var i User
@@ -537,6 +546,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.DeletedAt,
 		&i.InitialPassword,
 		&i.Gender,
+		&i.Phone,
 	)
 	return i, err
 }

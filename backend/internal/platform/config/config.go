@@ -59,6 +59,8 @@ const (
 	MaxNameLen                 = 120
 	MaxCodeLen                 = 16
 	MaxEmailLen                = 254
+	MinPhoneLen                = 10
+	MaxPhoneLen                = 15
 	MaxIdentifierLen           = 32
 	MaxImportRows              = 3000
 	MaxImportErrorsShown       = 200

@@ -39,6 +39,7 @@ function AccountForm({
   const [fullName, setFullName] = useState(account?.full_name ?? "");
   const [gender, setGender] = useState<Gender | "">(account?.gender ?? "");
   const [email, setEmail] = useState(account?.email ?? "");
+  const [phone, setPhone] = useState(account?.phone ?? "");
   const [classId, setClassId] = useState(account?.class_id ?? "");
   const [saved, setSaved] = useState(false);
   const identifierField = kind === "teachers" ? "nip" : "nisn";
@@ -47,6 +48,7 @@ function AccountForm({
       full_name: fullName.trim(),
       gender: gender as Gender,
       ...(email.trim() ? { email: email.trim() } : {}),
+      ...(phone.trim() ? { phone: phone.trim() } : {}),
     };
     const body =
       kind === "teachers"
@@ -109,6 +111,16 @@ function AccountForm({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             error={fieldError(save.error, "email")}
+          />
+          <TextField
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
+            label={t("users.phone")}
+            hint={t("users.phone_hint")}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            error={fieldError(save.error, "phone")}
           />
           {kind === "students" && !account && (
             <SelectField
