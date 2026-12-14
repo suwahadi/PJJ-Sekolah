@@ -169,7 +169,7 @@ export function UnlockGradesDialog({ semester, onClose }: { semester: Semester; 
               )
             }
           >
-            {t("academic.unlock_grades")}
+            {t("academic.unlock_confirm")}
           </Button>
         </>
       }

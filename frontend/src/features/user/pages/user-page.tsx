@@ -246,7 +246,7 @@ function AccountActions({ kind, account }: { kind: AccountKind; account: Account
         open={dialog === "logout"}
         title={t("users.logout_all")}
         message={t("users.logout_body", { name: account.full_name })}
-        confirmLabel={t("users.logout_all")}
+        confirmLabel={t("users.logout_all_confirm")}
         pending={logout.isPending}
         error={logout.error}
         onConfirm={() => logout.mutate(account.id, { onSuccess: () => setDialog(null) })}

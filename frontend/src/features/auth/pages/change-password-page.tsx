@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
-import { TextField } from "../../../shared/ui/field";
+import { PasswordField } from "../../../shared/ui/field";
 import { Alert } from "../../../shared/ui/surface";
 import { useChangePassword, useMe } from "../api/auth";
 import { AuthLayout } from "../components/auth-layout";
@@ -28,25 +28,22 @@ export function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <TextField
+      <PasswordField
         label={t("auth.current_password_label")}
-        type="password"
         autoComplete="current-password"
         value={current}
         onChange={(e) => setCurrent(e.target.value)}
         error={currentError}
       />
-      <TextField
+      <PasswordField
         label={t("auth.new_password_label")}
-        type="password"
         autoComplete="new-password"
         value={next}
         onChange={(e) => setNext(e.target.value)}
         error={nextError}
       />
-      <TextField
+      <PasswordField
         label={t("auth.confirm_password_label")}
-        type="password"
         autoComplete="new-password"
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}

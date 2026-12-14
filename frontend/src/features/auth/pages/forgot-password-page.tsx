@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { errorMessage, fieldError } from "../../../shared/lib/errors";
 import { t } from "../../../shared/lib/i18n";
 import { Button, ButtonLink } from "../../../shared/ui/button";
-import { TextField } from "../../../shared/ui/field";
+import { PasswordField, TextField } from "../../../shared/ui/field";
 import { Alert } from "../../../shared/ui/surface";
 import { useConfirmReset, useRequestReset } from "../api/auth";
 import { AuthLayout } from "../components/auth-layout";
@@ -82,9 +82,8 @@ function ConfirmReset({ token }: { token: string }) {
         </div>
       ) : (
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <TextField
+          <PasswordField
             label={t("auth.new_password_label")}
-            type="password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

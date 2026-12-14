@@ -1,10 +1,8 @@
-import { useState } from "react";
-
 import type { SettingItem, Weights } from "../../../shared/api/types";
 import { errorMessage } from "../../../shared/lib/errors";
 import { t, tOr } from "../../../shared/lib/i18n";
 import { Button, buttonClass } from "../../../shared/ui/button";
-import { CheckboxField, SelectField, TextField } from "../../../shared/ui/field";
+import { CheckboxField, PasswordField, SelectField, TextField } from "../../../shared/ui/field";
 import { Icon } from "../../../shared/ui/icon";
 import { Alert } from "../../../shared/ui/surface";
 import { downloadUrl, useUpload } from "../../upload/api/upload";
@@ -145,31 +143,16 @@ function SecretSetting({
   onChange: (value: string) => void;
   error: string | undefined;
 }) {
-  const [show, setShow] = useState(false);
   return (
-    <div className="flex items-end gap-2">
-      <TextField
-        type={show ? "text" : "password"}
-        autoComplete="off"
-        label={settingLabel(item.key)}
-        placeholder={item.is_set ? t("setting.secret_set") : t("setting.secret_unset")}
-        value={value}
-        disabled={item.read_only}
-        onChange={(event) => onChange(event.target.value)}
-        error={error}
-        wrapperClassName="flex-1"
-      />
-      {!item.read_only && (
-        <Button
-          variant="ghost"
-          className={error ? "mb-7 size-12 px-0" : "size-12 px-0"}
-          aria-label={show ? t("setting.hide_secret") : t("setting.show_secret")}
-          onClick={() => setShow(!show)}
-        >
-          <Icon name="eye" />
-        </Button>
-      )}
-    </div>
+    <PasswordField
+      autoComplete="off"
+      label={settingLabel(item.key)}
+      placeholder={item.is_set ? t("setting.secret_set") : t("setting.secret_unset")}
+      value={value}
+      disabled={item.read_only}
+      onChange={(event) => onChange(event.target.value)}
+      error={error}
+    />
   );
 }
 

@@ -6,7 +6,7 @@ import { formatBytes, formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button, buttonClass } from "../../../shared/ui/button";
 import { EmptyState, ErrorState, Loading, QueryView } from "../../../shared/ui/feedback";
-import { TextField } from "../../../shared/ui/field";
+import { PasswordField } from "../../../shared/ui/field";
 import { Icon } from "../../../shared/ui/icon";
 import { Dialog, PageHeader } from "../../../shared/ui/layout";
 import { Alert, Badge, Card, CardTitle, type Tone } from "../../../shared/ui/surface";
@@ -133,8 +133,7 @@ function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: () => voi
           <Alert tone="danger">
             {t("backup.restore_warning", { date: formatDateTime(backup.finished_at ?? backup.created_at) })}
           </Alert>
-          <TextField
-            type="password"
+          <PasswordField
             autoComplete="current-password"
             label={t("backup.restore_password")}
             value={password}

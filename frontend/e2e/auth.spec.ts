@@ -7,7 +7,7 @@ import { t } from "./support/messages.ts";
 test("rejects a wrong password", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel(t("auth.identifier_label")).fill(seed().student.nisn);
-  await page.getByLabel(t("auth.password_label")).fill("salah-sekali");
+  await page.getByLabel(t("auth.password_label"), { exact: true }).fill("salah-sekali");
   await page.getByRole("button", { name: t("auth.login_submit") }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(

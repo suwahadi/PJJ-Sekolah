@@ -27,7 +27,7 @@ export function seed(): Seed {
 export async function signIn(page: Page, identifier: string, password = PASSWORD): Promise<void> {
   await page.goto("/login");
   await page.getByLabel(t("auth.identifier_label")).fill(identifier);
-  await page.getByLabel(t("auth.password_label")).fill(password);
+  await page.getByLabel(t("auth.password_label"), { exact: true }).fill(password);
   await page.getByRole("button", { name: t("auth.login_submit") }).click();
   await expect(page).not.toHaveURL(/\/login$/);
 }

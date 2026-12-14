@@ -113,12 +113,14 @@ export function Dialog({
   onClose,
   children,
   footer,
+  compact,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  compact?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -138,7 +140,10 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="m-auto max-h-[calc(100dvh-24px)] w-[min(560px,calc(100vw-24px))] flex-col rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/40 open:flex"
+      className={cn(
+        "m-auto max-h-[calc(100dvh-24px)] flex-col rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/40 open:flex",
+        compact ? "w-[min(440px,calc(100vw-24px))]" : "w-[min(560px,calc(100vw-24px))]",
+      )}
     >
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
         <h2 id={titleId} className="text-lg font-extrabold">
@@ -156,7 +161,7 @@ export function Dialog({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
       {footer && (
-        <div className="flex shrink-0 gap-2.5 border-t border-line px-5 py-4 [&>*]:min-w-0 [&>*]:flex-1">
+        <div className="flex shrink-0 gap-2.5 border-t border-line px-5 py-4 [&>*]:min-w-0 [&>*]:flex-1 sm:justify-end sm:[&>*]:min-w-28 sm:[&>*]:flex-none">
           {footer}
         </div>
       )}
@@ -196,6 +201,7 @@ export function ConfirmDialog({
       open={open}
       title={title}
       onClose={close}
+      compact
       footer={
         <>
           <Button onClick={close} disabled={pending}>

@@ -213,7 +213,7 @@ export function YearsSection() {
           open
           title={t("academic.lock_grades")}
           message={confirmError ? errorMessage(confirmError) : t("academic.lock_body")}
-          confirmLabel={t("academic.lock_grades")}
+          confirmLabel={t("academic.lock_confirm")}
           pending={action.isPending}
           error={action.error}
           onConfirm={() =>

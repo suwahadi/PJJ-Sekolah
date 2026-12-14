@@ -4,9 +4,12 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   useId,
+  useState,
 } from "react";
 
 import { cn } from "../lib/cn";
+import { t } from "../lib/i18n";
+import { Icon } from "./icon";
 
 const control =
   "w-full rounded-xl border border-field bg-white px-4 text-base text-ink placeholder:text-muted " +
@@ -97,6 +100,60 @@ export function TextField({
           placeholder={hintAsPlaceholder ? hint : placeholder}
           {...rest}
         />
+      )}
+    </FieldShell>
+  );
+}
+
+export function PasswordField({
+  label,
+  hint,
+  hideLabel,
+  error,
+  wrapperClassName,
+  className,
+  placeholder,
+  disabled,
+  ...rest
+}: Common & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <FieldShell
+      label={label}
+      hideLabel={hideLabel}
+      hint={hint}
+      hintVisible={Boolean(placeholder)}
+      error={error}
+      {...(wrapperClassName ? { className: wrapperClassName } : {})}
+    >
+      {({ id, describedBy, invalid }) => (
+        <div className="relative">
+          <input
+            id={id}
+            type={visible ? "text" : "password"}
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+            className={cn(control, "min-h-12 pr-14", className)}
+            placeholder={placeholder ?? hint}
+            disabled={disabled}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            {...rest}
+          />
+          {!disabled && (
+            <button
+              type="button"
+              aria-label={visible ? t("ui.hide_password") : t("ui.show_password")}
+              aria-pressed={visible}
+              aria-controls={id}
+              onClick={() => setVisible(!visible)}
+              className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-r-xl text-muted hover:text-brand-text focus-visible:outline-3 focus-visible:outline-accent"
+            >
+              <Icon name={visible ? "eyeOff" : "eye"} />
+            </button>
+          )}
+        </div>
       )}
     </FieldShell>
   );
