@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router";
 
-import { accountItem, navigationFor } from "../../../app/shell/navigation";
+import { accountItem } from "../../../app/shell/navigation";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { Button } from "../../../shared/ui/button";
 import { QueryView } from "../../../shared/ui/feedback";
-import { Icon } from "../../../shared/ui/icon";
 import { ConfirmDialog, PageHeader } from "../../../shared/ui/layout";
 import { Alert, Avatar, Badge, Card, CardTitle } from "../../../shared/ui/surface";
 import { useMe } from "../../auth/api/auth";
@@ -32,38 +30,6 @@ function Identity() {
           {number ? ` · ${number}` : ""}
         </p>
       </div>
-    </Card>
-  );
-}
-
-function MoreMenu() {
-  const me = useMe();
-  const user = me.data?.user;
-  if (!user) {
-    return null;
-  }
-  const hidden = navigationFor(user).filter((item) => !item.mobile);
-  if (hidden.length === 0) {
-    return null;
-  }
-  return (
-    <Card className="p-2 lg:hidden">
-      <nav aria-label={t("nav.more")}>
-        <ul className="flex flex-col">
-          {hidden.map((item) => (
-            <li key={item.to}>
-              <Link
-                to={item.to}
-                className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold hover:bg-subtle"
-              >
-                <Icon name={item.icon} className="text-muted" />
-                <span className="flex-1">{t(item.label)}</span>
-                <Icon name="right" className="text-muted" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </Card>
   );
 }
@@ -124,7 +90,6 @@ export default function AccountPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <Identity />
-          <MoreMenu />
           <Card className="flex flex-col gap-4 p-5">
             <CardTitle icon="lock">{t("auth.change_password_title")}</CardTitle>
             {changed && <Alert tone="ok">{t("account.password_changed")}</Alert>}

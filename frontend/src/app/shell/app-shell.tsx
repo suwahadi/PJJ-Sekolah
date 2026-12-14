@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
 
 import { useMe } from "../../features/auth/api/auth";
 import { LogoutDialog } from "../../features/auth/components/logout-dialog";
@@ -107,9 +107,106 @@ function BottomLink({ item }: { item: NavItem }) {
   );
 }
 
+function SidebarContent({
+  user,
+  items,
+  onLogout,
+}: {
+  user: { full_name: string; role: "admin" | "teacher" | "student" };
+  items: NavItem[];
+  onLogout: () => void;
+}) {
+  return (
+    <>
+      <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
+        {items.map((item) => (
+          <SideLink key={item.to} item={item} />
+        ))}
+        <NotificationBell variant="side" />
+      </nav>
+      <div className="mt-auto flex flex-col gap-3 border-t border-white/15 pt-5">
+        <NavLink to={accountItem.to} className="flex items-center gap-3 rounded-xl p-1 hover:bg-white/8">
+          <Avatar name={user.full_name} className="bg-white/90 text-[#12403c]" />
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-bold">{user.full_name}</span>
+            <span className="block text-[13px] opacity-75">{t(`role.${user.role}`)}</span>
+          </span>
+        </NavLink>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/30 font-bold hover:bg-white/8"
+        >
+          <Icon name="logout" />
+          {t("auth.logout")}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function MenuDrawer({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { pathname } = useLocation();
+  const last = useRef(pathname);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) {
+      return;
+    }
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+  useEffect(() => {
+    if (last.current !== pathname) {
+      last.current = pathname;
+      onClose();
+    }
+  }, [pathname, onClose]);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={t("nav.main")}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+      className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(300px,86vw)] max-w-none -translate-x-full flex-col gap-6 overflow-y-auto bg-brand p-0 px-4 pt-[max(20px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-brand-on transition-[translate,display,overlay] transition-discrete duration-200 backdrop:bg-black/45 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:flex open:translate-x-0 open:backdrop:opacity-100 starting:open:-translate-x-full starting:open:backdrop:opacity-0 lg:hidden"
+    >
+      <div className="flex items-center justify-between gap-3 px-1">
+        <SchoolMark />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("nav.close_menu")}
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/10 hover:bg-white/16"
+        >
+          <Icon name="x" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
 export function AppShell() {
   const me = useMe();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const online = useOnline();
   const user = me.data?.user;
   if (!user) {
@@ -117,6 +214,10 @@ export function AppShell() {
   }
   const items = navigationFor(user);
   const mobileItems = [...items.filter((item) => item.mobile).slice(0, 4), accountItem];
+  const logout = () => {
+    setMenuOpen(false);
+    setLoggingOut(true);
+  };
   return (
     <div className="min-h-dvh lg:flex">
       <a
@@ -129,34 +230,27 @@ export function AppShell() {
         <div className="px-1">
           <SchoolMark />
         </div>
-        <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
-          {items.map((item) => (
-            <SideLink key={item.to} item={item} />
-          ))}
-          <NotificationBell variant="side" />
-        </nav>
-        <div className="mt-auto flex flex-col gap-3 border-t border-white/15 pt-5">
-          <NavLink to={accountItem.to} className="flex items-center gap-3 rounded-xl p-1 hover:bg-white/8">
-            <Avatar name={user.full_name} className="bg-white/90 text-[#12403c]" />
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold">{user.full_name}</span>
-              <span className="block text-[13px] opacity-75">{t(`role.${user.role}`)}</span>
-            </span>
-          </NavLink>
+        <SidebarContent user={user} items={items} onLogout={logout} />
+      </aside>
+      <MenuDrawer open={menuOpen} onClose={closeMenu}>
+        <SidebarContent user={user} items={items} onLogout={logout} />
+      </MenuDrawer>
+      <LogoutDialog open={loggingOut} onClose={() => setLoggingOut(false)} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center gap-3 bg-brand px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-brand-on lg:hidden">
           <button
             type="button"
-            onClick={() => setLoggingOut(true)}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/30 font-bold hover:bg-white/8"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t("nav.open_menu")}
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/10 hover:bg-white/16"
           >
-            <Icon name="logout" />
-            {t("auth.logout")}
+            <Icon name="menu" />
           </button>
-          <LogoutDialog open={loggingOut} onClose={() => setLoggingOut(false)} />
-        </div>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 text-brand-on lg:hidden">
-          <SchoolMark compact />
+          <div className="min-w-0 flex-1">
+            <SchoolMark compact />
+          </div>
           <NotificationBell variant="top" />
         </header>
         {!online && (
