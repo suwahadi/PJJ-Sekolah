@@ -21,7 +21,7 @@ function orderAssignments(items: Assignment[]): Assignment[] {
 function AssignmentRow({ assignment, manage }: { assignment: Assignment; manage: boolean }) {
   return (
     <Link to={`/assignments/${assignment.id}`} className="group block rounded-2xl">
-      <Card className="flex flex-wrap items-center gap-4 px-4 py-4 transition-colors group-hover:border-line-strong md:px-5">
+      <Card className="flex items-start gap-4 px-4 py-4 transition-colors group-hover:border-line-strong sm:items-center md:px-5">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-text">
           <Icon name="clipboard" />
         </span>
@@ -33,12 +33,21 @@ function AssignmentRow({ assignment, manage }: { assignment: Assignment; manage:
               ? ` · ${t("assignment.submissions_count", { count: assignment.submission_count ?? 0 })}`
               : ""}
           </p>
+          <div className="mt-2 sm:hidden">
+            {manage ? (
+              <PublishBadge state={assignment.state} publishAt={assignment.publish_at} />
+            ) : (
+              <StudentAssignmentStatus assignment={assignment} />
+            )}
+          </div>
         </div>
-        {manage ? (
-          <PublishBadge state={assignment.state} publishAt={assignment.publish_at} />
-        ) : (
-          <StudentAssignmentStatus assignment={assignment} />
-        )}
+        <div className="hidden shrink-0 sm:block">
+          {manage ? (
+            <PublishBadge state={assignment.state} publishAt={assignment.publish_at} />
+          ) : (
+            <StudentAssignmentStatus assignment={assignment} />
+          )}
+        </div>
       </Card>
     </Link>
   );
