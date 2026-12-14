@@ -151,7 +151,7 @@ export default function AdminHome() {
       <QuickActions
         links={[
           { to: "/admin/users", icon: "users", label: t("nav.users") },
-          { to: "/admin/teaching", icon: "book", label: t("nav.teaching") },
+          { to: "/admin/teaching", icon: "book", label: t("nav.teaching"), short: t("nav.teaching_short") },
         ]}
         primary={{ to: "/announcements/new", icon: "megaphone", label: t("announcement.create_title") }}
       />

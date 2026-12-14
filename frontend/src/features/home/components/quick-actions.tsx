@@ -6,6 +6,7 @@ export interface QuickAction {
   to: string;
   icon: IconName;
   label: string;
+  short?: string;
 }
 
 export function QuickActions({ links, primary }: { links: QuickAction[]; primary: QuickAction }) {
@@ -19,11 +20,18 @@ export function QuickActions({ links, primary }: { links: QuickAction[]; primary
           icon={link.icon}
           size="sm"
           className={cn(
-            "text-center leading-tight sm:min-h-12 sm:px-5 sm:text-base",
+            "whitespace-nowrap sm:min-h-12 sm:px-5 sm:text-base",
             odd && index === links.length - 1 && "col-span-2",
           )}
         >
-          {link.label}
+          {link.short ? (
+            <>
+              <span className="sm:hidden">{link.short}</span>
+              <span className="hidden sm:inline">{link.label}</span>
+            </>
+          ) : (
+            link.label
+          )}
         </ButtonLink>
       ))}
       <ButtonLink to={primary.to} icon={primary.icon} variant="primary" className="col-span-2">

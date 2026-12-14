@@ -853,6 +853,7 @@
   "nav.users": "Pengguna",
   "users.page_intro": "Akun guru dan siswa, impor, ekspor, dan reset password.",
   "nav.teaching": "Pembagian Mengajar",
+  "nav.teaching_short": "Mengajar",
   "users.students": "Siswa",
   "users.teachers": "Guru",
   "users.import": "Impor",
