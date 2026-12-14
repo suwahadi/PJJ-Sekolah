@@ -57,7 +57,7 @@ export default function ReportsPage() {
             {classId && (
               <a
                 href={reportExportUrl("login-cards", { class_id: classId })}
-                className={buttonClass("secondary", "md", "sm:ml-auto")}
+                className={buttonClass("secondary", "md", "w-full sm:ml-auto sm:w-auto")}
                 download
               >
                 <Icon name="printer" />

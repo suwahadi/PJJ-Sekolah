@@ -3,10 +3,9 @@ import { useState } from "react";
 import { currentMonth, formatNumber } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { serverNow } from "../../../shared/lib/server-clock";
-import { buttonClass } from "../../../shared/ui/button";
 import { EmptyState, QueryView } from "../../../shared/ui/feedback";
 import { TextField } from "../../../shared/ui/field";
-import { Icon } from "../../../shared/ui/icon";
+import { DownloadButtons } from "../../../shared/ui/export-menu";
 import { Card } from "../../../shared/ui/surface";
 import { type ReportScope, reportExportUrl, useAttendanceReport } from "../api/reports";
 
@@ -22,26 +21,21 @@ export function AttendanceReport({ scope }: { scope: ReportScope }) {
           label={t("attendance.month")}
           value={month}
           onChange={(event) => event.target.value && setMonth(event.target.value)}
-          wrapperClassName="w-48"
+          wrapperClassName="w-full sm:w-48"
         />
-        <div className="ml-auto flex flex-wrap gap-2">
-          <a
-            href={reportExportUrl("attendance-monthly", exportParams("xlsx"))}
-            className={buttonClass("secondary", "sm")}
-            download
-          >
-            <Icon name="download" />
-            {t("grade.export_xlsx")}
-          </a>
-          <a
-            href={reportExportUrl("attendance-monthly", exportParams("pdf"))}
-            className={buttonClass("secondary", "sm")}
-            download
-          >
-            <Icon name="download" />
-            {t("grade.export_pdf")}
-          </a>
-        </div>
+        <DownloadButtons
+          className="sm:ml-auto"
+          items={[
+            {
+              label: t("grade.export_xlsx"),
+              href: reportExportUrl("attendance-monthly", exportParams("xlsx")),
+            },
+            {
+              label: t("grade.export_pdf"),
+              href: reportExportUrl("attendance-monthly", exportParams("pdf")),
+            },
+          ]}
+        />
       </Card>
       <QueryView query={report}>
         {(data) =>
@@ -54,7 +48,7 @@ export function AttendanceReport({ scope }: { scope: ReportScope }) {
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] border-collapse text-base">
-                  <thead className="bg-subtle text-left text-xs font-bold tracking-wider text-muted uppercase">
+                  <thead className="bg-subtle text-left text-xs font-bold tracking-wider whitespace-nowrap text-muted uppercase">
                     <tr>
                       <th scope="col" className="px-4 py-3">
                         {t("grade.col_student")}

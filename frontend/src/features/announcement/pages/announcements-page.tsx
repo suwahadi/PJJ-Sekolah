@@ -16,6 +16,7 @@ export default function AnnouncementsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("nav.announcements")}
+        description={t("announcement.page_intro")}
         actions={
           canPost ? (
             <>

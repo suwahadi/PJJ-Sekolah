@@ -33,22 +33,43 @@ function dateRange(from: string, to: string): string {
 }
 
 function SemesterRow({ semester, onAction }: { semester: Semester; onAction: (pending: Pending) => void }) {
+  const icons = (
+    <>
+      <IconButton
+        icon="edit"
+        label={t("ui.edit")}
+        onClick={() => onAction({ kind: "semester", yearId: semester.academic_year_id, semester })}
+      />
+      {!semester.is_active && (
+        <IconButton
+          icon="trash"
+          label={t("ui.delete")}
+          onClick={() => onAction({ kind: "delete-semester", semester })}
+        />
+      )}
+    </>
+  );
   return (
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-bold">{t("academic.term_n", { term: semester.term })}</p>
-          {semester.is_active && <Badge tone="ok">{t("academic.active")}</Badge>}
-          {semester.grades_locked_at && <Badge tone="warn">{t("academic.grades_locked")}</Badge>}
-          {semester.snapshot_pending > 0 && (
-            <Badge tone="info">{t("academic.snapshot_pending", { count: semester.snapshot_pending })}</Badge>
-          )}
+      <div className="flex min-w-0 flex-1 items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-bold">{t("academic.term_n", { term: semester.term })}</p>
+            {semester.is_active && <Badge tone="ok">{t("academic.active")}</Badge>}
+            {semester.grades_locked_at && <Badge tone="warn">{t("academic.grades_locked")}</Badge>}
+            {semester.snapshot_pending > 0 && (
+              <Badge tone="info">
+                {t("academic.snapshot_pending", { count: semester.snapshot_pending })}
+              </Badge>
+            )}
+          </div>
+          <p className="text-sm text-muted">{dateRange(semester.starts_on, semester.ends_on)}</p>
         </div>
-        <p className="text-sm text-muted">{dateRange(semester.starts_on, semester.ends_on)}</p>
+        <div className="-mt-1.5 -mr-2 flex sm:hidden">{icons}</div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-1.5">
         {!semester.is_active && (
-          <Button size="sm" onClick={() => onAction({ kind: "activate", semester })}>
+          <Button size="sm" className="col-span-2" onClick={() => onAction({ kind: "activate", semester })}>
             {t("academic.activate")}
           </Button>
         )}
@@ -64,18 +85,7 @@ function SemesterRow({ semester, onAction }: { semester: Semester; onAction: (pe
             {t("academic.lock_grades")}
           </Button>
         )}
-        <IconButton
-          icon="edit"
-          label={t("ui.edit")}
-          onClick={() => onAction({ kind: "semester", yearId: semester.academic_year_id, semester })}
-        />
-        {!semester.is_active && (
-          <IconButton
-            icon="trash"
-            label={t("ui.delete")}
-            onClick={() => onAction({ kind: "delete-semester", semester })}
-          />
-        )}
+        <div className="hidden sm:flex">{icons}</div>
       </div>
     </li>
   );
@@ -95,6 +105,18 @@ export function YearsSection() {
     setPending(null);
   };
   const allSemesters = semesters.data ?? [];
+  const yearIcons = (year: AcademicYear, semesterCount: number) => (
+    <>
+      <IconButton icon="edit" label={t("ui.edit")} onClick={() => setPending({ kind: "year", year })} />
+      {semesterCount === 0 && (
+        <IconButton
+          icon="trash"
+          label={t("ui.delete")}
+          onClick={() => setPending({ kind: "delete-year", year })}
+        />
+      )}
+    </>
+  );
   const confirmError = deleteYear.error ?? deleteSemester.error ?? action.error;
 
   if (years.isPending || semesters.isPending) {
@@ -102,8 +124,13 @@ export function YearsSection() {
   }
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button variant="primary" icon="plus" onClick={() => setPending({ kind: "year", year: "new" })}>
+      <div className="flex sm:justify-end">
+        <Button
+          variant="primary"
+          icon="plus"
+          className="w-full sm:w-auto"
+          onClick={() => setPending({ kind: "year", year: "new" })}
+        >
           {t("academic.add_year")}
         </Button>
       </div>
@@ -114,12 +141,15 @@ export function YearsSection() {
           .sort((a, b) => a.term - b.term);
         return (
           <Card key={year.id} className="overflow-hidden">
-            <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
-              <div className="min-w-0 flex-1">
-                <h3 className="text-lg font-extrabold text-brand-text">{year.name}</h3>
-                <p className="text-sm text-muted">{dateRange(year.starts_on, year.ends_on)}</p>
+            <div className="flex flex-col gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-lg font-extrabold text-brand-text">{year.name}</h3>
+                  <p className="text-sm text-muted">{dateRange(year.starts_on, year.ends_on)}</p>
+                </div>
+                <div className="-mt-1 -mr-2 flex sm:hidden">{yearIcons(year, items.length)}</div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-1.5">
                 {items.length < 2 && (
                   <Button
                     size="sm"
@@ -129,18 +159,7 @@ export function YearsSection() {
                     {t("academic.add_semester")}
                   </Button>
                 )}
-                <IconButton
-                  icon="edit"
-                  label={t("ui.edit")}
-                  onClick={() => setPending({ kind: "year", year })}
-                />
-                {items.length === 0 && (
-                  <IconButton
-                    icon="trash"
-                    label={t("ui.delete")}
-                    onClick={() => setPending({ kind: "delete-year", year })}
-                  />
-                )}
+                <div className="hidden sm:flex">{yearIcons(year, items.length)}</div>
               </div>
             </div>
             {items.length === 0 ? (

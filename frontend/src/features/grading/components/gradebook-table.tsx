@@ -12,7 +12,7 @@ export function GradebookTable({ recap }: { recap: GradeRecap }) {
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-base">
-          <thead className="bg-subtle text-left text-xs font-bold tracking-wider text-muted uppercase">
+          <thead className="bg-subtle text-left text-xs font-bold tracking-wider whitespace-nowrap text-muted uppercase">
             <tr>
               <th scope="col" className="px-4 py-3">
                 {t("grade.col_student")}

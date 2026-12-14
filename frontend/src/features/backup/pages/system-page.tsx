@@ -218,7 +218,7 @@ export default function SystemPage() {
         }
       />
       {run.isError && <Alert tone="danger">{errorMessage(run.error)}</Alert>}
-      <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <QueryView query={status}>{(data) => <SystemCard status={data} />}</QueryView>
         <Card className="overflow-hidden">
           <div className="border-b border-line px-4 py-3">

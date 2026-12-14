@@ -39,6 +39,7 @@ export default function UsersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("nav.users")}
+        description={t("users.page_intro")}
         actions={
           <>
             <ExportMenu

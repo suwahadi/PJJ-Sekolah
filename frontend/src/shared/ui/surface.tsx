@@ -111,8 +111,8 @@ export function Stat({
   tone?: "ok" | "danger" | undefined;
 }) {
   return (
-    <Card className="flex min-w-0 flex-col gap-1 px-3.5 py-3 sm:px-5 sm:py-4">
-      <span className="truncate text-sm font-semibold text-muted">{label}</span>
+    <Card className="flex min-w-0 flex-col justify-between gap-1 px-3.5 py-3 sm:px-5 sm:py-4">
+      <span className="text-sm leading-snug font-semibold text-muted">{label}</span>
       <span
         className={cn(
           "text-2xl font-extrabold tracking-tight sm:text-3xl",

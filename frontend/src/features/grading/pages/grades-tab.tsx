@@ -3,8 +3,8 @@ import { useState } from "react";
 import type { GradeRecap } from "../../../shared/api/types";
 import { formatDateTime } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
-import { Button, buttonClass } from "../../../shared/ui/button";
-import { Icon } from "../../../shared/ui/icon";
+import { Button } from "../../../shared/ui/button";
+import { DownloadButtons } from "../../../shared/ui/export-menu";
 import { EmptyState, QueryView } from "../../../shared/ui/feedback";
 import { Card } from "../../../shared/ui/surface";
 import { useClassroomContext } from "../../classroom/components/classroom-context";
@@ -40,14 +40,12 @@ function TeacherGrades({ classroomId, recap }: { classroomId: string; recap: Gra
         >
           {t("grade.weights_title")}
         </Button>
-        <a href={gradeExportUrl(classroomId, "xlsx")} className={buttonClass("secondary", "sm")} download>
-          <Icon name="download" />
-          {t("grade.export_xlsx")}
-        </a>
-        <a href={gradeExportUrl(classroomId, "pdf")} className={buttonClass("secondary", "sm")} download>
-          <Icon name="download" />
-          {t("grade.export_pdf")}
-        </a>
+        <DownloadButtons
+          items={[
+            { label: t("grade.export_xlsx"), href: gradeExportUrl(classroomId, "xlsx") },
+            { label: t("grade.export_pdf"), href: gradeExportUrl(classroomId, "pdf") },
+          ]}
+        />
       </Card>
       <GradebookTable recap={recap} />
       {editing && (

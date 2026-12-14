@@ -1,8 +1,7 @@
 import { formatNumber } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
-import { buttonClass } from "../../../shared/ui/button";
 import { QueryView } from "../../../shared/ui/feedback";
-import { Icon } from "../../../shared/ui/icon";
+import { DownloadButtons } from "../../../shared/ui/export-menu";
 import { Card } from "../../../shared/ui/surface";
 import { ledgerExportUrl, useLedger } from "../api/ledger";
 
@@ -12,20 +11,17 @@ export function LedgerView({ classId }: { classId: string }) {
     <QueryView query={ledger}>
       {(data) => (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap justify-end gap-2">
-            <a href={ledgerExportUrl(classId, "xlsx")} className={buttonClass("secondary", "sm")} download>
-              <Icon name="download" />
-              {t("grade.export_xlsx")}
-            </a>
-            <a href={ledgerExportUrl(classId, "pdf")} className={buttonClass("secondary", "sm")} download>
-              <Icon name="download" />
-              {t("grade.export_pdf")}
-            </a>
-          </div>
+          <DownloadButtons
+            className="sm:self-end"
+            items={[
+              { label: t("grade.export_xlsx"), href: ledgerExportUrl(classId, "xlsx") },
+              { label: t("grade.export_pdf"), href: ledgerExportUrl(classId, "pdf") },
+            ]}
+          />
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-base">
-                <thead className="bg-subtle text-left text-xs font-bold tracking-wider text-muted uppercase">
+                <thead className="bg-subtle text-left text-xs font-bold tracking-wider whitespace-nowrap text-muted uppercase">
                   <tr>
                     <th scope="col" className="sticky left-0 bg-subtle px-4 py-3">
                       {t("grade.col_student")}

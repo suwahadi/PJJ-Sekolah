@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 
 import { t } from "../../../shared/lib/i18n";
-import { ButtonLink } from "../../../shared/ui/button";
 import { QueryView } from "../../../shared/ui/feedback";
 import { Icon } from "../../../shared/ui/icon";
 import { Card, CardTitle } from "../../../shared/ui/surface";
 import { useMe } from "../../auth/api/auth";
 import { useClassrooms } from "../../classroom/api/classrooms";
 import { Greeting } from "../components/greeting";
+import { QuickActions } from "../components/quick-actions";
 import { LatestAnnouncementsCard, LatestNotificationsCard } from "../components/latest-card";
 import { TodayCard } from "../components/today-card";
 
@@ -61,20 +61,14 @@ export default function TeacherHome() {
   return (
     <div className="flex flex-col gap-6">
       <Greeting />
-      <div className="flex flex-wrap gap-2.5">
-        <ButtonLink to="/question-bank" icon="layers">
-          {t("nav.question_bank")}
-        </ButtonLink>
-        <ButtonLink to="/announcements/new" icon="megaphone">
-          {t("announcement.create_title")}
-        </ButtonLink>
-        {homeroom && (
-          <ButtonLink to="/homeroom" icon="users">
-            {t("nav.homeroom")}
-          </ButtonLink>
-        )}
-      </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <QuickActions
+        links={[
+          { to: "/question-bank", icon: "layers", label: t("nav.question_bank") },
+          ...(homeroom ? [{ to: "/homeroom", icon: "users" as const, label: t("nav.homeroom") }] : []),
+        ]}
+        primary={{ to: "/announcements/new", icon: "megaphone", label: t("announcement.create_title") }}
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
           <TodayCard showClass />
           <MyClassrooms />

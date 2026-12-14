@@ -4,13 +4,13 @@ import type { ReportDashboard, SettingGroup, SystemStatus } from "../../../share
 import { formatDateTime, formatNumber } from "../../../shared/lib/format";
 import { t } from "../../../shared/lib/i18n";
 import { serverNow } from "../../../shared/lib/server-clock";
-import { ButtonLink } from "../../../shared/ui/button";
 import { Loading, QueryView } from "../../../shared/ui/feedback";
 import { Alert, Card, CardTitle, Stat } from "../../../shared/ui/surface";
 import { useSystemStatus } from "../../backup/api/backups";
 import { useReportDashboard } from "../../report/api/reports";
 import { useSettingGroups } from "../../setting/api/settings";
 import { Greeting } from "../components/greeting";
+import { QuickActions } from "../components/quick-actions";
 import { LatestAnnouncementsCard } from "../components/latest-card";
 
 const DAY_MS = 86_400_000;
@@ -148,17 +148,13 @@ export default function AdminHome() {
     <div className="flex flex-col gap-6">
       <Greeting />
       {status.data && <SystemAlerts status={status.data} groups={settings.data} />}
-      <div className="flex flex-wrap gap-2.5">
-        <ButtonLink to="/admin/users" icon="users">
-          {t("nav.users")}
-        </ButtonLink>
-        <ButtonLink to="/admin/teaching" icon="book">
-          {t("nav.teaching")}
-        </ButtonLink>
-        <ButtonLink to="/announcements/new" icon="megaphone">
-          {t("announcement.create_title")}
-        </ButtonLink>
-      </div>
+      <QuickActions
+        links={[
+          { to: "/admin/users", icon: "users", label: t("nav.users") },
+          { to: "/admin/teaching", icon: "book", label: t("nav.teaching") },
+        ]}
+        primary={{ to: "/announcements/new", icon: "megaphone", label: t("announcement.create_title") }}
+      />
       <QueryView query={dashboard}>
         {(data) => {
           const rate = overallRate(data);
@@ -172,11 +168,13 @@ export default function AdminHome() {
                 <Stat label={t("admin_home.stat_quizzes")} value={data.active_quizzes} />
                 <Stat label={t("admin_home.stat_attempts")} value={data.running_attempts} />
               </div>
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-                <AttendanceCard dashboard={data} />
-                <div className="flex flex-col gap-6">
-                  <MissingMaterialCard dashboard={data} />
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <div className="flex min-w-0 flex-col gap-6">
+                  <AttendanceCard dashboard={data} />
                   <LatestAnnouncementsCard />
+                </div>
+                <div className="flex min-w-0 flex-col gap-6">
+                  <MissingMaterialCard dashboard={data} />
                 </div>
               </div>
             </div>
