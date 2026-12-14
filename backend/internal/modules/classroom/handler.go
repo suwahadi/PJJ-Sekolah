@@ -101,13 +101,13 @@ func (h *Handler) mine(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	items, err := h.service.Classrooms(r.Context(), httpx.Actor(r), semesterID)
+	items, err := h.service.Memberships(r.Context(), httpx.Actor(r), semesterID)
 	if err != nil {
 		return err
 	}
-	out := make([]assignmentResponse, len(items))
+	out := make([]classroomResponse, len(items))
 	for i, item := range items {
-		out[i] = toAssignment(item)
+		out[i] = toClassroom(item)
 	}
 	return httpx.OK(w, out)
 }

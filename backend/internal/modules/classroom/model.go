@@ -91,6 +91,14 @@ type Classroom struct {
 	GradeWeights   setting.Weights
 }
 
+func classroomFromAssignment(a Assignment, semesterActive bool) Classroom {
+	return Classroom{
+		ID: a.ID, SemesterID: a.SemesterID, SemesterActive: semesterActive, ClassID: a.ClassID, ClassName: a.ClassName,
+		GradeLevel: a.GradeLevel, SubjectID: a.SubjectID, SubjectCode: a.SubjectCode, SubjectName: a.SubjectName,
+		TeacherID: a.TeacherID, TeacherName: a.TeacherName, GradeWeights: a.GradeWeights,
+	}
+}
+
 type Membership struct {
 	Classroom Classroom
 	IsAdmin   bool

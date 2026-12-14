@@ -174,3 +174,40 @@ func TestCopyAssignmentsWithPromotion(t *testing.T) {
 		t.Fatalf("expected 2 students in 8A, got %d %v", len(students), err)
 	}
 }
+
+func TestMembershipsMarkManagedClassrooms(t *testing.T) {
+	env := apptest.New(t)
+	ctx := context.Background()
+	current := createYear(t, env, "2026/2027", 2026)
+	if _, err := env.Academic.ActivateSemester(ctx, env.Admin, current.semesters[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	class := createClass(t, env, current.year.ID, 7, "7A")
+	subject, err := env.Academic.CreateSubject(ctx, academic.CatalogInput{Code: "IPA", Name: "Ilmu Pengetahuan Alam"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	teacher, err := env.Users.Create(ctx, env.Admin, access.RoleTeacher, user.ProfileInput{Gender: user.GenderFemale, Identifier: "T-200", FullName: "Bu Guru"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, semester := range current.semesters {
+		in := classroom.AssignmentInput{SemesterID: semester.ID, ClassID: class, SubjectID: subject.ID, TeacherID: teacher.User.ID}
+		if _, err := env.Classrooms.Create(ctx, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	actor := access.Actor{UserID: teacher.User.ID, Role: access.RoleTeacher}
+	mine, err := env.Classrooms.Memberships(ctx, actor, nil)
+	if err != nil || len(mine) != 1 || !mine[0].CanManage() || !mine[0].Classroom.SemesterActive {
+		t.Fatalf("teacher manages the active classroom: %v %+v", err, mine)
+	}
+	later, err := env.Classrooms.Memberships(ctx, actor, &current.semesters[1].ID)
+	if err != nil || len(later) != 1 || later[0].Classroom.SemesterActive {
+		t.Fatalf("other semesters are not active: %v %+v", err, later)
+	}
+	admin, err := env.Classrooms.Memberships(ctx, env.Admin, nil)
+	if err != nil || len(admin) != 1 || !admin[0].CanManage() {
+		t.Fatalf("admins manage every classroom: %v %+v", err, admin)
+	}
+}

@@ -242,6 +242,30 @@ func (s *Service) Classrooms(ctx context.Context, actor access.Actor, semesterID
 	}
 }
 
+func (s *Service) Memberships(ctx context.Context, actor access.Actor, semesterID *uuid.UUID) ([]Membership, error) {
+	active, err := s.academic.ActiveSemesterID(ctx)
+	if err != nil && (semesterID == nil || !fault.HasCode(err, fault.ErrNotFound.Code)) {
+		return nil, err
+	}
+	if semesterID == nil {
+		semesterID = &active
+	}
+	items, err := s.Classrooms(ctx, actor, semesterID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Membership, len(items))
+	for i, item := range items {
+		out[i] = Membership{
+			Classroom: classroomFromAssignment(item, item.SemesterID == active),
+			IsAdmin:   actor.Role == access.RoleAdmin,
+			IsTeacher: actor.Role == access.RoleTeacher && item.TeacherID == actor.UserID,
+			IsStudent: actor.Role == access.RoleStudent,
+		}
+	}
+	return out, nil
+}
+
 func (s *Service) Members(ctx context.Context, actor access.Actor, classroomID uuid.UUID) (Membership, []Member, error) {
 	membership, err := s.Access(ctx, actor, classroomID)
 	if err != nil {
