@@ -287,16 +287,18 @@ export function QuizTeacherView({ quiz }: { quiz: Quiz }) {
   ];
   return (
     <div className="flex flex-col gap-6">
-      <Card className="flex flex-wrap items-center gap-3 p-5">
-        <QuizPhaseBadge quiz={quiz} />
-        <span className="text-base text-muted">
-          {t("quiz.attempt_count", { count: quiz.attempt_count ?? 0 })}
-        </span>
-        <div className="ml-auto flex gap-2">
-          <ButtonLink to={`/quizzes/${quiz.id}/edit`} icon="edit" size="sm">
+      <Card className="flex flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <QuizPhaseBadge quiz={quiz} />
+          <span className="text-base text-muted">
+            {t("quiz.attempt_count", { count: quiz.attempt_count ?? 0 })}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:justify-end">
+          <ButtonLink to={`/quizzes/${quiz.id}/edit`} icon="edit">
             {t("ui.edit")}
           </ButtonLink>
-          <Button variant="danger" icon="trash" size="sm" onClick={() => setConfirming(true)}>
+          <Button variant="danger" icon="trash" onClick={() => setConfirming(true)}>
             {t("ui.delete")}
           </Button>
         </div>

@@ -19,12 +19,12 @@ export function CardTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-3", className)}>
-      <h2 className="flex items-center gap-2 text-lg font-extrabold">
-        {icon && <Icon name={icon} className="text-muted" />}
-        {children}
+    <div className={cn("flex items-start justify-between gap-3", className)}>
+      <h2 className="flex min-w-0 items-start gap-2 text-lg leading-snug font-extrabold">
+        {icon && <Icon name={icon} className="mt-0.5 text-muted" />}
+        <span className="min-w-0">{children}</span>
       </h2>
-      {action}
+      {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
   );
 }
@@ -111,8 +111,8 @@ export function Stat({
   tone?: "ok" | "danger" | undefined;
 }) {
   return (
-    <Card className="flex min-w-0 flex-col justify-between gap-1 px-3.5 py-3 sm:px-5 sm:py-4">
-      <span className="text-sm leading-snug font-semibold text-muted">{label}</span>
+    <Card className="flex min-w-0 flex-col justify-between gap-1 px-3 py-3 sm:px-5 sm:py-4">
+      <span className="text-sm leading-snug font-semibold text-muted [overflow-wrap:normal]">{label}</span>
       <span
         className={cn(
           "text-2xl font-extrabold tracking-tight sm:text-3xl",
