@@ -29,7 +29,6 @@ function SchoolMark({ compact }: { compact?: boolean }) {
   const settings = usePublicSettings();
   const semester = useActiveSemester();
   const name = settings.data?.["school.name"] || settings.data?.["branding.app_name"] || t("app.name");
-  const hasLogo = Boolean(settings.data?.["branding.logo"]);
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span
@@ -38,11 +37,7 @@ function SchoolMark({ compact }: { compact?: boolean }) {
           compact ? "size-9" : "size-12",
         )}
       >
-        {hasLogo ? (
-          <img src="/api/v1/branding/icons/192.png" alt="" className="size-full object-cover" />
-        ) : (
-          <Icon name="school" className={compact ? "size-5" : "size-6"} />
-        )}
+        <img src="/api/v1/branding/icons/192.png" alt="" className="size-full object-cover" />
       </span>
       <span className="min-w-0">
         <span

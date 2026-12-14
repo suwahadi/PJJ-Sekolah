@@ -4518,7 +4518,7 @@ paths:
       - settings
       operationId: getBrandingIcon
       description: Rendered from branding.pwa_icon, or branding.logo when no icon is set, cropped to a square. Falls back to
-        a plain square in branding.primary_color. Supports If-None-Match.
+        the built-in PJJ logo. Supports If-None-Match.
       parameters:
       - name: file
         in: path

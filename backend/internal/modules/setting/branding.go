@@ -1,13 +1,10 @@
 package setting
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
-	"image"
-	"image/color"
-	"image/png"
 	"log/slog"
 	"slices"
 	"strconv"
@@ -18,6 +15,12 @@ import (
 	"pjj/internal/platform/config"
 	"pjj/internal/platform/fault"
 )
+
+//go:embed assets/default-icon-192.png
+var defaultIcon192 []byte
+
+//go:embed assets/default-icon-512.png
+var defaultIcon512 []byte
 
 type IconRenderer interface {
 	RenderIcon(ctx context.Context, id uuid.UUID, size int) ([]byte, error)
@@ -89,20 +92,15 @@ func (b *Branding) Icon(ctx context.Context, size int) (Icon, error) {
 	if source == "" {
 		source = b.settings.String(ctx, KeyLogo)
 	}
-	fill := b.settings.String(ctx, KeyPrimaryColor)
-	key := source + "|" + fill + "|" + strconv.Itoa(size)
+	key := source + "|" + strconv.Itoa(size)
 	b.mu.Lock()
 	cached, ok := b.cache[key]
 	b.mu.Unlock()
 	if ok {
 		return cached, nil
 	}
-	data, err := b.render(ctx, source, fill, size)
-	if err != nil {
-		return Icon{}, err
-	}
-	digest := sha256.Sum256([]byte(key))
-	icon := Icon{Data: data, ETag: `"` + hex.EncodeToString(digest[:8]) + `"`}
+	data := b.render(ctx, source, size)
+	icon := Icon{Data: data, ETag: iconETag(data)}
 	b.mu.Lock()
 	if len(b.cache) >= config.IconCacheEntries {
 		b.cache = map[string]Icon{}
@@ -112,29 +110,25 @@ func (b *Branding) Icon(ctx context.Context, size int) (Icon, error) {
 	return icon, nil
 }
 
-func (b *Branding) render(ctx context.Context, source, fill string, size int) ([]byte, error) {
+func (b *Branding) render(ctx context.Context, source string, size int) []byte {
 	if id, err := uuid.Parse(source); err == nil {
 		data, err := b.icons.RenderIcon(ctx, id, size)
 		if err == nil {
-			return data, nil
+			return data
 		}
 		b.logger.WarnContext(ctx, "branding icon render failed", "error", err)
 	}
-	return solidIcon(size, fill)
+	return defaultIcon(size)
 }
 
-func solidIcon(size int, hexColor string) ([]byte, error) {
-	fill := color.RGBA{A: 255}
-	if raw, err := hex.DecodeString(hexColor[min(1, len(hexColor)):]); err == nil && len(raw) == 3 {
-		fill.R, fill.G, fill.B = raw[0], raw[1], raw[2]
+func defaultIcon(size int) []byte {
+	if size == 192 {
+		return defaultIcon192
 	}
-	canvas := image.NewRGBA(image.Rect(0, 0, size, size))
-	for i := 0; i < len(canvas.Pix); i += 4 {
-		canvas.Pix[i], canvas.Pix[i+1], canvas.Pix[i+2], canvas.Pix[i+3] = fill.R, fill.G, fill.B, fill.A
-	}
-	var out bytes.Buffer
-	if err := png.Encode(&out, canvas); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
+	return defaultIcon512
+}
+
+func iconETag(data []byte) string {
+	digest := sha256.Sum256(data)
+	return `"` + hex.EncodeToString(digest[:8]) + `"`
 }

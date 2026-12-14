@@ -2154,7 +2154,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Rendered from branding.pwa_icon, or branding.logo when no icon is set, cropped to a square. Falls back to a plain square in branding.primary_color. Supports If-None-Match. */
+    /** @description Rendered from branding.pwa_icon, or branding.logo when no icon is set, cropped to a square. Falls back to the built-in PJJ logo. Supports If-None-Match. */
     get: operations["getBrandingIcon"];
     put?: never;
     post?: never;
